@@ -110,3 +110,157 @@
   color: var(--text-3);
   margin-top: 28px;
 }
+
+/* Guest sign-in card: dark, icon tiles for Google / Apple, then email. */
+.acc-page .acc-guest {
+  background: var(--dark);
+  color: #fff;
+  padding: 22px 18px 20px;
+}
+.acc-page .acc-guest__title {
+  color: #fff;
+}
+.acc-page .acc-guest__text {
+  color: rgba(255, 255, 255, 0.6);
+  margin-bottom: 20px;
+}
+
+.acc-social-row {
+  display: flex;
+  gap: 12px;
+}
+.acc-social {
+  flex: 1;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 14px;
+  background: #f9f9f9;
+  cursor: pointer;
+}
+.acc-social svg {
+  width: 30px;
+  height: 30px;
+}
+.acc-social--apple {
+  color: #000;
+}
+.acc-social:disabled {
+  opacity: 0.6;
+}
+
+.acc-guest__error {
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: #ff8a8a;
+}
+
+/* "або" divider with brand-pink rules */
+.acc-guest__or {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 22px 0;
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.75);
+}
+.acc-guest__or::before,
+.acc-guest__or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--vivid);
+}
+
+.acc-guest__create {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 56px;
+  border-radius: 14px;
+  background: var(--vivid);
+  color: var(--vivid-text);
+  font-size: 17px;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 0 18px rgba(252, 24, 248, 0.45);
+}
+
+.acc-guest__alt {
+  margin: 20px 0 2px;
+  font-size: 15px;
+  color: #fff;
+  text-align: center;
+}
+.acc-guest__alt a {
+  color: var(--vivid);
+  font-weight: 700;
+  margin-left: 4px;
+  text-decoration: none;
+}
+
+/* "For venues" card — light, under the dark sign-in card */
+.acc-venue {
+  background: var(--bg);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  margin-bottom: 20px;
+}
+.acc-venue__title {
+  font-size: 17px;
+  font-weight: 800;
+  margin: 0 0 4px;
+}
+.acc-venue__text {
+  font-size: 14px;
+  color: var(--text-2);
+  margin: 0 0 14px;
+}
+.acc-venue__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* Next booking card */
+.acc-booking {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px 18px;
+  margin-bottom: 20px;
+  border-radius: var(--radius-lg);
+  background: var(--vivid);
+  color: var(--vivid-text);
+  text-decoration: none;
+}
+.acc-booking__label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.7;
+}
+.acc-booking__place {
+  font-size: 18px;
+  font-weight: 800;
+}
+.acc-booking__when {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Icons in list rows */
+.acc-row__icon {
+  display: flex;
+  width: 22px;
+  height: 22px;
+  color: var(--text);
+  flex-shrink: 0;
+}
+.acc-row__icon svg {
+  width: 22px;
+  height: 22px;
+}

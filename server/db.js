@@ -348,6 +348,27 @@ if (!usersCols.includes('event_credits')) {
   db.prepare('ALTER TABLE users ADD COLUMN event_credits INTEGER NOT NULL DEFAULT 0').run()
   console.log('[db] Migration: added `event_credits` column to users')
 }
+// Sign in with Google / Apple (server/oauth.js): which provider account a user
+// is linked to, plus Apple's refresh token so it can be revoked on deletion.
+if (!usersCols.includes('oauth_provider')) {
+  db.prepare('ALTER TABLE users ADD COLUMN oauth_provider TEXT').run()
+  db.prepare('ALTER TABLE users ADD COLUMN oauth_sub TEXT').run()
+  db.prepare('ALTER TABLE users ADD COLUMN apple_refresh_token TEXT').run()
+  console.log('[db] Migration: added `oauth_provider`/`oauth_sub`/`apple_refresh_token` columns to users')
+}
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_oauth ON users (oauth_provider, oauth_sub) WHERE oauth_sub IS NOT NULL')
+
+// Places and events a user saved (the heart in the app).
+db.exec(`
+  CREATE TABLE IF NOT EXISTS favorites (
+    user_id TEXT NOT NULL,
+    item_type TEXT NOT NULL CHECK (item_type IN ('place', 'event')),
+    item_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, item_type, item_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+`)
 
 // Telegram deep-link tokens: a guest tapping "confirm via Telegram" on a
 // booking, or an owner connecting notifications from their account tab, both

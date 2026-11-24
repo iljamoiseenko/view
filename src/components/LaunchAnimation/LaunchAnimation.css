@@ -1,0 +1,57 @@
+.launch {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  transition: background-color 0.5s ease;
+}
+.launch--out {
+  background-color: rgba(255, 255, 255, 0);
+  pointer-events: none;
+}
+
+.launch__word {
+  display: flex;
+  font-family: 'Matemasie', sans-serif;
+  font-size: 64px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  color: var(--vivid);
+  transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.4s ease;
+}
+.launch--out .launch__word {
+  color: var(--dark);
+}
+
+.launch__letter {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(28px) scale(0.4);
+}
+.launch--in .launch__letter,
+.launch--out .launch__letter {
+  animation: launch-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  animation-delay: calc(var(--i) * 110ms);
+}
+.launch--out .launch__letter {
+  animation-delay: 0s;
+  animation-duration: 0s;
+}
+
+@keyframes launch-pop {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launch--in .launch__letter {
+    animation-duration: 0s;
+    animation-delay: 0s;
+  }
+}

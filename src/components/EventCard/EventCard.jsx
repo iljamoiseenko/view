@@ -4,6 +4,8 @@ import { useLanguage } from '../../context/LanguageContext'
 import { getEventTypeLabel } from '../../utils/eventType'
 import { formatEventTimeRange, eventEndDate } from '../../utils/eventTime'
 import { eventPriceLabel, isEventFreeDisplay } from '../../utils/eventPrice'
+import FavoriteButton from '../FavoriteButton/FavoriteButton'
+import { isAppShell } from '../../native/platform'
 import './EventCard.css'
 
 export default function EventCard({ event }) {
@@ -37,6 +39,7 @@ export default function EventCard({ event }) {
         <span className={`ecard__type badge badge-event-${event.type}`}>
           {getEventTypeLabel(event, t)}
         </span>
+        {isAppShell && <FavoriteButton type="event" id={event.id} className="fav-btn--card" />}
       </div>
 
       <div className="ecard__body">

@@ -1,21 +1,28 @@
 import { App } from '@capacitor/app'
 import { StatusBar, Style } from '@capacitor/status-bar'
 import { SplashScreen } from '@capacitor/splash-screen'
-import { isNative, API_ORIGIN, SITE_ORIGIN } from './platform'
+import { isNative, isAppShell, API_ORIGIN, SITE_ORIGIN } from './platform'
 
 // Everything the iOS app needs before React renders. No-op on the website.
 export function setupNative() {
+  if (isAppShell) {
+    document.documentElement.classList.add('is-native')
+    stripHoverStyles()
+    window.addEventListener('load', stripHoverStyles)
+    trackScroll()
+  }
   if (!isNative) return
 
-  document.documentElement.classList.add('is-native')
   const viewport = document.querySelector('meta[name="viewport"]')
   if (viewport) viewport.content = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover'
 
   patchFetch()
 
-  StatusBar.setStyle({ style: Style.Light }).catch(() => {})
-  StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {})
-  StatusBar.setBackgroundColor({ color: '#ffffff' }).catch(() => {})
+  // The status bar is transparent and sits over the web view: the header (and
+  // the full-screen photo on detail pages) extends up under it — see the
+  // safe-area padding in native.css. Only its text colour is set from here.
+  StatusBar.setOverlaysWebView({ overlay: true }).catch(() => {})
+  setStatusBarText('dark')
 
   // Universal links (https://viewtoday.site/event/123) open the matching
   // in-app route instead of the website.
@@ -59,4 +66,47 @@ function patchFetch() {
     }
     return originalFetch(input, init)
   }
+}
+
+// Touch screens have no hover: iOS applies :hover on tap and leaves it stuck
+// until you tap somewhere else. Drop every :hover selector from the app's own
+// stylesheets (pressed feedback comes from :active in native.css instead).
+function stripHoverStyles() {
+  for (const sheet of document.styleSheets) {
+    let rules
+    try { rules = sheet.cssRules } catch { continue } // cross-origin, e.g. Google Fonts
+    stripHoverRules(sheet, rules)
+  }
+}
+
+function stripHoverRules(parent, rules) {
+  for (let i = rules.length - 1; i >= 0; i--) {
+    const rule = rules[i]
+    if (rule.cssRules) stripHoverRules(rule, rule.cssRules) // @media, @supports, nesting
+    if (!rule.selectorText?.includes(':hover')) continue
+    const kept = rule.selectorText.split(',').filter(sel => !sel.includes(':hover'))
+    if (kept.length) rule.selectorText = kept.join(',')
+    else parent.deleteRule(i)
+  }
+}
+
+// Pink header once the page is scrolled (.is-scrolled in native.css). The
+// status bar is transparent over the header, so it changes colour with it.
+function trackScroll() {
+  let scrolled = null
+  const update = () => {
+    const next = window.scrollY > 8
+    if (next === scrolled) return
+    scrolled = next
+    document.documentElement.classList.toggle('is-scrolled', next)
+  }
+  window.addEventListener('scroll', update, { passive: true })
+  update()
+}
+
+// Colour of the status bar text (time, battery): 'dark' on the white/pink
+// header, 'light' over photos on detail pages.
+export function setStatusBarText(color) {
+  if (!isNative) return
+  StatusBar.setStyle({ style: color === 'light' ? Style.Dark : Style.Light }).catch(() => {})
 }

@@ -10,6 +10,8 @@ import { mapsUrl } from '../../utils/maps'
 import { parseAddresses } from '../../utils/address'
 import { getPlaceTypeLabel } from '../../utils/placeType'
 import { isEventUpcoming, isEventPast } from '../../utils/eventTime'
+import AppDetailChrome from '../../components/AppDetailChrome/AppDetailChrome'
+import { isAppShell } from '../../native/platform'
 import './PlaceDetailPage.css'
 
 export default function PlaceDetailPage() {
@@ -117,6 +119,7 @@ export default function PlaceDetailPage() {
 
   return (
     <div className="detail">
+      {isAppShell && <AppDetailChrome title={place.name} sharePath={`/place/${place.id}`} favorite={{ type: 'place', id: place.id }} />}
 
       {/* ── Nav ── */}
       <div className="container detail__nav">
@@ -132,7 +135,7 @@ export default function PlaceDetailPage() {
       <div className="container detail__layout">
 
         {/* LEFT: gallery */}
-        <div className="detail__gallery">
+        <div className="detail__gallery" data-app-hero>
           <div
             className="detail__main-photo"
             onClick={handleGalleryClick}

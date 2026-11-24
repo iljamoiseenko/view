@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import { api, setToken } from '../api/client'
+import { signInWith } from '../native/socialLogin'
 
 const AuthContext = createContext(null)
 
@@ -18,6 +19,17 @@ export function AuthProvider({ children }) {
 
   const login = async (username, password) => {
     const { token, user } = await api.post('/auth/login', { username, password })
+    setToken(token)
+    setCurrentUser(user)
+    return user
+  }
+
+  // Sign in with Apple / Google (iOS app). Returns the user, or null if the
+  // person cancelled the system sheet.
+  const loginWithProvider = async (provider) => {
+    const body = await signInWith(provider)
+    if (!body) return null
+    const { token, user } = await api.post('/auth/oauth', body)
     setToken(token)
     setCurrentUser(user)
     return user
@@ -52,7 +64,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ currentUser, loading, login, logout, registerUser, registerGuest, updateCurrentUser, refreshCurrentUser }}>
+    <AuthContext.Provider value={{ currentUser, loading, login, loginWithProvider, logout, registerUser, registerGuest, updateCurrentUser, refreshCurrentUser }}>
       {children}
     </AuthContext.Provider>
   )

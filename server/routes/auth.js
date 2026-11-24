@@ -6,6 +6,7 @@ const { requireAuth, JWT_SECRET } = require('../middleware/auth')
 const crypto = require('crypto')
 const { sendNewUserNotification, sendPasswordReset } = require('../mailer')
 const { expireIfPastDue } = require('../subscriptionTiers')
+const { verifyIdToken, exchangeAppleCode, revokeAppleToken } = require('../oauth')
 
 const router = express.Router()
 
@@ -43,6 +44,7 @@ function publicUser(user) {
     subscriptionAutoRenew: !!user.wayforpay_rec_token,
     telegramLinked: !!user.telegram_chat_id,
     eventCredits: user.event_credits || 0,
+    authProvider: user.oauth_provider || null,
   }
 }
 
@@ -144,6 +146,71 @@ router.post('/register-guest', (req, res) => {
   res.status(201).json({ token: makeToken(user), user: publicUser(user) })
 })
 
+// POST /api/auth/oauth — Sign in with Google / Apple (iOS app, guest accounts).
+// Body: { provider: 'google' | 'apple', idToken, authorizationCode?, name? }.
+// The ID token is verified against the provider's keys (server/oauth.js); the
+// account is found by that provider identity, else linked by verified email,
+// else created as a guest ('user') account.
+router.post('/oauth', async (req, res) => {
+  const { provider, idToken, authorizationCode, name } = req.body || {}
+  if (!['google', 'apple'].includes(provider) || !idToken) {
+    return res.status(400).json({ error: 'provider and idToken are required' })
+  }
+
+  let claims
+  try {
+    claims = await verifyIdToken(provider, idToken)
+  } catch (err) {
+    console.error(`[oauth] ${provider} token rejected:`, err.message)
+    return res.status(401).json({ error: 'Не вдалося підтвердити вхід. Спробуйте ще раз.' })
+  }
+
+  const sub = String(claims.sub)
+  const email = typeof claims.email === 'string' ? claims.email.toLowerCase().trim() : null
+  const emailVerified = claims.email_verified === true || claims.email_verified === 'true'
+
+  let user = db.prepare('SELECT * FROM users WHERE oauth_provider = ? AND oauth_sub = ?').get(provider, sub)
+
+  if (!user && email && emailVerified) {
+    user = db.prepare('SELECT * FROM users WHERE email = ? OR username = ?').get(email, email)
+    if (user && !user.oauth_sub) {
+      db.prepare('UPDATE users SET oauth_provider = ?, oauth_sub = ? WHERE id = ?').run(provider, sub, user.id)
+    }
+  }
+
+  if (!user) {
+    // Apple can withhold the email entirely — the column is NOT NULL UNIQUE,
+    // so such accounts get a placeholder tied to the Apple identity.
+    const accountEmail = email || `${provider}-${sub}@users.viewtoday.site`
+    const displayName = (typeof name === 'string' && name.trim())
+      || (typeof claims.name === 'string' && claims.name.trim())
+      || (email ? email.split('@')[0] : 'Гість')
+    const userId = 'u' + Date.now()
+    // No password: these accounts only sign in through the provider. A random
+    // hash keeps the NOT NULL column filled without ever matching a login.
+    const hash = bcrypt.hashSync(crypto.randomBytes(32).toString('hex'), 10)
+    db.prepare(`
+      INSERT INTO users (id, email, username, password_hash, plain_pass, role, name, place_id, is_active, created_at, oauth_provider, oauth_sub)
+      VALUES (?, ?, ?, ?, NULL, 'user', ?, NULL, 1, ?, ?, ?)
+    `).run(userId, accountEmail, accountEmail, hash, displayName, new Date().toISOString(), provider, sub)
+    user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId)
+  }
+
+  if (!user.is_active) return res.status(403).json({ error: 'Акаунт деактивовано' })
+
+  if (provider === 'apple' && authorizationCode) {
+    try {
+      const refreshToken = await exchangeAppleCode(authorizationCode)
+      if (refreshToken) db.prepare('UPDATE users SET apple_refresh_token = ? WHERE id = ?').run(refreshToken, user.id)
+    } catch (err) {
+      console.error('[oauth] Apple code exchange failed:', err.message)
+    }
+  }
+
+  user = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id)
+  res.json({ token: makeToken(user), user: publicUser(user) })
+})
+
 // POST /api/auth/forgot-password
 router.post('/forgot-password', async (req, res) => {
   const { email } = req.body
@@ -213,11 +280,16 @@ router.get('/me', requireAuth, (req, res) => {
 // for any app that lets people register). Payments cascade with the user,
 // bookings keep their guest name/phone but lose the user link (ON DELETE SET NULL),
 // and the saved WayForPay recurring token goes with the row, so no further charges.
+// Saved places/events cascade too; a Sign in with Apple link is revoked at Apple.
 // A venue's place and events stay — they're managed by the superadmin.
-router.delete('/me', requireAuth, (req, res) => {
-  const user = db.prepare('SELECT id, role FROM users WHERE id = ?').get(req.user.id)
+router.delete('/me', requireAuth, async (req, res) => {
+  const user = db.prepare('SELECT id, role, apple_refresh_token FROM users WHERE id = ?').get(req.user.id)
   if (!user) return res.status(404).json({ error: 'User not found' })
   if (user.role === 'superadmin') return res.status(403).json({ error: 'Superadmin account cannot be deleted' })
+  // Sign in with Apple accounts: revoke the app's access on Apple's side too.
+  if (user.apple_refresh_token) {
+    await revokeAppleToken(user.apple_refresh_token).catch(err => console.error('[oauth] Apple revoke failed:', err.message))
+  }
   db.prepare('DELETE FROM users WHERE id = ?').run(user.id)
   res.json({ ok: true })
 })

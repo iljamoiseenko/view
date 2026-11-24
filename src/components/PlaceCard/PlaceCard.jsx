@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { useLanguage } from '../../context/LanguageContext'
 import { getPlaceTypeLabel } from '../../utils/placeType'
 import { kyivDateString } from '../../utils/kyivDate'
+import FavoriteButton from '../FavoriteButton/FavoriteButton'
+import { isAppShell } from '../../native/platform'
 import './PlaceCard.css'
 
 const PlaceCard = memo(function PlaceCard({ place, todayEventCount = 0, hasNow = false }) {
@@ -74,6 +76,8 @@ const PlaceCard = memo(function PlaceCard({ place, todayEventCount = 0, hasNow =
             <span className="pcard__today">TODAY</span>
           ) : null}
         </div>
+
+        {isAppShell && !isOpeningSoon && <FavoriteButton type="place" id={place.id} className="fav-btn--card" />}
 
         {/* Bottom info */}
         <div className="pcard__bottom">

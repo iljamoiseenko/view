@@ -17,7 +17,7 @@ const COLLECTION_SLUGS = [
   'sushi_spot', 'cocktail_spot', 'board_games_spot', 'playstation_spot', 'cultural_event',
 ]
 
-const STATIC_PAGES = ['/', '/events', '/collections', '/about', '/contacts', '/terms', '/refund-policy']
+const STATIC_PAGES = ['/', '/events', '/collections', '/about', '/contacts', '/terms', '/refund-policy', '/privacy']
 
 module.exports = function seoPagesRouter(distPath) {
   const sendDefault = (res) => res.sendFile(path.join(distPath, 'index.html'))

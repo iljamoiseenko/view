@@ -88,6 +88,7 @@ export const translations = {
       addVenue: 'Додати заклад',
       terms: 'Умови надання послуг',
       refundPolicy: 'Повернення коштів',
+      privacy: 'Політика конфіденційності',
       contacts: 'Контакти',
       navTitle: 'Навігація',
       legalTitle: 'Правова інформація',
@@ -265,6 +266,55 @@ export const translations = {
         },
       ],
     },
+    privacy: {
+      eyebrow: 'Юридична інформація',
+      title: 'Політика конфіденційності',
+      updated: 'Востаннє оновлено: 19 листопада 2026',
+      sections: [
+        {
+          title: '1. Хто обробляє дані',
+          text: 'Ця політика пояснює, які персональні дані збирає сервіс VIEW — сайт viewtoday.site та мобільний застосунок View (далі — «Сервіс»), — навіщо і як ними можна керувати. Володілець даних — Виконавець сервісу VIEW (ІПН <strong>3618504732</strong>). Контакти для питань щодо даних: <a href="mailto:viewsupportview@gmail.com">viewsupportview@gmail.com</a>.',
+        },
+        {
+          title: '2. Які дані ми збираємо',
+          text: '• <strong>Акаунт</strong>: ім\'я, email або логін, пароль, фото профілю (якщо ви його завантажили).<br>' +
+            '• <strong>Бронювання столиків</strong>: ім\'я, номер телефону, кількість гостей, дата й час, привід та коментар до броні.<br>' +
+            '• <strong>Telegram-сповіщення</strong>: якщо ви підключили бота View, ми зберігаємо ідентифікатор чату Telegram, щоб надсилати сповіщення про броні.<br>' +
+            '• <strong>Власники закладів</strong>: інформація та фото закладу, івенти, статус підписки та історія платежів (сума, тариф, статус).<br>' +
+            '• <strong>Відгуки</strong>: текст, який ви надсилаєте через форму «Допоможіть нам зробити View кращим».<br>' +
+            '• <strong>Технічні дані</strong>: IP-адреса — тимчасово, для захисту форми бронювання від зловживань; знеособлена кількість переглядів сторінок закладів та івентів (без прив\'язки до людини).',
+        },
+        {
+          title: '3. Навіщо ми їх використовуємо',
+          text: 'Щоб створити та обслуговувати ваш акаунт, передати бронювання закладу та надсилати вам сповіщення про нього, надавати власникам закладів кабінет, статистику та підписку, відповідати на звернення та покращувати Сервіс. Ми не продаємо персональні дані і не використовуємо їх для реклами третіх сторін.',
+        },
+        {
+          title: '4. Кому передаються дані',
+          text: '• <strong>Заклад</strong>, у якому ви бронюєте столик, отримує ваше ім\'я, телефон і деталі броні.<br>' +
+            '• <strong>Railway</strong> — хостинг серверів і бази даних Сервісу.<br>' +
+            '• <strong>WayForPay</strong> — обробка платежів за підписку. Дані банківських карток вводяться на сторінці WayForPay, Сервіс їх не отримує і не зберігає.<br>' +
+            '• <strong>Resend</strong> — надсилання листів (відновлення пароля, службові сповіщення, відгуки).<br>' +
+            '• <strong>Telegram</strong> — доставка сповіщень, якщо ви підключили бота.<br>' +
+            '• <strong>Google Analytics</strong> — знеособлена статистика відвідувань сайту та застосунку; <strong>Google Maps</strong> — карти на сторінках закладів.',
+        },
+        {
+          title: '5. Скільки ми зберігаємо дані',
+          text: 'Дані акаунта зберігаються, доки акаунт існує. Після видалення акаунта ми видаляємо його разом з історією платежів. Записи про бронювання (ім\'я, телефон, дата) залишаються в історії закладу, але більше не пов\'язані з вашим акаунтом.',
+        },
+        {
+          title: '6. Ваші права та видалення акаунта',
+          text: 'Ви можете переглянути та змінити свої дані в акаунті. Видалити акаунт можна самостійно: у застосунку — вкладка «Акаунт» → «Видалити акаунт»; на сайті — у розділі «Мої бронювання» або в кабінеті закладу. Щоб отримати копію своїх даних, виправити їх чи видалити записи про бронювання, напишіть на <a href="mailto:viewsupportview@gmail.com">viewsupportview@gmail.com</a>.',
+        },
+        {
+          title: '7. Діти',
+          text: 'Сервіс не призначений для дітей до 16 років, і ми свідомо не збираємо їхні дані.',
+        },
+        {
+          title: '8. Зміни політики',
+          text: 'Ми можемо оновлювати цю політику. Актуальна версія завжди доступна на цій сторінці, дата останнього оновлення вказана вгорі.',
+        },
+      ],
+    },
     contacts: {
       eyebrow: 'Юридична інформація',
       title: 'Контактна інформація',
@@ -384,15 +434,38 @@ export const translations = {
     tabs: {
       home: 'Головна',
       events: 'Івенти',
+      collections: 'Добірки',
       account: 'Акаунт',
     },
     account: {
       guestTitle: 'Увійдіть в акаунт',
-      guestText: 'Бронюйте столики й тримайте всі бронювання під рукою.',
+      guestText: 'Зберігайте заклади та івенти, бронюйте столики й отримуйте нагадування.',
+      withApple: 'Увійти з Apple',
+      withGoogle: 'Увійти з Google',
+      or: 'або',
+      haveAccount: 'Вже є акаунт?',
+      signInError: 'Не вдалося увійти. Спробуйте ще раз.',
+      venueTitle: 'Для закладів',
+      venueText: 'Додайте заклад на View, публікуйте івенти та приймайте бронювання.',
+      venueLogin: 'Увійти',
+      venueRegister: 'Додати заклад',
+      nextBooking: 'Найближче бронювання',
       language: 'Мова',
       role_user: 'Гість',
       role_venue: 'Заклад',
       role_superadmin: 'Адміністратор',
+    },
+    saved: {
+      title: 'Збережене',
+      places: 'Заклади',
+      events: 'Івенти',
+      add: 'Зберегти',
+      remove: 'Прибрати зі збереженого',
+      emptyPlaces: 'Збережених закладів поки немає',
+      emptyEvents: 'Збережених івентів поки немає',
+      emptyHint: 'Натисніть ♡ на картці або сторінці, щоб зберегти.',
+      reminderNote: 'Нагадаємо за 2 години до початку збереженого івенту.',
+      reminderTitle: 'Скоро починається',
     },
     deleteAccount: {
       title: 'Видалення акаунта',
@@ -1058,6 +1131,7 @@ export const translations = {
       addVenue: 'Add a venue',
       terms: 'Terms of Service',
       refundPolicy: 'Refund Policy',
+      privacy: 'Privacy Policy',
       contacts: 'Contacts',
       navTitle: 'Navigation',
       legalTitle: 'Legal',
@@ -1235,6 +1309,55 @@ export const translations = {
         },
       ],
     },
+    privacy: {
+      eyebrow: 'Legal information',
+      title: 'Privacy Policy',
+      updated: 'Last updated: November 19, 2026',
+      sections: [
+        {
+          title: '1. Who processes your data',
+          text: 'This policy explains what personal data the VIEW service — the viewtoday.site website and the View mobile app ("the Service") — collects, why, and how you can control it. The data controller is the Provider of the VIEW service (Tax ID <strong>3618504732</strong>). Questions about your data: <a href="mailto:viewsupportview@gmail.com">viewsupportview@gmail.com</a>.',
+        },
+        {
+          title: '2. What we collect',
+          text: '• <strong>Account</strong>: name, email or username, password, profile photo (if you upload one).<br>' +
+            '• <strong>Table bookings</strong>: name, phone number, party size, date and time, occasion and booking note.<br>' +
+            '• <strong>Telegram notifications</strong>: if you connect the View bot, we store your Telegram chat ID to send booking notifications.<br>' +
+            '• <strong>Venue owners</strong>: venue details and photos, events, subscription status and payment history (amount, plan, status).<br>' +
+            '• <strong>Feedback</strong>: the text you send through the "Help us make View better" form.<br>' +
+            '• <strong>Technical data</strong>: IP address — temporarily, to protect the booking form from abuse; anonymous view counts for venue and event pages (not linked to a person).',
+        },
+        {
+          title: '3. Why we use it',
+          text: 'To create and run your account, pass your booking to the venue and notify you about it, give venue owners their dashboard, statistics and subscription, answer your requests and improve the Service. We do not sell personal data or use it for third-party advertising.',
+        },
+        {
+          title: '4. Who we share it with',
+          text: '• <strong>The venue</strong> you book a table at receives your name, phone and booking details.<br>' +
+            '• <strong>Railway</strong> — hosting for the Service\'s servers and database.<br>' +
+            '• <strong>WayForPay</strong> — subscription payment processing. Card details are entered on the WayForPay page; the Service never receives or stores them.<br>' +
+            '• <strong>Resend</strong> — sending emails (password reset, service notifications, feedback).<br>' +
+            '• <strong>Telegram</strong> — delivering notifications if you connected the bot.<br>' +
+            '• <strong>Google Analytics</strong> — anonymous usage statistics for the website and app; <strong>Google Maps</strong> — maps on venue pages.',
+        },
+        {
+          title: '5. How long we keep it',
+          text: 'Account data is kept while the account exists. When you delete your account, we delete it together with its payment history. Booking records (name, phone, date) stay in the venue\'s booking history but are no longer linked to your account.',
+        },
+        {
+          title: '6. Your rights and account deletion',
+          text: 'You can view and update your data in your account. You can delete your account yourself: in the app — Account tab → "Delete account"; on the website — in "My bookings" or in the venue dashboard. To get a copy of your data, correct it or remove booking records, email <a href="mailto:viewsupportview@gmail.com">viewsupportview@gmail.com</a>.',
+        },
+        {
+          title: '7. Children',
+          text: 'The Service is not intended for children under 16, and we do not knowingly collect their data.',
+        },
+        {
+          title: '8. Changes to this policy',
+          text: 'We may update this policy. The current version is always available on this page, with the date of the last update shown at the top.',
+        },
+      ],
+    },
     contacts: {
       eyebrow: 'Legal information',
       title: 'Contact Information',
@@ -1354,15 +1477,38 @@ export const translations = {
     tabs: {
       home: 'Home',
       events: 'Events',
+      collections: 'Collections',
       account: 'Account',
     },
     account: {
       guestTitle: 'Sign in to your account',
-      guestText: 'Book tables and keep all your bookings in one place.',
+      guestText: 'Save venues and events, book tables and get reminders.',
+      withApple: 'Sign in with Apple',
+      withGoogle: 'Sign in with Google',
+      or: 'or',
+      haveAccount: 'Already registered?',
+      signInError: 'Could not sign in. Please try again.',
+      venueTitle: 'For venues',
+      venueText: 'List your venue on View, publish events and take bookings.',
+      venueLogin: 'Sign in',
+      venueRegister: 'Add venue',
+      nextBooking: 'Next booking',
       language: 'Language',
       role_user: 'Guest',
       role_venue: 'Venue',
       role_superadmin: 'Administrator',
+    },
+    saved: {
+      title: 'Saved',
+      places: 'Venues',
+      events: 'Events',
+      add: 'Save',
+      remove: 'Remove from saved',
+      emptyPlaces: 'No saved venues yet',
+      emptyEvents: 'No saved events yet',
+      emptyHint: 'Tap ♡ on a card or page to save it.',
+      reminderNote: "We'll remind you 2 hours before a saved event starts.",
+      reminderTitle: 'Starting soon',
     },
     deleteAccount: {
       title: 'Delete account',

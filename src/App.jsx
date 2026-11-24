@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AppProvider } from './context/AppContext'
 import { AuthProvider } from './context/AuthContext'
+import { FavoritesProvider } from './context/FavoritesContext'
 import { LanguageProvider } from './context/LanguageContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import Header from './components/Header/Header'
@@ -20,6 +21,7 @@ import CollectionDetailPage from './pages/CollectionDetailPage/CollectionDetailP
 import CuratedListDetailPage from './pages/CuratedListDetailPage/CuratedListDetailPage'
 import TermsPage from './pages/LegalPages/TermsPage'
 import RefundPolicyPage from './pages/LegalPages/RefundPolicyPage'
+import PrivacyPage from './pages/LegalPages/PrivacyPage'
 import ContactsPage from './pages/LegalPages/ContactsPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage/ForgotPasswordPage'
 import ResetPasswordPage from './pages/ResetPasswordPage/ResetPasswordPage'
@@ -29,8 +31,10 @@ import RegisterGuestPage from './pages/RegisterGuestPage/RegisterGuestPage'
 import MyBookingsPage from './pages/MyBookingsPage/MyBookingsPage'
 import ScrollToTop from './components/ScrollToTop'
 import TabBar from './components/TabBar/TabBar'
+import LaunchAnimation from './components/LaunchAnimation/LaunchAnimation'
 import AccountPage from './pages/AccountPage/AccountPage'
-import { isNative } from './native/platform'
+import SavedPage from './pages/SavedPage/SavedPage'
+import { isAppShell } from './native/platform'
 
 export default function App() {
   return (
@@ -38,6 +42,7 @@ export default function App() {
       <LanguageProvider>
       <AuthProvider>
         <AppProvider>
+        <FavoritesProvider>
           <div className="app">
             <ScrollToTop />
             <Header />
@@ -56,11 +61,13 @@ export default function App() {
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/pricing" element={<PricingPage />} />
                 <Route path="/account" element={<AccountPage />} />
+                <Route path="/saved" element={<SavedPage />} />
                 <Route path="/collections" element={<CollectionsPage />} />
                 <Route path="/collections/:slug" element={<CollectionDetailPage />} />
                 <Route path="/curated/:id" element={<CuratedListDetailPage />} />
                 <Route path="/terms" element={<TermsPage />} />
                 <Route path="/refund-policy" element={<RefundPolicyPage />} />
+                <Route path="/privacy" element={<PrivacyPage />} />
                 <Route path="/contacts" element={<ContactsPage />} />
                 <Route path="/book/:placeId" element={<TableBookingPage />} />
 
@@ -97,8 +104,10 @@ export default function App() {
               </Routes>
             </main>
             {/* In the iOS app the footer's links live in the Account tab instead. */}
-            {isNative ? <TabBar /> : <Footer />}
+            {isAppShell ? <TabBar /> : <Footer />}
+            {isAppShell && <LaunchAnimation />}
           </div>
+        </FavoritesProvider>
         </AppProvider>
       </AuthProvider>
       </LanguageProvider>

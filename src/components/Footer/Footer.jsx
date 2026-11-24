@@ -57,6 +57,7 @@ export default function Footer() {
         <div className="footer__legal-links">
           <Link to="/terms" className="footer__legal-link">{t('footer.terms')}</Link>
           <Link to="/refund-policy" className="footer__legal-link">{t('footer.refundPolicy')}</Link>
+          <Link to="/privacy" className="footer__legal-link">{t('footer.privacy')}</Link>
           <Link to="/contacts" className="footer__legal-link">{t('footer.contacts')}</Link>
         </div>
         <div className="footer__copy">© 2026 View</div>

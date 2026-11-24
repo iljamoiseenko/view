@@ -54,6 +54,8 @@
   display: block;
 }
 
+.edetail__poster-bg { display: none; }
+
 .edetail__poster-badge {
   position: absolute;
   top: 14px;

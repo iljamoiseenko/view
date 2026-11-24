@@ -1,6 +1,6 @@
 /* Styles that only apply inside the iOS app (html.is-native, set in bootstrap.js).
-   The status bar is not overlaid (StatusBar overlaysWebView: false), so only the
-   bottom home-indicator area needs handling. */
+   The status bar is transparent and overlays the page (overlaysWebView: true):
+   the header pads itself down by the status bar height and paints behind it. */
 
 /* Room for the bottom tab bar (TabBar.css: 54px + home indicator). */
 .is-native body {
@@ -8,11 +8,21 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* The burger menu overlay runs to the bottom of the screen, under the tab bar —
-   keep its last items (language, login/logout) clear of it. */
-.is-native .header__mobile-menu {
-  padding-bottom: calc(32px + 54px + env(safe-area-inset-bottom));
+/* Logo centred in the header. */
+.is-native .header__inner {
+  position: relative;
 }
+.is-native .header__logo {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+/* No burger menu in the app — navigation is the bottom tab bar. */
+.is-native .header__burger,
+.is-native .header__mobile-menu {
+  display: none !important;
+}
+
 
 .is-native .home__filter-modal {
   padding-bottom: env(safe-area-inset-bottom);
@@ -23,4 +33,242 @@
    .web-only is hidden here. */
 .is-native .web-only {
   display: none !important;
+}
+
+/* ── App look & feel ───────────────────────────────────────────────
+   Cosmetic tweaks so the app feels like an app rather than the mobile
+   website. :hover rules are removed at runtime (bootstrap.js); pressed
+   feedback comes from :active below. */
+
+/* No text selection, link previews or image dragging on UI — only in
+   fields people actually type in. */
+.is-native body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.is-native input,
+.is-native textarea,
+.is-native select,
+.is-native [contenteditable] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.is-native img {
+  -webkit-user-drag: none;
+}
+
+/* Native apps don't show scrollbars. */
+.is-native ::-webkit-scrollbar {
+  display: none;
+}
+
+/* Header: translucent with blur, like the tab bar, and extended up under the
+   status bar so both always share one colour. */
+.is-native .header {
+  padding-top: env(safe-area-inset-top);
+  background-color: rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 0.5px solid rgba(0, 0, 0, 0.14);
+  transition: background-color 0.35s ease, border-color 0.35s ease;
+}
+/* Once the page is scrolled the header (status bar included) fades to brand
+   pink, and back to white at the top. */
+.is-native.is-scrolled .header {
+  background-color: var(--vivid);
+  border-bottom-color: transparent;
+}
+
+/* Elements pinned to the top of the screen must clear the status bar. */
+.is-native .lightbox__close {
+  top: calc(20px + env(safe-area-inset-top));
+}
+.is-native .va-toast {
+  top: calc(72px + env(safe-area-inset-top));
+}
+
+/* Pressed state instead of hover. */
+.is-native a,
+.is-native button,
+.is-native .btn {
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+.is-native a:active,
+.is-native button:active,
+.is-native .btn:active {
+  opacity: 0.6;
+}
+/* Cards shrink slightly when pressed. */
+.is-native .pcard:active,
+.is-native .ecard:active,
+.is-native .clcard:active,
+.is-native .ts-card:active {
+  opacity: 1;
+  transform: scale(0.97);
+}
+
+/* Buttons: rounder and taller — comfortable tap targets. */
+.is-native .btn {
+  border-radius: 12px;
+  min-height: 46px;
+  justify-content: center;
+  font-size: 15px;
+}
+.is-native .btn-sm {
+  min-height: 36px;
+  border-radius: 10px;
+}
+
+/* Inputs: rounder, and 16px text so iOS never zooms in on focus. */
+.is-native .input {
+  border-radius: 12px;
+  font-size: 16px;
+  padding: 12px 14px;
+}
+
+/* Event page actions: full-width stacked buttons, like an app action sheet. */
+.is-native .edetail__actions {
+  flex-direction: column;
+}
+.is-native .edetail__actions .btn {
+  width: 100%;
+}
+
+/* Sign-in / sign-up / password pages: a full white screen instead of a card
+   floating on black. The header already shows the logo. */
+.is-native .login-page {
+  background: var(--bg);
+  min-height: 0;
+  align-items: flex-start;
+  padding: 24px 20px;
+}
+.is-native .login-box {
+  padding: 0;
+  max-width: none;
+  border-radius: 0;
+}
+.is-native .login-box__logo {
+  display: none;
+}
+
+/* ── Event & place pages: full-screen photo ───────────────────────────
+   The photo runs edge to edge and up under the status bar; back/share float
+   over it (AppDetailChrome). The page content is a sheet with rounded top
+   corners that slides up over the bottom of the photo. */
+.is-native.is-detail .header,
+.is-native .edetail__nav,
+.is-native .detail__nav {
+  display: none;
+}
+.is-native .edetail,
+.is-native .detail {
+  overflow-x: clip;
+}
+.is-native .edetail__layout,
+.is-native .detail__layout {
+  padding-top: 0;
+  gap: 0;
+}
+.is-native .edetail__gallery,
+.is-native .detail__gallery {
+  width: 100vw;
+  max-width: none;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+}
+
+/* Shade at the top so the status bar and buttons stay readable on any photo. */
+.is-native .edetail__poster::after,
+.is-native .detail__main-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 140px;
+  background: linear-gradient(rgba(0, 0, 0, 0.45), transparent);
+  pointer-events: none;
+}
+
+/* Event poster: never cropped. It keeps its own proportions (52–78% of the
+   screen tall); a blurred copy of it fills whatever space is left. */
+.is-native .edetail__poster {
+  aspect-ratio: auto;
+  min-height: 52vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0;
+  background: var(--dark);
+}
+.is-native .edetail__poster-bg {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(28px) saturate(1.3);
+  transform: scale(1.25);
+  opacity: 0.7;
+}
+.is-native .edetail__poster-img {
+  position: relative;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 78vh;
+  object-fit: contain;
+}
+.is-native .edetail__poster-badge {
+  z-index: 1;
+  top: auto;
+  bottom: 40px;
+  left: 20px;
+}
+
+/* Place photo: full-screen cover, swipe between photos (no arrows/thumbs). */
+.is-native .detail__main-photo {
+  aspect-ratio: auto;
+  height: 62vh;
+  border-radius: 0;
+  cursor: default;
+}
+.is-native .detail__nav-btn,
+.is-native .detail__thumbs {
+  display: none;
+}
+.is-native .detail__photo-count {
+  z-index: 1;
+  bottom: 40px;
+  right: 20px;
+}
+
+/* Content sheet over the bottom of the photo. */
+.is-native .edetail__info,
+.is-native .detail__info-col {
+  position: relative;
+  z-index: 1;
+  margin-top: -24px;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  padding: 24px 20px 0;
+  background: var(--bg);
+  border-radius: 24px 24px 0 0;
+}
+
+/* Leave room for the heart in the card's bottom-right corner. */
+.is-native .pcard__bottom {
+  padding-right: 62px;
+}
+
+/* ── Feeds: one card per row ───────────────────────────────────────── */
+.is-native .home__grid,
+.is-native .home__events-grid,
+.is-native .events-grid {
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+.is-native .pcard__img-wrap,
+.is-native .ecard__img-wrap {
+  aspect-ratio: 4 / 5;
 }

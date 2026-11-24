@@ -8,6 +8,8 @@ import { mapsUrl } from '../../utils/maps'
 import { parseAddresses } from '../../utils/address'
 import { buildEventTimes, addToDeviceCalendar } from '../../utils/calendar'
 import ShareButton from '../../components/ShareButton/ShareButton'
+import AppDetailChrome from '../../components/AppDetailChrome/AppDetailChrome'
+import { isAppShell } from '../../native/platform'
 import { getPlaceTypeLabel } from '../../utils/placeType'
 import { getEventTypeLabel } from '../../utils/eventType'
 import { formatEventTimeRange, formatEventDateRange, eventEndDate } from '../../utils/eventTime'
@@ -59,6 +61,7 @@ export default function EventDetailPage() {
 
   return (
     <div className="edetail">
+      {isAppShell && <AppDetailChrome title={event.title} sharePath={`/event/${event.id}`} favorite={{ type: 'event', id: event.id }} />}
 
       {/* ── Nav ── */}
       <div className="container edetail__nav">
@@ -74,8 +77,16 @@ export default function EventDetailPage() {
       <div className="container edetail__layout">
 
         {/* LEFT: poster */}
-        <div className="edetail__gallery">
+        <div className="edetail__gallery" data-app-hero>
           <div className="edetail__poster">
+            {/* Blurred copy behind the poster — only shown in the iOS app, where the
+                poster is displayed uncropped (see native.css). */}
+            <img
+              src={event.image || 'https://picsum.photos/seed/event_default/600/800'}
+              alt=""
+              aria-hidden="true"
+              className="edetail__poster-bg"
+            />
             <img
               src={event.image || 'https://picsum.photos/seed/event_default/600/800'}
               alt={event.title}
@@ -123,7 +134,8 @@ export default function EventDetailPage() {
                 {t('eventDetail.register')}
               </a>
             )}
-            <ShareButton title={event.title} text={event.title} path={`/event/${event.id}`} />
+            {/* In the app sharing is the icon over the photo (AppDetailChrome). */}
+            {!isAppShell && <ShareButton title={event.title} text={event.title} path={`/event/${event.id}`} />}
           </div>
 
           {event.description && (
