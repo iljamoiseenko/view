@@ -1,0 +1,13 @@
+/* While swiping back: a soft shadow on the screen's left edge, and the
+   floating detail-page buttons fade out with the swipe. */
+.is-swiping-back body {
+  background: #ececf0;
+}
+.is-swiping-back .main-content {
+  position: relative;
+  background: var(--bg);
+  box-shadow: -10px 0 30px rgba(0, 0, 0, 0.18);
+}
+.is-swiping-back .adc {
+  opacity: calc(1 - var(--swipe-progress, 0) * 2.5);
+}

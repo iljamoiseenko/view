@@ -4,6 +4,8 @@ import { useLanguage } from '../../context/LanguageContext'
 import EventCard from '../../components/EventCard/EventCard'
 import Pagination from '../../components/Pagination/Pagination'
 import { isEventActiveOn, isEventUpcoming, isEventPast, eventDisplayDate } from '../../utils/eventTime'
+import AppEventsView from './AppEventsView'
+import { isAppShell } from '../../native/platform'
 import './EventsPage.css'
 
 const PER_PAGE = 16
@@ -18,6 +20,12 @@ const DATE_TAB_VALUES = ['all', 'today', 'tomorrow', 'week', 'past']
 const EVENT_TYPE_VALUES = ['live_music', 'dj', 'jazz', 'wine', 'beer', 'master_class', 'theme_night', 'cocktail', 'cultural_event', 'anniversary', 'quiz', 'standup', 'market', 'gastro_event', 'movie_night', 'special', 'board_games', 'other']
 
 export default function EventsPage() {
+  // The iOS app has its own events screen; the website keeps this one.
+  if (isAppShell) return <AppEventsView />
+  return <WebEventsPage />
+}
+
+function WebEventsPage() {
   const { events, places } = useApp()
   const { t } = useLanguage()
   const [dateFilter, setDateFilter] = useState('all')

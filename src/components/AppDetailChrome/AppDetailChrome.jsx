@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../context/LanguageContext'
 import ShareButton from '../ShareButton/ShareButton'
@@ -42,7 +43,9 @@ export default function AppDetailChrome({ title, sharePath, favorite }) {
     setStatusBarText(overHero ? 'light' : 'dark')
   }, [overHero])
 
-  return (
+  // Rendered into <body>, outside the page: the swipe-back gesture slides the
+  // page with a transform, which would otherwise drag these fixed buttons along.
+  return createPortal(
     <div className={`adc ${overHero ? '' : 'adc--bar'}`}>
       <div className="adc__bar" ref={barRef} aria-hidden={overHero}>
         <span className="adc__title">{title}</span>
@@ -56,6 +59,7 @@ export default function AppDetailChrome({ title, sharePath, favorite }) {
         {favorite && <FavoriteButton type={favorite.type} id={favorite.id} className="adc__btn" />}
         {sharePath && <ShareButton icon className="adc__btn" title={title} text={title} path={sharePath} />}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

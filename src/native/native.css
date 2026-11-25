@@ -99,13 +99,16 @@
 .is-native .btn:active {
   opacity: 0.6;
 }
-/* Cards shrink slightly when pressed. */
+/* Cards (and the list rows / carousel cards built like them) don't react
+   to being pressed — no dimming, no shrinking. */
 .is-native .pcard:active,
 .is-native .ecard:active,
 .is-native .clcard:active,
-.is-native .ts-card:active {
+.is-native .ts-card:active,
+.is-native .aev-row:active,
+.is-native .aev-feat:active {
   opacity: 1;
-  transform: scale(0.97);
+  transform: none;
 }
 
 /* Buttons: rounder and taller — comfortable tap targets. */
@@ -259,6 +262,11 @@
 /* Leave room for the heart in the card's bottom-right corner. */
 .is-native .pcard__bottom {
   padding-right: 62px;
+}
+
+/* Home: no "N venues · N events today" counters in the app. */
+.is-native .ts-stats {
+  display: none;
 }
 
 /* ── Feeds: one card per row ───────────────────────────────────────── */

@@ -32,6 +32,7 @@ import MyBookingsPage from './pages/MyBookingsPage/MyBookingsPage'
 import ScrollToTop from './components/ScrollToTop'
 import TabBar from './components/TabBar/TabBar'
 import LaunchAnimation from './components/LaunchAnimation/LaunchAnimation'
+import SwipeBack from './components/SwipeBack/SwipeBack'
 import AccountPage from './pages/AccountPage/AccountPage'
 import SavedPage from './pages/SavedPage/SavedPage'
 import { isAppShell } from './native/platform'
@@ -106,6 +107,7 @@ export default function App() {
             {/* In the iOS app the footer's links live in the Account tab instead. */}
             {isAppShell ? <TabBar /> : <Footer />}
             {isAppShell && <LaunchAnimation />}
+            {isAppShell && <SwipeBack />}
           </div>
         </FavoritesProvider>
         </AppProvider>

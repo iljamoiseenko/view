@@ -19,9 +19,9 @@ function wayforpayPostFallback() {
   }
 }
 
-// Local API the dev server proxies to (override with API_PORT to point a second
-// dev server at a second API instance).
-const apiTarget = `http://localhost:${process.env.API_PORT || 3001}`
+// API the dev server proxies to: local by default; API_PORT points a second dev
+// server at a second local API, API_TARGET at any URL (e.g. the live site, read-only previews).
+const apiTarget = process.env.API_TARGET || `http://localhost:${process.env.API_PORT || 3001}`
 
 export default defineConfig({
   plugins: [react(), wayforpayPostFallback()],

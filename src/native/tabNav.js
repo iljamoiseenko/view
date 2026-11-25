@@ -100,6 +100,11 @@ export function pressTab(key, navigate) {
   navigate(top.path)
 }
 
+// Whether there's a screen to go back to inside the current tab.
+export function canGoBackInTab() {
+  return !!current && stacks[current].length > 1
+}
+
 // "Back" on a detail page: the previous screen of the current tab.
 export function goBackInTab(navigate) {
   const tab = current ?? 'home'
