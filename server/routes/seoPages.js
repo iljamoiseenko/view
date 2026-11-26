@@ -19,6 +19,46 @@ const COLLECTION_SLUGS = [
 
 const STATIC_PAGES = ['/', '/events', '/collections', '/about', '/contacts', '/terms', '/refund-policy', '/privacy']
 
+// Title/description for every STATIC_PAGES entry except '/' — the home page
+// keeps index.html's own default tags (which already self-reference), so it
+// needs no route here. Without a route, each of these fell through to the
+// SPA catch-all and got index.html's unmodified <link rel="canonical"> —
+// which points at '/', not at the page itself. Google reads that as "this
+// page is just a variant of the home page" and drops it from the index
+// (the Search Console "Alternate page with canonical tag" report) — not a
+// crawl-budget or timing issue, a straight-up wrong tag on every one of
+// these pages.
+const STATIC_PAGE_META = {
+  '/events': {
+    title: 'Афіша івентів — View',
+    description: 'Усі найближчі івенти у твоєму місті: концерти, вечірки, майстер-класи, стендапи та інше.',
+  },
+  '/collections': {
+    title: 'Добірки закладів — View',
+    description: 'Кращі заклади за категоріями та авторські добірки на будь-який привід.',
+  },
+  '/about': {
+    title: 'Про View',
+    description: 'Заклади, івенти та афіша твого міста — в одному місці, оновлюється щодня.',
+  },
+  '/contacts': {
+    title: 'Контакти — View',
+    description: "Зв'яжіться з командою View.",
+  },
+  '/terms': {
+    title: 'Умови надання послуг — View',
+    description: 'Публічна оферта та умови користування сервісом View.',
+  },
+  '/refund-policy': {
+    title: 'Повернення коштів — View',
+    description: 'Умови повернення коштів за підписку на View.',
+  },
+  '/privacy': {
+    title: 'Політика конфіденційності — View',
+    description: 'Як View обробляє та захищає персональні дані користувачів.',
+  },
+}
+
 module.exports = function seoPagesRouter(distPath) {
   const sendDefault = (res) => res.sendFile(path.join(distPath, 'index.html'))
 
@@ -61,6 +101,28 @@ module.exports = function seoPagesRouter(distPath) {
       description: `Підбірка закладів «${list.title}» від ${list.author_name} на View.`,
       image: list.cover_image,
       url: `${APP_URL}/curated/${list.id}`,
+    })
+    res.send(html)
+  })
+
+  // Every STATIC_PAGES entry except '/' (see STATIC_PAGE_META above) gets a
+  // route so its canonical/title/description actually describe that page
+  // instead of silently inheriting index.html's unmodified home-page tags.
+  for (const [pagePath, meta] of Object.entries(STATIC_PAGE_META)) {
+    router.get(pagePath, (_req, res) => {
+      res.send(renderPageHtml(distPath, { ...meta, url: `${APP_URL}${pagePath}` }))
+    })
+  }
+
+  // /collections/:slug — same bug, same fix. No per-category copy yet (the
+  // labels only exist client-side, in src/data/initialData.js) — just a
+  // correct self-referencing canonical instead of the home page's.
+  router.get('/collections/:slug', (req, res) => {
+    if (!COLLECTION_SLUGS.includes(req.params.slug)) return sendDefault(res)
+    const html = renderPageHtml(distPath, {
+      title: 'Добірка закладів — View',
+      description: 'Кращі заклади цієї категорії, зібрані на View.',
+      url: `${APP_URL}/collections/${req.params.slug}`,
     })
     res.send(html)
   })
