@@ -35,9 +35,14 @@ import LaunchAnimation from './components/LaunchAnimation/LaunchAnimation'
 import SwipeBack from './components/SwipeBack/SwipeBack'
 import AccountPage from './pages/AccountPage/AccountPage'
 import SavedPage from './pages/SavedPage/SavedPage'
+import TelegramAdminApp from './pages/TelegramAdminApp/TelegramAdminApp'
 import { isAppShell } from './native/platform'
 
 export default function App() {
+  // Opened only as a Telegram Mini App (server/adminBot.js's chat menu
+  // button) — a bare full-screen page, never the site chrome around it.
+  const isTelegramMiniApp = window.location.pathname === '/tg-admin'
+
   return (
     <BrowserRouter>
       <LanguageProvider>
@@ -46,8 +51,8 @@ export default function App() {
         <FavoritesProvider>
           <div className="app">
             <ScrollToTop />
-            <Header />
-            <main className="main-content">
+            {!isTelegramMiniApp && <Header />}
+            <main className={isTelegramMiniApp ? '' : 'main-content'}>
               <Routes>
                 {/* Public */}
                 <Route path="/" element={<HomePage />} />
@@ -71,6 +76,7 @@ export default function App() {
                 <Route path="/privacy" element={<PrivacyPage />} />
                 <Route path="/contacts" element={<ContactsPage />} />
                 <Route path="/book/:placeId" element={<TableBookingPage />} />
+                <Route path="/tg-admin" element={<TelegramAdminApp />} />
 
                 {/* Guest account */}
                 <Route path="/my-bookings" element={
@@ -105,7 +111,7 @@ export default function App() {
               </Routes>
             </main>
             {/* In the iOS app the footer's links live in the Account tab instead. */}
-            {isAppShell ? <TabBar /> : <Footer />}
+            {!isTelegramMiniApp && (isAppShell ? <TabBar /> : <Footer />)}
             {isAppShell && <LaunchAnimation />}
             {isAppShell && <SwipeBack />}
           </div>
