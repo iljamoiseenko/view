@@ -1,5 +1,8 @@
+const path = require('path')
+const sharp = require('sharp')
 const db = require('./db')
 const { kyivDateString } = require('./kyivDate')
+const ig = require('./instagram')
 
 // Telegram doesn't let a bot message someone who hasn't messaged it first —
 // so linking always starts with the *user* opening a t.me/<bot>?start=<token>
@@ -18,11 +21,16 @@ const APP_URL = process.env.APP_URL || 'https://viewtoday.site'
 // specifically so local testing doesn't break; APP_URL itself stays pointed
 // at localhost for other local-dev links (password reset emails etc).
 const BOT_BUTTON_URL = /^https?:\/\/(localhost|127\.0\.0\.1)/.test(APP_URL) ? 'https://viewtoday.site' : APP_URL
+const UPLOADS_DIR = process.env.UPLOADS_PATH || path.join(__dirname, '..', 'data', 'uploads')
 
 const enabled = !!BOT_TOKEN
 
 function randomToken() {
   return Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10)
+}
+
+function newId(prefix) {
+  return prefix + Date.now() + Math.random().toString(36).slice(2, 7)
 }
 
 // kind: 'owner' (target_id = users.id) | 'booking' (target_id = table_bookings.id)
@@ -261,6 +269,102 @@ function resolveStartToken(token, chatId) {
   }
 
   return { ok: false }
+}
+
+// ── Venue forwards an event poster photo ────────────────────────────────────
+// A linked venue owner sends/forwards a photo (with a caption, ideally) to
+// the bot; we download it, ask Claude to read it the same way the Instagram
+// sync flow does, and park the result as a pending event_drafts row for the
+// superadmin to review — never published straight from a chat message.
+
+async function downloadTelegramFile(fileId) {
+  const metaRes = await fetch(`${API_BASE}/getFile?file_id=${fileId}`)
+  const meta = await metaRes.json()
+  if (!meta.ok) throw Object.assign(new Error('Telegram getFile failed'), { detail: meta })
+
+  const fileRes = await fetch(`https://api.telegram.org/file/bot${BOT_TOKEN}/${meta.result.file_path}`)
+  if (!fileRes.ok) throw new Error('Telegram file download failed')
+  const buffer = Buffer.from(await fileRes.arrayBuffer())
+  const mediaType = meta.result.file_path.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg'
+  return { buffer, mediaType }
+}
+
+// Mirrors routes/upload.js's processing exactly, so a bot-sourced draft's
+// image behaves identically to any other uploaded photo in the app (same
+// directory, same /uploads/ URL scheme, same size on disk).
+async function saveDraftPhoto(buffer) {
+  const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`
+  await sharp(buffer)
+    .rotate()
+    .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+    .jpeg({ quality: 80 })
+    .toFile(path.join(UPLOADS_DIR, filename))
+  return `/uploads/${filename}`
+}
+
+async function handleForwardedPoster(chatId, msg) {
+  const owner = db.prepare("SELECT place_id FROM users WHERE telegram_chat_id = ? AND role = 'venue'").get(String(chatId))
+  if (!owner) {
+    await sendMessage(
+      chatId,
+      'Щоб надсилати афіші боту, спочатку підключіть цей чат у кабінеті закладу: вкладка «Акаунт» → «Підключити Telegram».',
+    )
+    return
+  }
+
+  try {
+    const photo = msg.photo[msg.photo.length - 1] // largest size is last
+    const { buffer, mediaType } = await downloadTelegramFile(photo.file_id)
+    const caption = msg.caption || ''
+
+    let parsed
+    try {
+      parsed = await ig.parseEventFromImage({
+        imageBuffer: buffer,
+        imageMediaType: mediaType,
+        caption,
+        promptIntro: 'Це фото/афіша, яку заклад переслав боту в Telegram (можливо, анонс події).',
+      })
+    } catch (err) {
+      if (err.code === 'NO_AI_KEY') {
+        await sendMessage(chatId, '⚠️ Ця функція ще не налаштована на сервері.')
+      } else {
+        console.error('[telegram] poster parse failed', err.detail || err.message)
+        await sendMessage(chatId, '⚠️ Не вдалося обробити фото. Спробуйте ще раз трохи пізніше.')
+      }
+      return
+    }
+
+    if (!parsed || !parsed.isEvent) {
+      await sendMessage(
+        chatId,
+        'Не вдалося розпізнати в цьому фото конкретну подію з датою. Додайте в підпис деталі (назву, дату, час) і спробуйте ще раз.',
+      )
+      return
+    }
+
+    const imageUrl = await saveDraftPhoto(buffer)
+    const id = newId('ed')
+    db.prepare(`
+      INSERT INTO event_drafts
+        (id, place_id, source_post_id, source_permalink, image, title, description, date, time, end_date, end_time, price, type, status, created_at, source)
+      VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, 'telegram')
+    `).run(
+      id, owner.place_id, `tg-${chatId}-${msg.message_id}`, imageUrl,
+      parsed.title || null, parsed.description || null, parsed.date || null, parsed.time || null,
+      parsed.endDate || null, parsed.endTime || null,
+      parsed.isDonation ? 0 : (parsed.price ?? null), parsed.type || null,
+      Date.now(),
+    )
+
+    await sendMessage(
+      chatId,
+      `✅ Додав у чернетки на перевірку: <b>${parsed.title || 'без назви'}</b>${parsed.date ? `, ${parsed.date}${parsed.time ? ' ' + parsed.time : ''}` : ''}.\nАдміністратор перевірить і опублікує.`,
+    )
+  } catch (err) {
+    console.error('[telegram] handleForwardedPoster failed', err)
+    await sendMessage(chatId, '⚠️ Щось пішло не так під час обробки фото. Спробуйте ще раз.')
+  }
 }
 
 // A tap on the "❌ Скасувати бронювання" inline button — authorized if the
@@ -573,6 +677,11 @@ async function handleUpdate(update) {
 
   if (msg.contact?.phone_number) {
     await handlePhoneLookup(chatId, msg.contact.phone_number)
+    return
+  }
+
+  if (msg.photo?.length) {
+    await handleForwardedPoster(chatId, msg)
     return
   }
 

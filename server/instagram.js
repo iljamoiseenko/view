@@ -97,28 +97,23 @@ async function fetchRecentMedia(accessToken, limit = 10) {
   return data.data || []
 }
 
-// Downloads the post's own image (IG access tokens aren't reusable as a
-// generic image proxy — Claude needs the actual bytes) and asks Claude to
-// read it alongside the caption, returning a best-effort draft. Any field
-// it can't actually tell from the post comes back null rather than guessed.
-async function parseEventFromPost({ imageUrl, caption }) {
+// Shared by the Instagram-sync flow (fetches its own image) and the
+// Telegram-forwarded-poster flow (server/telegram.js, which already has the
+// photo bytes in hand) — only the bytes/caption and the prompt's framing
+// sentence differ between the two callers.
+async function parseEventFromImage({ imageBuffer, imageMediaType, caption, promptIntro }) {
   if (!ANTHROPIC_API_KEY) {
     throw Object.assign(new Error('ANTHROPIC_API_KEY not configured'), { code: 'NO_AI_KEY' })
   }
 
   const content = []
-  if (imageUrl) {
-    const imgRes = await fetch(imageUrl)
-    if (imgRes.ok) {
-      const buf = Buffer.from(await imgRes.arrayBuffer())
-      const mediaType = imgRes.headers.get('content-type') || 'image/jpeg'
-      content.push({ type: 'image', source: { type: 'base64', media_type: mediaType, data: buf.toString('base64') } })
-    }
+  if (imageBuffer) {
+    content.push({ type: 'image', source: { type: 'base64', media_type: imageMediaType || 'image/jpeg', data: imageBuffer.toString('base64') } })
   }
   content.push({
     type: 'text',
-    text: `Це пост із Instagram закладу (можливо, афіша івенту). Витягни дані про подію, якщо вона тут є.
-Підпис до поста:
+    text: `${promptIntro} Витягни дані про подію, якщо вона тут є.
+Підпис:
 """${caption || '(без підпису)'}"""
 
 Поверни ТІЛЬКИ JSON-об'єкт (без пояснень, без markdown) з полями:
@@ -164,6 +159,25 @@ async function parseEventFromPost({ imageUrl, caption }) {
   return parsed
 }
 
+// Downloads the post's own image (IG access tokens aren't reusable as a
+// generic image proxy — Claude needs the actual bytes) and asks Claude to
+// read it alongside the caption, returning a best-effort draft. Any field
+// it can't actually tell from the post comes back null rather than guessed.
+async function parseEventFromPost({ imageUrl, caption }) {
+  let imageBuffer, imageMediaType
+  if (imageUrl) {
+    const imgRes = await fetch(imageUrl)
+    if (imgRes.ok) {
+      imageBuffer = Buffer.from(await imgRes.arrayBuffer())
+      imageMediaType = imgRes.headers.get('content-type') || 'image/jpeg'
+    }
+  }
+  return parseEventFromImage({
+    imageBuffer, imageMediaType, caption,
+    promptIntro: 'Це пост із Instagram закладу (можливо, афіша івенту).',
+  })
+}
+
 module.exports = {
   enabled,
   getAuthorizeUrl,
@@ -171,5 +185,6 @@ module.exports = {
   connectAccount,
   fetchRecentMedia,
   parseEventFromPost,
+  parseEventFromImage,
   EVENT_TYPE_KEYS,
 }

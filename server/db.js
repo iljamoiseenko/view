@@ -515,6 +515,11 @@ db.exec(`
     FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE
   );
 `)
+const eventDraftsCols = db.prepare("PRAGMA table_info(event_drafts)").all().map(c => c.name)
+if (!eventDraftsCols.includes('source')) {
+  db.prepare("ALTER TABLE event_drafts ADD COLUMN source TEXT NOT NULL DEFAULT 'instagram'").run()
+  console.log('[db] Migration: added `source` column to event_drafts')
+}
 
 // Seed only superadmin if no users exist
 function seedAdminIfEmpty() {

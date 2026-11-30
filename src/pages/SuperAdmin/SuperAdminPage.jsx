@@ -1238,61 +1238,63 @@ export default function SuperAdminPage() {
             {!igPlaceId && <div className="sa-empty">{t('superAdmin.igSelectVenueHint')}</div>}
             {igPlaceId && igLoading && <div className="sa-empty">{t('common.loading')}</div>}
 
-            {igPlaceId && !igLoading && igStatus && !igStatus.enabled && (
-              <div className="sa-empty">{t('superAdmin.igNotConfigured')}</div>
-            )}
-
-            {igPlaceId && !igLoading && igStatus?.enabled && (
+            {igPlaceId && !igLoading && (
               <>
                 {igError && <div className="sa-empty" style={{ color: 'var(--error)' }}>{igError}</div>}
 
-                <div className="sa-ig-status">
-                  {!igStatus.connected ? (
-                    <button className="btn btn-dark btn-sm" onClick={handleConnectInstagram}>{t('superAdmin.igConnectBtn')}</button>
-                  ) : (
-                    <>
-                      <div>
-                        <span className="sa-main">@{igStatus.ig_username}</span>
-                        <span className="sa-sub">
-                          {t('superAdmin.igLastSynced')}: {igStatus.last_synced_at ? new Date(igStatus.last_synced_at).toLocaleString() : '—'}
-                        </span>
-                      </div>
-                      <div className="sa-actions">
-                        <button className="btn btn-outline btn-sm" onClick={handleSyncInstagram} disabled={igSyncing}>
-                          {igSyncing ? t('superAdmin.igSyncing') : t('superAdmin.igSyncBtn')}
-                        </button>
-                        <button className="btn btn-outline btn-sm" onClick={handleDisconnectInstagram}>{t('superAdmin.igDisconnectBtn')}</button>
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                {igStatus.connected && (
-                  igDrafts.length === 0 ? (
-                    <div className="sa-empty">{t('superAdmin.igNoDrafts')}</div>
-                  ) : (
-                    <div className="sa-banners-list">
-                      {igDrafts.map(d => (
-                        <div key={d.id} className="sa-banner-row">
-                          <div
-                            className="sa-banner-row__thumb"
-                            style={d.image ? { backgroundImage: `url(${d.image})` } : { background: '#1a1a1a' }}
-                          />
-                          <div className="sa-banner-row__info">
-                            <span className="sa-main">{d.title || t('superAdmin.igUntitled')}</span>
-                            <span className="sa-sub">{d.date} {d.time}</span>
-                            {d.source_permalink && (
-                              <a href={d.source_permalink} target="_blank" rel="noreferrer" className="sa-sub">{t('superAdmin.igViewPost')}</a>
-                            )}
-                          </div>
-                          <div className="sa-banner-row__actions">
-                            <button className="btn btn-dark btn-sm" onClick={() => openDraftInModal(d)}>{t('superAdmin.igApproveBtn')}</button>
-                            <button className="btn btn-outline btn-sm" onClick={() => handleRejectDraft(d.id)}>{t('superAdmin.igRejectBtn')}</button>
-                          </div>
+                {/* Instagram OAuth connect/sync — only relevant to that one source;
+                    Telegram-forwarded drafts below don't depend on any of this. */}
+                {igStatus?.enabled ? (
+                  <div className="sa-ig-status">
+                    {!igStatus.connected ? (
+                      <button className="btn btn-dark btn-sm" onClick={handleConnectInstagram}>{t('superAdmin.igConnectBtn')}</button>
+                    ) : (
+                      <>
+                        <div>
+                          <span className="sa-main">@{igStatus.ig_username}</span>
+                          <span className="sa-sub">
+                            {t('superAdmin.igLastSynced')}: {igStatus.last_synced_at ? new Date(igStatus.last_synced_at).toLocaleString() : '—'}
+                          </span>
                         </div>
-                      ))}
-                    </div>
-                  )
+                        <div className="sa-actions">
+                          <button className="btn btn-outline btn-sm" onClick={handleSyncInstagram} disabled={igSyncing}>
+                            {igSyncing ? t('superAdmin.igSyncing') : t('superAdmin.igSyncBtn')}
+                          </button>
+                          <button className="btn btn-outline btn-sm" onClick={handleDisconnectInstagram}>{t('superAdmin.igDisconnectBtn')}</button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ) : (
+                  <div className="sa-ig-status"><span className="sa-sub">{t('superAdmin.igNotConfigured')}</span></div>
+                )}
+
+                {igDrafts.length === 0 ? (
+                  <div className="sa-empty">{t('superAdmin.igNoDrafts')}</div>
+                ) : (
+                  <div className="sa-banners-list">
+                    {igDrafts.map(d => (
+                      <div key={d.id} className="sa-banner-row">
+                        <div
+                          className="sa-banner-row__thumb"
+                          style={d.image ? { backgroundImage: `url(${d.image})` } : { background: '#1a1a1a' }}
+                        />
+                        <div className="sa-banner-row__info">
+                          <span className="sa-main">{d.title || t('superAdmin.igUntitled')}</span>
+                          <span className="sa-sub">
+                            {d.date} {d.time} · {d.source === 'telegram' ? t('superAdmin.igSourceTelegram') : t('superAdmin.igSourceInstagram')}
+                          </span>
+                          {d.source_permalink && (
+                            <a href={d.source_permalink} target="_blank" rel="noreferrer" className="sa-sub">{t('superAdmin.igViewPost')}</a>
+                          )}
+                        </div>
+                        <div className="sa-banner-row__actions">
+                          <button className="btn btn-dark btn-sm" onClick={() => openDraftInModal(d)}>{t('superAdmin.igApproveBtn')}</button>
+                          <button className="btn btn-outline btn-sm" onClick={() => handleRejectDraft(d.id)}>{t('superAdmin.igRejectBtn')}</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 )}
               </>
             )}
