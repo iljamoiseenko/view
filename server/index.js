@@ -70,6 +70,7 @@ app.listen(PORT, () => console.log(`View API running on http://localhost:${PORT}
 // testing the bot outside of production.
 if (process.env.DISABLE_TELEGRAM_POLLING !== '1') {
   require('./telegram').startPolling()
+  require('./adminBot').startPolling()
 } else {
   console.log('[telegram] Polling disabled (DISABLE_TELEGRAM_POLLING=1) — avoids racing production for bot updates')
 }

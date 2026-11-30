@@ -344,6 +344,17 @@ if (!usersCols.includes('telegram_chat_id')) {
   db.prepare('ALTER TABLE users ADD COLUMN telegram_chat_id TEXT').run()
   console.log('[db] Migration: added `telegram_chat_id` column to users')
 }
+// A separate bot (server/adminBot.js) just for the superadmin's own personal
+// use — distinct from `telegram_chat_id` above (the venue/booking bot's
+// link), since they're different bots and a chat with one says nothing
+// about whether the other was ever started. `admin_bot_active_place_id` is
+// which venue a /venue command last selected, so subsequent forwarded
+// photos know which place_id to file the draft under.
+if (!usersCols.includes('admin_bot_chat_id')) {
+  db.prepare('ALTER TABLE users ADD COLUMN admin_bot_chat_id TEXT').run()
+  db.prepare('ALTER TABLE users ADD COLUMN admin_bot_active_place_id TEXT').run()
+  console.log('[db] Migration: added `admin_bot_chat_id`/`admin_bot_active_place_id` columns to users')
+}
 if (!usersCols.includes('event_credits')) {
   db.prepare('ALTER TABLE users ADD COLUMN event_credits INTEGER NOT NULL DEFAULT 0').run()
   console.log('[db] Migration: added `event_credits` column to users')

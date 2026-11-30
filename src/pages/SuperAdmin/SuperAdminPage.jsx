@@ -850,9 +850,39 @@ export default function SuperAdminPage() {
   const [igSyncing, setIgSyncing] = useState(false)
   const [igError, setIgError] = useState(null)
 
+  const [adminBotStatus, setAdminBotStatus] = useState(null)
+  const [adminBotError, setAdminBotError] = useState(null)
+
   useEffect(() => {
     api.get('/users').then(users => setVenueUsers(users.filter(u => u.role === 'venue'))).catch(() => {})
   }, [])
+
+  useEffect(() => {
+    if (tab !== 'instagram') return
+    api.get('/telegram/adminbot-status').then(setAdminBotStatus).catch(err => setAdminBotError(err.message))
+  }, [tab])
+
+  const handleConnectAdminBot = async () => {
+    setAdminBotError(null)
+    try {
+      const { url } = await api.get('/telegram/link-adminbot')
+      window.open(url, '_blank', 'noopener')
+      let attempts = 0
+      const poll = setInterval(async () => {
+        attempts++
+        const status = await api.get('/telegram/adminbot-status').catch(() => null)
+        if (status) setAdminBotStatus(status)
+        if (status?.connected || attempts >= 20) clearInterval(poll)
+      }, 2000)
+    } catch (err) { setAdminBotError(err.message) }
+  }
+
+  const handleDisconnectAdminBot = async () => {
+    try {
+      await api.delete('/telegram/link-adminbot')
+      setAdminBotStatus(s => ({ ...s, connected: false, activePlaceId: null }))
+    } catch (err) { setAdminBotError(err.message) }
+  }
 
   useEffect(() => {
     api.get('/places/views-summary').then(setViewsSummary).catch(() => {})
@@ -1223,6 +1253,24 @@ export default function SuperAdminPage() {
             <div className="sa-section__head">
               <h2>{t('superAdmin.igTitle')}</h2>
             </div>
+
+            <div className="sa-ig-status">
+              {adminBotError && <span className="sa-sub" style={{ color: 'var(--error)' }}>{adminBotError}</span>}
+              {!adminBotStatus ? null : !adminBotStatus.enabled ? (
+                <span className="sa-sub">{t('superAdmin.adminBotNotConfigured')}</span>
+              ) : !adminBotStatus.connected ? (
+                <>
+                  <span className="sa-sub">{t('superAdmin.adminBotHint')}</span>
+                  <button className="btn btn-dark btn-sm" onClick={handleConnectAdminBot}>{t('superAdmin.adminBotConnectBtn')}</button>
+                </>
+              ) : (
+                <>
+                  <span className="sa-main">{t('superAdmin.adminBotConnected')}</span>
+                  <button className="btn btn-outline btn-sm" onClick={handleDisconnectAdminBot}>{t('superAdmin.adminBotDisconnectBtn')}</button>
+                </>
+              )}
+            </div>
+
             <div className="sa-col2" style={{ maxWidth: 420, padding: '0 24px 20px' }}>
               <label className="sa-label">{t('superAdmin.fieldVenue')}</label>
               <SearchableSelect

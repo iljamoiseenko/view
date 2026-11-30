@@ -1,8 +1,7 @@
-const path = require('path')
-const sharp = require('sharp')
 const db = require('./db')
 const { kyivDateString } = require('./kyivDate')
 const ig = require('./instagram')
+const { downloadTelegramFile, saveProcessedImage } = require('./telegramFiles')
 
 // Telegram doesn't let a bot message someone who hasn't messaged it first —
 // so linking always starts with the *user* opening a t.me/<bot>?start=<token>
@@ -21,7 +20,6 @@ const APP_URL = process.env.APP_URL || 'https://viewtoday.site'
 // specifically so local testing doesn't break; APP_URL itself stays pointed
 // at localhost for other local-dev links (password reset emails etc).
 const BOT_BUTTON_URL = /^https?:\/\/(localhost|127\.0\.0\.1)/.test(APP_URL) ? 'https://viewtoday.site' : APP_URL
-const UPLOADS_DIR = process.env.UPLOADS_PATH || path.join(__dirname, '..', 'data', 'uploads')
 
 const enabled = !!BOT_TOKEN
 
@@ -277,31 +275,6 @@ function resolveStartToken(token, chatId) {
 // sync flow does, and park the result as a pending event_drafts row for the
 // superadmin to review — never published straight from a chat message.
 
-async function downloadTelegramFile(fileId) {
-  const metaRes = await fetch(`${API_BASE}/getFile?file_id=${fileId}`)
-  const meta = await metaRes.json()
-  if (!meta.ok) throw Object.assign(new Error('Telegram getFile failed'), { detail: meta })
-
-  const fileRes = await fetch(`https://api.telegram.org/file/bot${BOT_TOKEN}/${meta.result.file_path}`)
-  if (!fileRes.ok) throw new Error('Telegram file download failed')
-  const buffer = Buffer.from(await fileRes.arrayBuffer())
-  const mediaType = meta.result.file_path.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg'
-  return { buffer, mediaType }
-}
-
-// Mirrors routes/upload.js's processing exactly, so a bot-sourced draft's
-// image behaves identically to any other uploaded photo in the app (same
-// directory, same /uploads/ URL scheme, same size on disk).
-async function saveDraftPhoto(buffer) {
-  const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`
-  await sharp(buffer)
-    .rotate()
-    .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
-    .jpeg({ quality: 80 })
-    .toFile(path.join(UPLOADS_DIR, filename))
-  return `/uploads/${filename}`
-}
-
 async function handleForwardedPoster(chatId, msg) {
   const owner = db.prepare("SELECT place_id FROM users WHERE telegram_chat_id = ? AND role = 'venue'").get(String(chatId))
   if (!owner) {
@@ -314,7 +287,7 @@ async function handleForwardedPoster(chatId, msg) {
 
   try {
     const photo = msg.photo[msg.photo.length - 1] // largest size is last
-    const { buffer, mediaType } = await downloadTelegramFile(photo.file_id)
+    const { buffer, mediaType } = await downloadTelegramFile(API_BASE, BOT_TOKEN, photo.file_id)
     const caption = msg.caption || ''
 
     let parsed
@@ -343,7 +316,7 @@ async function handleForwardedPoster(chatId, msg) {
       return
     }
 
-    const imageUrl = await saveDraftPhoto(buffer)
+    const imageUrl = await saveProcessedImage(buffer)
     const id = newId('ed')
     db.prepare(`
       INSERT INTO event_drafts
