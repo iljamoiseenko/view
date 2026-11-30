@@ -38,19 +38,70 @@ async function callApi(path, options = {}) {
   return data
 }
 
+// Separate from callApi() because a file upload must NOT send a JSON
+// Content-Type — the browser sets its own multipart boundary header.
+async function uploadImageFile(file) {
+  const form = new FormData()
+  form.append('image', file)
+  const res = await fetch('/api/adminbot/upload', {
+    method: 'POST',
+    headers: { 'X-Telegram-Init-Data': getInitData() },
+    body: form,
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
+  return data
+}
+
 export default function TelegramAdminApp() {
   const tgRef = useRef(null)
+  const fileInputRef = useRef(null)
   const [ready, setReady] = useState(false)
   const [places, setPlaces] = useState([])
   const [placesError, setPlacesError] = useState(null)
   const [placeId, setPlaceId] = useState('')
   const [placeQuery, setPlaceQuery] = useState('')
   const [form, setForm] = useState(EMPTY_FORM)
+  const [imageUrl, setImageUrl] = useState('')
+  const [igLink, setIgLink] = useState('')
+  const [imageBusy, setImageBusy] = useState(false)
+  const [imageError, setImageError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState(null)
   const [done, setDone] = useState(false)
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
+
+  async function handleFileChange(e) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setImageBusy(true)
+    setImageError(null)
+    try {
+      const { url } = await uploadImageFile(file)
+      setImageUrl(url)
+    } catch (err) {
+      setImageError(err.message)
+    } finally {
+      setImageBusy(false)
+    }
+  }
+
+  async function handleFetchInstagramImage() {
+    if (!igLink.trim() || imageBusy) return
+    setImageBusy(true)
+    setImageError(null)
+    try {
+      const { url } = await callApi('/fetch-instagram-image', { method: 'POST', body: JSON.stringify({ url: igLink.trim() }) })
+      setImageUrl(url)
+      setIgLink('')
+    } catch (err) {
+      setImageError(err.message)
+    } finally {
+      setImageBusy(false)
+    }
+  }
 
   // The Telegram SDK must be loaded before anything else runs (it defines
   // window.Telegram.WebApp) — this page is the only one in the app that
@@ -114,6 +165,7 @@ export default function TelegramAdminApp() {
           endTime: form.endTime || null,
           type: form.type,
           price: form.price ? Number(form.price) : 0,
+          image: imageUrl || null,
         }),
       })
       tgRef.current?.HapticFeedback?.notificationOccurred('success')
@@ -172,6 +224,35 @@ export default function TelegramAdminApp() {
 
       {placeId && (
         <>
+          <div className="tga-field">
+            <label className="tga-label">Фото</label>
+            {imageUrl ? (
+              <div className="tga-image-preview">
+                <img src={imageUrl} alt="" />
+                <button type="button" className="tga-image-remove" onClick={() => setImageUrl('')}>✕ Прибрати фото</button>
+              </div>
+            ) : (
+              <>
+                <button type="button" className="tga-image-btn" onClick={() => fileInputRef.current?.click()} disabled={imageBusy}>
+                  📷 Завантажити фото
+                </button>
+                <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleFileChange} />
+                <div className="tga-ig-link-row">
+                  <input
+                    className="tga-input"
+                    placeholder="Посилання на Instagram-пост…"
+                    value={igLink}
+                    onChange={e => setIgLink(e.target.value)}
+                  />
+                  <button type="button" className="tga-image-btn" onClick={handleFetchInstagramImage} disabled={imageBusy || !igLink.trim()}>
+                    {imageBusy ? '…' : 'Взяти фото'}
+                  </button>
+                </div>
+              </>
+            )}
+            {imageError && <div className="tga-error">{imageError}</div>}
+          </div>
+
           <div className="tga-field">
             <label className="tga-label">Назва *</label>
             <input className="tga-input" value={form.title} onChange={e => set('title', e.target.value)} />
