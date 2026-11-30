@@ -70,7 +70,11 @@ app.listen(PORT, () => console.log(`View API running on http://localhost:${PORT}
 // testing the bot outside of production.
 if (process.env.DISABLE_TELEGRAM_POLLING !== '1') {
   require('./telegram').startPolling()
-  require('./adminBot').startPolling()
 } else {
   console.log('[telegram] Polling disabled (DISABLE_TELEGRAM_POLLING=1) — avoids racing production for bot updates')
 }
+// The admin bot isn't deployed to production yet, so there's no other
+// consumer of its getUpdates to race — always poll it locally regardless
+// of DISABLE_TELEGRAM_POLLING (that flag exists only for the booking bot
+// above, which production already runs).
+require('./adminBot').startPolling()

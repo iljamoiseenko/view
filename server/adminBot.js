@@ -1,11 +1,12 @@
 const db = require('./db')
-const ig = require('./instagram')
-const { downloadTelegramFile, saveProcessedImage } = require('./telegramFiles')
+const { EVENT_TYPE_KEYS } = require('./instagram')
 
 // A second, separate Telegram bot — distinct from server/telegram.js (the
 // venue/guest-facing booking bot) — for the superadmin's own personal use:
-// forward an event poster, confirm in chat, it's live on the site. Nobody
-// else can use it; every handler re-checks `role = 'superadmin'` by chat_id.
+// type up an event in a fixed text template, confirm in chat, it's live on
+// the site. No AI involved at all (no ANTHROPIC_API_KEY needed) — the
+// template is parsed deterministically. Nobody else can use this bot; every
+// handler re-checks `role = 'superadmin'` by chat_id.
 const BOT_TOKEN = process.env.TELEGRAM_ADMIN_BOT_TOKEN || ''
 const BOT_USERNAME = process.env.TELEGRAM_ADMIN_BOT_USERNAME || ''
 const API_BASE = `https://api.telegram.org/bot${BOT_TOKEN}`
@@ -137,18 +138,79 @@ async function handleSetVenueCallback(chatId, placeId) {
 }
 
 function formatDraftSummary(d, place) {
-  const lines = [`📸 <b>${d.title || 'Без назви'}</b>`]
+  const lines = [`📝 <b>${d.title || 'Без назви'}</b>`]
   const dateLine = [d.date, d.end_date && d.end_date !== d.date ? `– ${d.end_date}` : '', d.time].filter(Boolean).join(' ')
   if (dateLine) lines.push(dateLine)
   if (d.price != null) lines.push(d.price > 0 ? `${d.price} грн` : 'Безкоштовно')
+  if (d.type) lines.push(`Тип: ${d.type}`)
   if (d.description) lines.push(d.description)
   lines.push(`\n<b>${place.name}</b> (${place.city})`)
   return lines.join('\n')
 }
 
-async function handlePhoto(chatId, msg) {
+const TEMPLATE_HELP = `Надішліть подію текстом у такому форматі (кожне поле з нового рядка):
+
+Назва: Назва події
+Дата: 25.12.2026
+Час: 20:00
+Ціна: 150
+Тип: live_music
+Опис: Короткий опис події
+
+Обов'язково: Назва, Дата (ДД.ММ.РРРР), Час (ГГ:ХХ). Решта — необов'язково, Ціна за замовчуванням 0.
+Тип (необов'язково, один з): ${EVENT_TYPE_KEYS.join(', ')}`
+
+const FIELD_LABELS = {
+  'назва': 'title', 'название': 'title', 'title': 'title',
+  'дата': 'date', 'date': 'date',
+  'час': 'time', 'время': 'time', 'time': 'time',
+  'дата закінчення': 'endDate', 'дата окончания': 'endDate',
+  'час закінчення': 'endTime', 'время окончания': 'endTime',
+  'ціна': 'price', 'цена': 'price', 'price': 'price',
+  'тип': 'type', 'type': 'type',
+  'опис': 'description', 'описание': 'description', 'description': 'description',
+}
+
+function normalizeDate(raw) {
+  if (!raw) return null
+  const s = raw.trim()
+  let m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(s)
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`
+  m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s)
+  if (m) return s
+  return null
+}
+
+// A line like "Назва: Джаз вечір" sets that field; once an "Опис:" line is
+// seen, everything after it (including further newlines) is folded into the
+// description instead of being scanned for more labels — a description is
+// free text and may itself contain a colon or look like another field.
+function parseAdminText(text) {
+  const lines = text.split('\n')
+  const raw = {}
+  let descLines = null
+  for (const line of lines) {
+    if (descLines) { descLines.push(line); continue }
+    const m = /^([^:]{1,30}):\s*(.*)$/.exec(line)
+    if (!m) continue
+    const key = FIELD_LABELS[m[1].trim().toLowerCase()]
+    if (!key) continue
+    if (key === 'description') descLines = [m[2]]
+    else raw[key] = m[2].trim()
+  }
+  if (descLines) raw.description = descLines.join('\n').trim()
+  return raw
+}
+
+async function handleTextSubmission(chatId, text) {
   const admin = getAdminByChatId(chatId)
   if (!admin) { await sendMessage(chatId, notLinkedText()); return }
+
+  const raw = parseAdminText(text)
+  if (!raw.title && !raw.date && !raw.time) {
+    await sendMessage(chatId, TEMPLATE_HELP)
+    return
+  }
 
   if (!admin.admin_bot_active_place_id) {
     await sendMessage(chatId, 'Спочатку оберіть заклад: <code>/venue Назва</code>')
@@ -160,59 +222,41 @@ async function handlePhoto(chatId, msg) {
     return
   }
 
-  try {
-    const photo = msg.photo[msg.photo.length - 1] // largest size is last
-    const { buffer, mediaType } = await downloadTelegramFile(API_BASE, BOT_TOKEN, photo.file_id)
-    const caption = msg.caption || ''
-
-    let parsed
-    try {
-      parsed = await ig.parseEventFromImage({
-        imageBuffer: buffer,
-        imageMediaType: mediaType,
-        caption,
-        promptIntro: `Це афіша для закладу "${place.name}", яку адміністратор сайту надіслав боту для публікації.`,
-      })
-    } catch (err) {
-      if (err.code === 'NO_AI_KEY') {
-        await sendMessage(chatId, '⚠️ Ця функція ще не налаштована на сервері.')
-      } else {
-        console.error('[adminBot] parse failed', err.detail || err.message)
-        await sendMessage(chatId, '⚠️ Не вдалося обробити фото. Спробуйте ще раз трохи пізніше.')
-      }
-      return
-    }
-
-    if (!parsed || !parsed.isEvent) {
-      await sendMessage(chatId, 'Не вдалося розпізнати подію з датою на цьому фото. Додайте деталі в підпис і спробуйте ще раз.')
-      return
-    }
-
-    const imageUrl = await saveProcessedImage(buffer)
-    const id = newId('ed')
-    db.prepare(`
-      INSERT INTO event_drafts
-        (id, place_id, source_post_id, source_permalink, image, title, description, date, time, end_date, end_time, price, type, status, created_at, source)
-      VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, 'telegram_admin')
-    `).run(
-      id, place.id, `tgadmin-${chatId}-${msg.message_id}`, imageUrl,
-      parsed.title || null, parsed.description || null, parsed.date || null, parsed.time || null,
-      parsed.endDate || null, parsed.endTime || null,
-      parsed.isDonation ? 0 : (parsed.price ?? null), parsed.type || null,
-      Date.now(),
-    )
-
-    const draft = db.prepare('SELECT * FROM event_drafts WHERE id = ?').get(id)
-    await sendMessage(chatId, formatDraftSummary(draft, place), {
-      inline_keyboard: [[
-        { text: '✅ Опублікувати', callback_data: `adminpub:${id}` },
-        { text: '❌ Скасувати', callback_data: `admincancel:${id}` },
-      ]],
-    })
-  } catch (err) {
-    console.error('[adminBot] handlePhoto failed', err)
-    await sendMessage(chatId, '⚠️ Щось пішло не так під час обробки фото.')
+  const errors = []
+  if (!raw.title) errors.push('бракує «Назва»')
+  const date = normalizeDate(raw.date)
+  if (!raw.date) errors.push('бракує «Дата»')
+  else if (!date) errors.push('невірний формат «Дата» (потрібно ДД.ММ.РРРР)')
+  if (!raw.time || !/^\d{2}:\d{2}$/.test(raw.time.trim())) errors.push('бракує або невірний формат «Час» (потрібно ГГ:ХХ)')
+  if (errors.length) {
+    await sendMessage(chatId, `⚠️ ${errors.join('; ')}.\n\n${TEMPLATE_HELP}`)
+    return
   }
+
+  const endDate = normalizeDate(raw.endDate)
+  const price = raw.price ? (Number(raw.price) || 0) : 0
+  const type = raw.type && EVENT_TYPE_KEYS.includes(raw.type.trim().toLowerCase()) ? raw.type.trim().toLowerCase() : 'other'
+
+  const id = newId('ed')
+  db.prepare(`
+    INSERT INTO event_drafts
+      (id, place_id, source_post_id, source_permalink, image, title, description, date, time, end_date, end_time, price, type, status, created_at, source)
+    VALUES (?, ?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, 'telegram_admin')
+  `).run(
+    id, place.id, `tgadmin-text-${chatId}-${Date.now()}`,
+    raw.title.trim(), raw.description || null, date, raw.time.trim(),
+    endDate, raw.endTime ? raw.endTime.trim() : null,
+    price, type,
+    Date.now(),
+  )
+
+  const draft = db.prepare('SELECT * FROM event_drafts WHERE id = ?').get(id)
+  await sendMessage(chatId, formatDraftSummary(draft, place), {
+    inline_keyboard: [[
+      { text: '✅ Опублікувати', callback_data: `adminpub:${id}` },
+      { text: '❌ Скасувати', callback_data: `admincancel:${id}` },
+    ]],
+  })
 }
 
 // Publishes straight from the chat — the only path in the app that creates
@@ -293,7 +337,7 @@ async function handleUpdate(update) {
   if (!chatId) return
 
   if (msg.photo?.length) {
-    await handlePhoto(chatId, msg)
+    await sendMessage(chatId, `Фото поки не підтримується — опишіть подію текстом:\n\n${TEMPLATE_HELP}`)
     return
   }
 
@@ -305,7 +349,7 @@ async function handleUpdate(update) {
     if (!token) { await sendMessage(chatId, notLinkedText()); return }
     const result = resolveStartToken(token, chatId)
     if (result.ok) {
-      await sendMessage(chatId, '✅ Бот підключено!\n\nОберіть заклад: <code>/venue Назва</code>, потім просто надсилайте фото афіш із підписом.')
+      await sendMessage(chatId, `✅ Бот підключено!\n\nОберіть заклад: <code>/venue Назва</code>, потім надсилайте подію текстом.\n\n${TEMPLATE_HELP}`)
     } else if (result.expired) {
       await sendMessage(chatId, 'Посилання застаріло. Отримайте нове в супер-адмінці.')
     } else {
@@ -319,6 +363,8 @@ async function handleUpdate(update) {
     await handleVenueCommand(chatId, venueMatch[1] || '')
     return
   }
+
+  await handleTextSubmission(chatId, text)
 }
 
 let offset = 0
