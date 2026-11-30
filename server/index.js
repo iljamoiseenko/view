@@ -40,6 +40,7 @@ app.use('/api/feedback', require('./routes/feedback'))
 app.use('/api/favorites', require('./routes/favorites'))
 app.use('/api/table-booking', require('./routes/tableBooking'))
 app.use('/api/telegram', require('./routes/telegramLink'))
+app.use('/api/instagram', require('./routes/instagram'))
 
 app.get('/api/health', (_, res) => res.json({ ok: true }))
 

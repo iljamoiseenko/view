@@ -473,6 +473,49 @@ if (!tableLayoutsCols.includes('name')) {
   console.log('[db] Migration: table_layouts now supports multiple floors per place')
 }
 
+// A venue's own Instagram Business account, connected by the venue itself
+// through Instagram's official OAuth login (never scraped/logged into on
+// their behalf) — lets View read that one account's own recent posts via
+// the Graph API to suggest event drafts from them.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS instagram_connections (
+    place_id TEXT PRIMARY KEY,
+    ig_user_id TEXT NOT NULL,
+    ig_username TEXT,
+    access_token TEXT NOT NULL,
+    token_expires_at INTEGER,
+    connected_at INTEGER NOT NULL,
+    last_synced_at INTEGER,
+    FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE
+  );
+`)
+
+// One row per Instagram post pulled in and AI-parsed into candidate event
+// fields — held here, never in `events`, until the venue reviews and
+// approves it, so an auto-parsed guess is never shown publicly on its own.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS event_drafts (
+    id TEXT PRIMARY KEY,
+    place_id TEXT NOT NULL,
+    source_post_id TEXT NOT NULL,
+    source_permalink TEXT,
+    image TEXT,
+    title TEXT,
+    description TEXT,
+    date TEXT,
+    time TEXT,
+    end_date TEXT,
+    end_time TEXT,
+    price INTEGER,
+    type TEXT,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+    created_at INTEGER NOT NULL,
+    reviewed_at INTEGER,
+    UNIQUE (place_id, source_post_id),
+    FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE
+  );
+`)
+
 // Seed only superadmin if no users exist
 function seedAdminIfEmpty() {
   const count = db.prepare('SELECT COUNT(*) as c FROM users WHERE role = ?').get('superadmin')
