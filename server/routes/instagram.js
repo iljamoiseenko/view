@@ -10,11 +10,11 @@ function newId(prefix) {
   return prefix + Date.now() + Math.random().toString(36).slice(2, 7)
 }
 
-// A venue account may only touch its own place; superadmin may touch any —
-// same rule as the table-booking routes.
-function assertOwnerOrSuperadmin(req, res, placeId) {
-  const user = req.user
-  if (user.role !== 'superadmin' && user.placeId !== placeId) {
+// Superadmin-only — unlike most place-scoped routes, a venue can't manage
+// its own Instagram connection here at all; this is run by the site admin
+// on the venue's behalf.
+function assertSuperadmin(req, res) {
+  if (req.user.role !== 'superadmin') {
     res.status(403).json({ error: 'Forbidden' })
     return false
   }
@@ -26,7 +26,7 @@ function assertOwnerOrSuperadmin(req, res, placeId) {
 // its own account yet.
 router.get('/status', requireAuth, (req, res) => {
   const { placeId } = req.query
-  if (!placeId || !assertOwnerOrSuperadmin(req, res, placeId)) return
+  if (!placeId || !assertSuperadmin(req, res)) return
   const conn = db.prepare('SELECT ig_username, connected_at, last_synced_at FROM instagram_connections WHERE place_id = ?').get(placeId)
   res.json({ enabled: ig.enabled, connected: !!conn, ...conn })
 })
@@ -37,7 +37,7 @@ router.get('/status', requireAuth, (req, res) => {
 // for, so the URL build happens behind a normal authenticated fetch first).
 router.get('/connect-url', requireAuth, (req, res) => {
   const { placeId } = req.query
-  if (!placeId || !assertOwnerOrSuperadmin(req, res, placeId)) return
+  if (!placeId || !assertSuperadmin(req, res)) return
   if (!ig.enabled) return res.status(503).json({ error: 'INSTAGRAM_NOT_CONFIGURED' })
   res.json({ url: ig.getAuthorizeUrl(placeId) })
 })
@@ -48,12 +48,12 @@ router.get('/connect-url', requireAuth, (req, res) => {
 // a specific place instead.
 router.get('/callback', async (req, res) => {
   const { code, state, error } = req.query
-  if (error || !code || !state) return res.redirect(`${APP_URL}/venue?tab=instagram&ig_error=1`)
+  if (error || !code || !state) return res.redirect(`${APP_URL}/admin?tab=instagram&ig_error=1`)
   let placeId
   try {
     placeId = ig.verifyState(state)
   } catch {
-    return res.redirect(`${APP_URL}/venue?tab=instagram&ig_error=1`)
+    return res.redirect(`${APP_URL}/admin?tab=instagram&ig_error=1`)
   }
   try {
     const { igUserId, igUsername, accessToken, expiresInSeconds } = await ig.connectAccount(code)
@@ -66,16 +66,16 @@ router.get('/callback', async (req, res) => {
         access_token = excluded.access_token, token_expires_at = excluded.token_expires_at,
         connected_at = excluded.connected_at
     `).run(placeId, igUserId, igUsername, accessToken, now + expiresInSeconds * 1000, now)
-    res.redirect(`${APP_URL}/venue?tab=instagram&connected=1`)
+    res.redirect(`${APP_URL}/admin?tab=instagram&placeId=${placeId}&connected=1`)
   } catch (err) {
     console.error('[instagram] connect failed', err.detail || err.message)
-    res.redirect(`${APP_URL}/venue?tab=instagram&ig_error=1`)
+    res.redirect(`${APP_URL}/admin?tab=instagram&placeId=${placeId}&ig_error=1`)
   }
 })
 
 // DELETE /api/instagram/connections/:placeId
 router.delete('/connections/:placeId', requireAuth, (req, res) => {
-  if (!assertOwnerOrSuperadmin(req, res, req.params.placeId)) return
+  if (!assertSuperadmin(req, res)) return
   db.prepare('DELETE FROM instagram_connections WHERE place_id = ?').run(req.params.placeId)
   res.json({ ok: true })
 })
@@ -87,7 +87,7 @@ router.delete('/connections/:placeId', requireAuth, (req, res) => {
 // comment in db.js.
 router.post('/sync', requireAuth, async (req, res) => {
   const { placeId } = req.body
-  if (!placeId || !assertOwnerOrSuperadmin(req, res, placeId)) return
+  if (!placeId || !assertSuperadmin(req, res)) return
 
   const conn = db.prepare('SELECT * FROM instagram_connections WHERE place_id = ?').get(placeId)
   if (!conn) return res.status(400).json({ error: 'NOT_CONNECTED' })
@@ -142,7 +142,7 @@ router.post('/sync', requireAuth, async (req, res) => {
 // GET /api/instagram/drafts?placeId=
 router.get('/drafts', requireAuth, (req, res) => {
   const { placeId } = req.query
-  if (!placeId || !assertOwnerOrSuperadmin(req, res, placeId)) return
+  if (!placeId || !assertSuperadmin(req, res)) return
   const drafts = db.prepare("SELECT * FROM event_drafts WHERE place_id = ? AND status = 'pending' ORDER BY created_at DESC").all(placeId)
   res.json(drafts)
 })
@@ -154,7 +154,7 @@ router.get('/drafts', requireAuth, (req, res) => {
 router.post('/drafts/:id/approve', requireAuth, (req, res) => {
   const draft = db.prepare('SELECT * FROM event_drafts WHERE id = ?').get(req.params.id)
   if (!draft) return res.status(404).json({ error: 'Draft not found' })
-  if (!assertOwnerOrSuperadmin(req, res, draft.place_id)) return
+  if (!assertSuperadmin(req, res)) return
   db.prepare("UPDATE event_drafts SET status = 'approved', reviewed_at = ? WHERE id = ?").run(Date.now(), draft.id)
   res.json({ ok: true })
 })
@@ -162,7 +162,7 @@ router.post('/drafts/:id/approve', requireAuth, (req, res) => {
 router.post('/drafts/:id/reject', requireAuth, (req, res) => {
   const draft = db.prepare('SELECT * FROM event_drafts WHERE id = ?').get(req.params.id)
   if (!draft) return res.status(404).json({ error: 'Draft not found' })
-  if (!assertOwnerOrSuperadmin(req, res, draft.place_id)) return
+  if (!assertSuperadmin(req, res)) return
   db.prepare("UPDATE event_drafts SET status = 'rejected', reviewed_at = ? WHERE id = ?").run(Date.now(), draft.id)
   res.json({ ok: true })
 })

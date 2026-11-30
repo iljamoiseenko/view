@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useApp } from '../../context/AppContext'
 import { useLanguage } from '../../context/LanguageContext'
@@ -833,6 +833,7 @@ export default function SuperAdminPage() {
   const { places, events, banners, curatedLists, addPlace, updatePlace, deletePlace, addEvent, updateEvent, deleteEvent, addBanner, updateBanner, deleteBanner, addCuratedList, updateCuratedList, deleteCuratedList, reload } = useApp()
   const { t } = useLanguage()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
 
   const [tab, setTab] = useState('places')
   const [modal, setModal] = useState(null)
@@ -842,6 +843,13 @@ export default function SuperAdminPage() {
   const [geocodeResult, setGeocodeResult] = useState(null)
   const [viewsSummary, setViewsSummary] = useState({})
 
+  const [igPlaceId, setIgPlaceId] = useState('')
+  const [igStatus, setIgStatus] = useState(null)
+  const [igDrafts, setIgDrafts] = useState([])
+  const [igLoading, setIgLoading] = useState(false)
+  const [igSyncing, setIgSyncing] = useState(false)
+  const [igError, setIgError] = useState(null)
+
   useEffect(() => {
     api.get('/users').then(users => setVenueUsers(users.filter(u => u.role === 'venue'))).catch(() => {})
   }, [])
@@ -850,6 +858,83 @@ export default function SuperAdminPage() {
     api.get('/places/views-summary').then(setViewsSummary).catch(() => {})
   }, [])
 
+  // Picks up back from the Instagram OAuth redirect (server/routes/instagram.js)
+  useEffect(() => {
+    if (searchParams.get('tab') !== 'instagram') return
+    const placeId = searchParams.get('placeId')
+    setTab('instagram')
+    if (placeId) setIgPlaceId(placeId)
+    if (searchParams.get('ig_error')) setIgError(t('superAdmin.igConnectError'))
+    setSearchParams({}, { replace: true })
+  }, [])
+
+  useEffect(() => {
+    if (tab !== 'instagram' || !igPlaceId) { setIgStatus(null); setIgDrafts([]); return }
+    setIgLoading(true)
+    setIgError(null)
+    Promise.all([
+      api.get(`/instagram/status?placeId=${igPlaceId}`),
+      api.get(`/instagram/drafts?placeId=${igPlaceId}`),
+    ]).then(([status, drafts]) => { setIgStatus(status); setIgDrafts(drafts) })
+      .catch(err => setIgError(err.message))
+      .finally(() => setIgLoading(false))
+  }, [tab, igPlaceId])
+
+  const handleConnectInstagram = async () => {
+    try {
+      const { url } = await api.get(`/instagram/connect-url?placeId=${igPlaceId}`)
+      window.location.href = url
+    } catch (err) { setIgError(err.message) }
+  }
+
+  const handleDisconnectInstagram = async () => {
+    try {
+      await api.delete(`/instagram/connections/${igPlaceId}`)
+      setIgStatus(s => ({ ...s, connected: false }))
+      setIgDrafts([])
+    } catch (err) { setIgError(err.message) }
+  }
+
+  const handleSyncInstagram = async () => {
+    setIgSyncing(true)
+    setIgError(null)
+    try {
+      const { drafts } = await api.post('/instagram/sync', { placeId: igPlaceId })
+      setIgDrafts(drafts)
+      setIgStatus(s => ({ ...s, last_synced_at: Date.now() }))
+    } catch (err) {
+      setIgError(err.message)
+    } finally {
+      setIgSyncing(false)
+    }
+  }
+
+  const openDraftInModal = (draft) => {
+    setModal({
+      type: 'event',
+      data: {
+        placeId: igPlaceId,
+        title: draft.title || '',
+        description: draft.description || '',
+        date: draft.date || '',
+        time: draft.time || '19:00',
+        endDate: draft.end_date || '',
+        endTime: draft.end_time || '',
+        price: draft.price ?? 0,
+        type: draft.type || 'other',
+        image: draft.image || '',
+      },
+      _draftId: draft.id,
+    })
+  }
+
+  const handleRejectDraft = async (draftId) => {
+    try {
+      await api.post(`/instagram/drafts/${draftId}/reject`)
+      setIgDrafts(prev => prev.filter(d => d.id !== draftId))
+    } catch (err) { setIgError(err.message) }
+  }
+
   const handleSavePlace = async (data) => {
     if (data.id) await updatePlace(data.id, data)
     else await addPlace(data)
@@ -857,8 +942,13 @@ export default function SuperAdminPage() {
   }
 
   const handleSaveEvent = async (data) => {
+    const draftId = modal?._draftId
     if (data.id) await updateEvent(data.id, data)
     else await addEvent(data)
+    if (draftId) {
+      try { await api.post(`/instagram/drafts/${draftId}/approve`) } catch { /* event is already created either way */ }
+      setIgDrafts(prev => prev.filter(d => d.id !== draftId))
+    }
     setModal(null)
   }
 
@@ -977,6 +1067,7 @@ export default function SuperAdminPage() {
             { v: 'banners',  l: t('superAdmin.tabBanners'),  c: banners.length },
             { v: 'curated',  l: t('superAdmin.tabCurated'),  c: curatedLists.length },
             { v: 'accounts', l: t('superAdmin.tabAccounts'), c: venueUsers.length },
+            { v: 'instagram', l: t('superAdmin.tabInstagram'), c: igDrafts.length },
           ].map(tb => (
             <button key={tb.v} className={`sa-tab ${tab === tb.v ? 'active' : ''}`} onClick={() => setTab(tb.v)}>
               {tb.l} <span className="sa-tab__count">{tb.c}</span>
@@ -1123,6 +1214,88 @@ export default function SuperAdminPage() {
               </table>
               {events.length === 0 && <div className="sa-empty">{t('superAdmin.noEvents')}</div>}
             </div>
+          </div>
+        )}
+
+        {/* ── INSTAGRAM (auto-draft events, superadmin-only) ── */}
+        {tab === 'instagram' && (
+          <div className="sa-section">
+            <div className="sa-section__head">
+              <h2>{t('superAdmin.igTitle')}</h2>
+            </div>
+            <div className="sa-col2" style={{ maxWidth: 420, padding: '0 24px 20px' }}>
+              <label className="sa-label">{t('superAdmin.fieldVenue')}</label>
+              <SearchableSelect
+                options={places.map(p => ({ value: p.id, label: `${p.name} (${p.city})` }))}
+                value={igPlaceId}
+                onChange={setIgPlaceId}
+                placeholder={t('superAdmin.igSelectVenuePh')}
+                searchPlaceholder={t('superAdmin.searchVenuePh')}
+                noResultsText={t('superAdmin.noVenueMatch')}
+              />
+            </div>
+
+            {!igPlaceId && <div className="sa-empty">{t('superAdmin.igSelectVenueHint')}</div>}
+            {igPlaceId && igLoading && <div className="sa-empty">{t('common.loading')}</div>}
+
+            {igPlaceId && !igLoading && igStatus && !igStatus.enabled && (
+              <div className="sa-empty">{t('superAdmin.igNotConfigured')}</div>
+            )}
+
+            {igPlaceId && !igLoading && igStatus?.enabled && (
+              <>
+                {igError && <div className="sa-empty" style={{ color: 'var(--error)' }}>{igError}</div>}
+
+                <div className="sa-ig-status">
+                  {!igStatus.connected ? (
+                    <button className="btn btn-dark btn-sm" onClick={handleConnectInstagram}>{t('superAdmin.igConnectBtn')}</button>
+                  ) : (
+                    <>
+                      <div>
+                        <span className="sa-main">@{igStatus.ig_username}</span>
+                        <span className="sa-sub">
+                          {t('superAdmin.igLastSynced')}: {igStatus.last_synced_at ? new Date(igStatus.last_synced_at).toLocaleString() : '—'}
+                        </span>
+                      </div>
+                      <div className="sa-actions">
+                        <button className="btn btn-outline btn-sm" onClick={handleSyncInstagram} disabled={igSyncing}>
+                          {igSyncing ? t('superAdmin.igSyncing') : t('superAdmin.igSyncBtn')}
+                        </button>
+                        <button className="btn btn-outline btn-sm" onClick={handleDisconnectInstagram}>{t('superAdmin.igDisconnectBtn')}</button>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {igStatus.connected && (
+                  igDrafts.length === 0 ? (
+                    <div className="sa-empty">{t('superAdmin.igNoDrafts')}</div>
+                  ) : (
+                    <div className="sa-banners-list">
+                      {igDrafts.map(d => (
+                        <div key={d.id} className="sa-banner-row">
+                          <div
+                            className="sa-banner-row__thumb"
+                            style={d.image ? { backgroundImage: `url(${d.image})` } : { background: '#1a1a1a' }}
+                          />
+                          <div className="sa-banner-row__info">
+                            <span className="sa-main">{d.title || t('superAdmin.igUntitled')}</span>
+                            <span className="sa-sub">{d.date} {d.time}</span>
+                            {d.source_permalink && (
+                              <a href={d.source_permalink} target="_blank" rel="noreferrer" className="sa-sub">{t('superAdmin.igViewPost')}</a>
+                            )}
+                          </div>
+                          <div className="sa-banner-row__actions">
+                            <button className="btn btn-dark btn-sm" onClick={() => openDraftInModal(d)}>{t('superAdmin.igApproveBtn')}</button>
+                            <button className="btn btn-outline btn-sm" onClick={() => handleRejectDraft(d.id)}>{t('superAdmin.igRejectBtn')}</button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                )}
+              </>
+            )}
           </div>
         )}
 

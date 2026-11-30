@@ -436,7 +436,7 @@ function EventModal({ initial, placeId, onSave, onClose }) {
   )
 }
 
-const TABS = ['place', 'boost', 'events', 'stats', 'booking', 'instagram', 'account', 'subscription']
+const TABS = ['place', 'boost', 'events', 'stats', 'booking', 'account', 'subscription']
 
 // ── Main VenueAdminPage ──────────────────────────────────────────────────────
 export default function VenueAdminPage() {
@@ -736,97 +736,6 @@ export default function VenueAdminPage() {
     navigator.clipboard?.writeText(bookingLink)?.catch(() => {})
   }
 
-  // ── Instagram auto-draft tab ──────────────────────────────────────────
-  const [igStatus, setIgStatus] = useState(null)
-  const [igDrafts, setIgDrafts] = useState([])
-  const [igLoading, setIgLoading] = useState(false)
-  const [igSyncing, setIgSyncing] = useState(false)
-  const [igError, setIgError] = useState('')
-
-  const loadInstagramTab = async () => {
-    if (!place?.id) return
-    setIgLoading(true)
-    setIgError('')
-    try {
-      const status = await api.get(`/instagram/status?placeId=${place.id}`)
-      setIgStatus(status)
-      if (status.connected) {
-        setIgDrafts(await api.get(`/instagram/drafts?placeId=${place.id}`))
-      }
-    } catch (err) {
-      setIgError(err.message)
-    } finally {
-      setIgLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    if (tab === 'instagram') loadInstagramTab()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, place?.id])
-
-  // Back from Instagram's OAuth redirect — server already stored the
-  // connection; this just reflects it without a manual refresh, and strips
-  // the query params so re-navigating here doesn't replay the same toast.
-  useEffect(() => {
-    if (tab !== 'instagram') return
-    if (searchParams.get('connected') || searchParams.get('ig_error')) {
-      if (searchParams.get('ig_error')) setIgError(t('venueAdmin.igConnectError'))
-      loadInstagramTab()
-      setSearchParams(prev => { const p = new URLSearchParams(prev); p.delete('connected'); p.delete('ig_error'); return p }, { replace: true })
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, searchParams])
-
-  const handleConnectInstagram = async () => {
-    setIgError('')
-    try {
-      const { url } = await api.get(`/instagram/connect-url?placeId=${place.id}`)
-      window.location.href = url
-    } catch (err) {
-      setIgError(err.message)
-    }
-  }
-
-  const handleDisconnectInstagram = async () => {
-    await api.delete(`/instagram/connections/${place.id}`)
-    setIgStatus({ enabled: true, connected: false })
-    setIgDrafts([])
-  }
-
-  const handleSyncInstagram = async () => {
-    setIgSyncing(true)
-    setIgError('')
-    try {
-      const res = await api.post('/instagram/sync', { placeId: place.id })
-      setIgDrafts(res.drafts)
-    } catch (err) {
-      setIgError(err.message)
-    } finally {
-      setIgSyncing(false)
-    }
-  }
-
-  const openDraftInModal = (draft) => {
-    setEventModal({
-      title: draft.title || '',
-      description: draft.description || '',
-      date: draft.date || '',
-      time: draft.time || '19:00',
-      endDate: draft.end_date || '',
-      endTime: draft.end_time || '',
-      price: draft.price || 0,
-      type: draft.type || 'live_music',
-      image: draft.image || '',
-      _draftId: draft.id,
-    })
-  }
-
-  const handleRejectDraft = async (draftId) => {
-    await api.post(`/instagram/drafts/${draftId}/reject`, {})
-    setIgDrafts(prev => prev.filter(d => d.id !== draftId))
-  }
-
   const handleBoost = async () => {
     if (!place) return
     setBoosting(true)
@@ -922,22 +831,13 @@ export default function VenueAdminPage() {
   }
 
   const handleSaveEvent = async (data) => {
-    // Approving an Instagram draft reuses this exact same "create event" path
-    // (same subscription/credit checks, same validation) — the only extra
-    // step is telling the server afterward which draft to retire so it stops
-    // showing up as still-pending. Never sent to /api/events itself.
-    const { _draftId, ...eventData } = data
     try {
-      if (eventData.id) await updateEvent(eventData.id, eventData)
+      if (data.id) await updateEvent(data.id, data)
       else {
-        await addEvent(eventData)
+        await addEvent(data)
         // A credit-funded event just spent that credit server-side — resync
         // so the gate/counter reflect it without a manual page reload.
         if (!hasActiveSub) await refreshCurrentUser().catch(() => null)
-      }
-      if (_draftId) {
-        await api.post(`/instagram/drafts/${_draftId}/approve`, {}).catch(() => null)
-        setIgDrafts(prev => prev.filter(d => d.id !== _draftId))
       }
       setEventModal(null)
     } catch (err) {
@@ -1271,10 +1171,6 @@ export default function VenueAdminPage() {
           </button>
           <button className={`va-nav-item ${tab === 'booking' ? 'active' : ''}`} onClick={() => setTab('booking')}>
             {t('venueAdmin.tabBooking')}
-          </button>
-          <button className={`va-nav-item ${tab === 'instagram' ? 'active' : ''}`} onClick={() => setTab('instagram')}>
-            {t('venueAdmin.tabInstagram')}
-            {igDrafts.length > 0 && <span className="va-nav-item__count">{igDrafts.length}</span>}
           </button>
           <button className={`va-nav-item ${tab === 'account' ? 'active' : ''}`} onClick={() => setTab('account')}>
             {t('venueAdmin.tabAccount')}
@@ -1791,71 +1687,6 @@ export default function VenueAdminPage() {
           </div>
         )}
 
-        {/* Tab: Instagram */}
-        {tab === 'instagram' && (
-          <div className="va-section">
-            <div className="va-section__head">
-              <h2>{t('venueAdmin.igTitle')}</h2>
-            </div>
-            <div style={{ padding: '0 28px 28px' }}>
-              <p className="va-plans-sub">{t('venueAdmin.igSub')}</p>
-
-              {igError && <div className="va-plans-notice va-plans-notice--error" style={{ margin: '12px 0' }}>{igError}</div>}
-
-              {igLoading && <div className="va-empty"><p>{t('venueAdmin.statsLoading')}</p></div>}
-
-              {!igLoading && igStatus && !igStatus.enabled && (
-                <div className="va-empty"><p>{t('venueAdmin.igNotConfigured')}</p></div>
-              )}
-
-              {!igLoading && igStatus?.enabled && !igStatus.connected && (
-                <button className="btn btn-dark" onClick={handleConnectInstagram}>{t('venueAdmin.igConnectBtn')}</button>
-              )}
-
-              {!igLoading && igStatus?.enabled && igStatus.connected && (
-                <>
-                  <div className="va-ig-connected">
-                    <span className="va-ig-connected__handle">📷 @{igStatus.ig_username}</span>
-                    <button type="button" className="btn btn-outline btn-sm" onClick={handleSyncInstagram} disabled={igSyncing}>
-                      {igSyncing ? t('venueAdmin.igSyncing') : t('venueAdmin.igSyncBtn')}
-                    </button>
-                    <button type="button" className="btn btn-outline btn-sm" onClick={handleDisconnectInstagram}>
-                      {t('venueAdmin.igDisconnectBtn')}
-                    </button>
-                  </div>
-
-                  {igDrafts.length === 0 ? (
-                    <p className="va-plans-sub" style={{ marginTop: 16 }}>{t('venueAdmin.igNoDrafts')}</p>
-                  ) : (
-                    <div className="va-ig-drafts">
-                      {igDrafts.map(draft => (
-                        <div key={draft.id} className="va-ig-draft-card">
-                          {draft.image && <img src={draft.image} alt="" className="va-ig-draft-card__img" />}
-                          <div className="va-ig-draft-card__body">
-                            <strong>{draft.title || t('venueAdmin.igUntitled')}</strong>
-                            <span className="va-ig-draft-card__meta">{draft.date} {draft.time !== 'allday' ? draft.time : ''}</span>
-                            {draft.source_permalink && (
-                              <a href={draft.source_permalink} target="_blank" rel="noopener noreferrer">{t('venueAdmin.igViewPost')}</a>
-                            )}
-                          </div>
-                          <div className="va-ig-draft-card__actions">
-                            <button type="button" className="btn btn-dark btn-sm" onClick={() => openDraftInModal(draft)}>
-                              {t('venueAdmin.igApproveBtn')}
-                            </button>
-                            <button type="button" className="btn btn-outline btn-sm" onClick={() => handleRejectDraft(draft.id)}>
-                              {t('venueAdmin.igRejectBtn')}
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-        )}
-
         {/* Tab: Account */}
         {tab === 'account' && (
           <div className="va-section">
@@ -2050,7 +1881,7 @@ export default function VenueAdminPage() {
       {/* Modals */}
       {eventModal !== null && (
         <EventModal
-          initial={eventModal}
+          initial={eventModal.id ? eventModal : null}
           placeId={place.id}
           onSave={handleSaveEvent}
           onClose={() => setEventModal(null)}
