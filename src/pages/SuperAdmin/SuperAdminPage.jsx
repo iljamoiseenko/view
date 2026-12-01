@@ -884,6 +884,62 @@ export default function SuperAdminPage() {
     } catch (err) { setAdminBotError(err.message) }
   }
 
+  const [threadsStatus, setThreadsStatus] = useState(null)
+  const [threadsDrafts, setThreadsDrafts] = useState([])
+  const [threadsSyncing, setThreadsSyncing] = useState(false)
+  const [threadsError, setThreadsError] = useState(null)
+  const [threadsEdits, setThreadsEdits] = useState({})
+
+  useEffect(() => {
+    if (tab !== 'threads') return
+    Promise.all([api.get('/threads/status'), api.get('/threads/drafts')])
+      .then(([status, drafts]) => { setThreadsStatus(status); setThreadsDrafts(drafts) })
+      .catch(err => setThreadsError(err.message))
+  }, [tab])
+
+  const handleConnectThreads = async () => {
+    try {
+      const { url } = await api.get('/threads/connect-url')
+      window.location.href = url
+    } catch (err) { setThreadsError(err.message) }
+  }
+
+  const handleDisconnectThreads = async () => {
+    try {
+      await api.delete('/threads/connection')
+      setThreadsStatus(s => ({ ...s, connected: false }))
+      setThreadsDrafts([])
+    } catch (err) { setThreadsError(err.message) }
+  }
+
+  const handleSyncThreads = async () => {
+    setThreadsSyncing(true)
+    setThreadsError(null)
+    try {
+      const { drafts } = await api.post('/threads/sync', {})
+      setThreadsDrafts(drafts)
+      setThreadsStatus(s => ({ ...s, last_synced_at: Date.now() }))
+    } catch (err) {
+      setThreadsError(err.message)
+    } finally {
+      setThreadsSyncing(false)
+    }
+  }
+
+  const handleApproveThreadsDraft = async (draft) => {
+    try {
+      await api.post(`/threads/drafts/${draft.id}/approve`, { reply: threadsEdits[draft.id] ?? draft.drafted_reply })
+      setThreadsDrafts(prev => prev.filter(d => d.id !== draft.id))
+    } catch (err) { setThreadsError(err.message) }
+  }
+
+  const handleRejectThreadsDraft = async (draftId) => {
+    try {
+      await api.post(`/threads/drafts/${draftId}/reject`, {})
+      setThreadsDrafts(prev => prev.filter(d => d.id !== draftId))
+    } catch (err) { setThreadsError(err.message) }
+  }
+
   useEffect(() => {
     api.get('/places/views-summary').then(setViewsSummary).catch(() => {})
   }, [])
@@ -1098,6 +1154,7 @@ export default function SuperAdminPage() {
             { v: 'curated',  l: t('superAdmin.tabCurated'),  c: curatedLists.length },
             { v: 'accounts', l: t('superAdmin.tabAccounts'), c: venueUsers.length },
             { v: 'instagram', l: t('superAdmin.tabInstagram'), c: igDrafts.length },
+            { v: 'threads', l: t('superAdmin.tabThreads'), c: threadsDrafts.length },
           ].map(tb => (
             <button key={tb.v} className={`sa-tab ${tab === tb.v ? 'active' : ''}`} onClick={() => setTab(tb.v)}>
               {tb.l} <span className="sa-tab__count">{tb.c}</span>
@@ -1343,6 +1400,77 @@ export default function SuperAdminPage() {
                       </div>
                     ))}
                   </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
+
+        {/* ── THREADS (keyword search + reply drafts, superadmin-only) ── */}
+        {tab === 'threads' && (
+          <div className="sa-section">
+            <div className="sa-section__head">
+              <h2>{t('superAdmin.threadsTitle')}</h2>
+            </div>
+
+            {threadsError && <div className="sa-empty" style={{ color: 'var(--error)' }}>{threadsError}</div>}
+
+            {!threadsStatus ? (
+              <div className="sa-empty">{t('common.loading')}</div>
+            ) : !threadsStatus.enabled ? (
+              <div className="sa-empty">{t('superAdmin.threadsNotConfigured')}</div>
+            ) : (
+              <>
+                <div className="sa-ig-status">
+                  {!threadsStatus.connected ? (
+                    <button className="btn btn-dark btn-sm" onClick={handleConnectThreads}>{t('superAdmin.threadsConnectBtn')}</button>
+                  ) : (
+                    <>
+                      <div>
+                        <span className="sa-main">@{threadsStatus.username}</span>
+                        <span className="sa-sub">
+                          {t('superAdmin.igLastSynced')}: {threadsStatus.last_synced_at ? new Date(threadsStatus.last_synced_at).toLocaleString() : '—'}
+                        </span>
+                      </div>
+                      <div className="sa-actions">
+                        <button className="btn btn-outline btn-sm" onClick={handleSyncThreads} disabled={threadsSyncing}>
+                          {threadsSyncing ? t('superAdmin.igSyncing') : t('superAdmin.threadsSyncBtn')}
+                        </button>
+                        <button className="btn btn-outline btn-sm" onClick={handleDisconnectThreads}>{t('superAdmin.igDisconnectBtn')}</button>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {threadsStatus.connected && (
+                  threadsDrafts.length === 0 ? (
+                    <div className="sa-empty">{t('superAdmin.threadsNoDrafts')}</div>
+                  ) : (
+                    <div className="sa-banners-list">
+                      {threadsDrafts.map(d => (
+                        <div key={d.id} className="sa-banner-row" style={{ alignItems: 'flex-start' }}>
+                          <div className="sa-banner-row__info">
+                            <span className="sa-main">@{d.source_username}</span>
+                            <span className="sa-sub">{d.source_text}</span>
+                            {d.source_permalink && (
+                              <a href={d.source_permalink} target="_blank" rel="noreferrer" className="sa-sub">{t('superAdmin.threadsViewPost')}</a>
+                            )}
+                            <textarea
+                              className="input textarea"
+                              style={{ marginTop: 8 }}
+                              rows={2}
+                              value={threadsEdits[d.id] ?? d.drafted_reply ?? ''}
+                              onChange={e => setThreadsEdits(prev => ({ ...prev, [d.id]: e.target.value }))}
+                            />
+                          </div>
+                          <div className="sa-banner-row__actions">
+                            <button className="btn btn-dark btn-sm" onClick={() => handleApproveThreadsDraft(d)}>{t('superAdmin.threadsApproveBtn')}</button>
+                            <button className="btn btn-outline btn-sm" onClick={() => handleRejectThreadsDraft(d.id)}>{t('superAdmin.igRejectBtn')}</button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )
                 )}
               </>
             )}

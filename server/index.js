@@ -42,6 +42,7 @@ app.use('/api/table-booking', require('./routes/tableBooking'))
 app.use('/api/telegram', require('./routes/telegramLink'))
 app.use('/api/adminbot', require('./routes/adminBotWebApp'))
 app.use('/api/instagram', require('./routes/instagram'))
+app.use('/api/threads', require('./routes/threads'))
 
 app.get('/api/health', (_, res) => res.json({ ok: true }))
 

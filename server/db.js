@@ -532,6 +532,41 @@ if (!eventDraftsCols.includes('source')) {
   console.log('[db] Migration: added `source` column to event_drafts')
 }
 
+// A single row (id always 'main') — unlike Instagram's per-venue
+// connections, there's only ever one Threads account for the whole site.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS threads_connections (
+    id TEXT PRIMARY KEY,
+    threads_user_id TEXT NOT NULL,
+    threads_username TEXT,
+    access_token TEXT NOT NULL,
+    token_expires_at INTEGER,
+    connected_at INTEGER NOT NULL,
+    last_synced_at INTEGER
+  );
+`)
+
+// One row per public Threads post found by a keyword search, with an
+// AI-drafted reply — never posted until a human approves it here. 'skipped'
+// is the AI's own call that a post shouldn't get a reply (sensitive topic,
+// not actually about looking for something to do), logged so a repeat
+// search doesn't re-process the same post, but needs no human action.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS thread_reply_drafts (
+    id TEXT PRIMARY KEY,
+    source_post_id TEXT NOT NULL UNIQUE,
+    source_permalink TEXT,
+    source_username TEXT,
+    source_text TEXT,
+    matched_keyword TEXT,
+    drafted_reply TEXT,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'skipped')),
+    found_at INTEGER NOT NULL,
+    reviewed_at INTEGER,
+    published_reply_id TEXT
+  );
+`)
+
 // Seed only superadmin if no users exist
 function seedAdminIfEmpty() {
   const count = db.prepare('SELECT COUNT(*) as c FROM users WHERE role = ?').get('superadmin')
