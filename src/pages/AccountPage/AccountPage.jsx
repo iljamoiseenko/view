@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/LanguageContext'
 import { useFavorites } from '../../context/FavoritesContext'
+import { useApp } from '../../context/AppContext'
 import { api } from '../../api/client'
 import { isAppShell, isNative } from '../../native/platform'
 import { googleSignInAvailable } from '../../native/socialLogin'
@@ -56,6 +57,7 @@ const ICONS = {
   saved: 'M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.6 3.9 4 7.4 4c2 0 3.5 1.1 4.6 2.6C13.1 5.1 14.6 4 16.6 4c3.5 0 5.8 3.6 4.6 7.1-1.7 4.8-9.2 9.4-9.2 9.4z',
   bookings: 'M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5zM4 9h16M8 2.5v3M16 2.5v3M8 13h3',
   venue: 'M4 9.5V20h16V9.5M2.5 9.5 5 4h14l2.5 5.5M9.5 20v-5.5h5V20',
+  events: 'M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v2a2 2 0 0 0 0 4v2a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 15.5v-2a2 2 0 0 0 0-4zM10 5v13',
 }
 
 // Next upcoming table booking, shown as a card at the top of a guest's account.
@@ -89,7 +91,8 @@ function NextBooking() {
 }
 
 export default function AccountPage() {
-  const { currentUser, logout, loginWithProvider } = useAuth()
+  const { currentUser, logout, loginWithProvider, becomeVenue } = useAuth()
+  const { reload } = useApp()
   const { lang, setLang, t } = useLanguage()
   const { saved } = useFavorites()
   const navigate = useNavigate()
@@ -114,6 +117,28 @@ export default function AccountPage() {
       setSigningIn(null)
     }
   }
+
+  const [addingVenue, setAddingVenue] = useState(false)
+
+  // "+ Додати заклад": signed out → the standard venue sign-up (which ends in
+  // onboarding); a guest account is turned into a venue account in place.
+  const handleAddVenue = async () => {
+    if (!currentUser) { navigate('/register'); return }
+    if (!window.confirm(t('account.becomeVenueConfirm'))) return
+    setAddingVenue(true)
+    try {
+      await becomeVenue()
+      await reload?.()
+      navigate('/venue?onboarding=1')
+    } catch (err) {
+      setSignInError(err.message)
+    } finally {
+      setAddingVenue(false)
+    }
+  }
+
+  const canAddEvent = role !== 'superadmin'
+  const canAddVenue = !currentUser || role === 'user'
 
   const savedCount = saved.places.length + saved.events.length
   // Google needs OAuth client IDs (native/socialLogin.js); the ?app=1 dev preview
@@ -165,16 +190,33 @@ export default function AccountPage() {
               </p>
             </div>
 
-            {/* Venue owners */}
-            <div className="acc-venue">
-              <p className="acc-venue__title">{t('account.venueTitle')}</p>
-              <p className="acc-venue__text">{t('account.venueText')}</p>
-              <div className="acc-venue__actions">
-                <Link to="/login" className="btn btn-outline">{t('account.venueLogin')}</Link>
-                <Link to="/register" className="btn btn-dark">{t('account.venueRegister')}</Link>
-              </div>
-            </div>
           </>
+        )}
+
+        {(canAddEvent || canAddVenue) && (
+          <div className="acc-actions">
+            {canAddEvent && (
+              <button type="button" className="acc-action acc-action--event" onClick={() => navigate('/add-event')}>
+                <span className="acc-action__plus">+</span>
+                <span className="acc-action__text">
+                  <b>{t('account.addEvent')}</b>
+                  <small>{t('account.addEventText')}</small>
+                </span>
+              </button>
+            )}
+            {canAddVenue && (
+              <button type="button" className="acc-action acc-action--venue" disabled={addingVenue} onClick={handleAddVenue}>
+                <span className="acc-action__plus">+</span>
+                <span className="acc-action__text">
+                  <b>{t('account.addVenue')}</b>
+                  <small>{t('account.addVenueText')}</small>
+                </span>
+              </button>
+            )}
+          </div>
+        )}
+        {!currentUser && (
+          <p className="acc-venue-login">{t('account.venueHasAccount')} <Link to="/login">{t('header.login')}</Link></p>
         )}
 
         {currentUser && <NextBooking />}
@@ -183,6 +225,7 @@ export default function AccountPage() {
           <div className="acc-group">
             <Row to="/saved" icon={<RowIcon d={ICONS.saved} />} label={t('saved.title')} value={savedCount ? String(savedCount) : ''} />
             {role === 'user' && <Row to="/my-bookings" icon={<RowIcon d={ICONS.bookings} />} label={t('header.myBookings')} />}
+            {role === 'user' && <Row to="/my-events" icon={<RowIcon d={ICONS.events} />} label={t('myEvents.title')} />}
             {role === 'venue' && <Row to="/venue" icon={<RowIcon d={ICONS.venue} />} label={t('header.myVenue')} />}
             {role === 'superadmin' && <Row to="/admin" icon={<RowIcon d={ICONS.venue} />} label={t('header.admin')} />}
           </div>

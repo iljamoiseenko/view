@@ -1,6 +1,6 @@
 const BASE = '/api'
 
-function getToken() {
+export function getToken() {
   return localStorage.getItem('view_token')
 }
 

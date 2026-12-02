@@ -380,6 +380,16 @@ if (!usersCols.includes('apple_account_token')) {
 }
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_apple_token ON users (apple_account_token) WHERE apple_account_token IS NOT NULL')
 
+// Events submitted by organizers (guest accounts, "+ Додати івент" in the app)
+// wait for superadmin review: status 'pending' → 'published' / 'rejected'.
+// Everything created before this, and by venues/superadmin, is 'published'.
+const eventsColsNow = db.prepare('PRAGMA table_info(events)').all().map(c => c.name)
+if (!eventsColsNow.includes('status')) {
+  db.prepare("ALTER TABLE events ADD COLUMN status TEXT NOT NULL DEFAULT 'published'").run()
+  db.prepare('ALTER TABLE events ADD COLUMN organizer_id TEXT').run()
+  console.log('[db] Migration: added `status`/`organizer_id` columns to events')
+}
+
 // Places and events a user saved (the heart in the app).
 db.exec(`
   CREATE TABLE IF NOT EXISTS favorites (

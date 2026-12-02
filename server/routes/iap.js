@@ -10,7 +10,7 @@ const router = express.Router()
 // GET /api/iap/apple/account-token — the UUID the app attaches to every
 // purchase (StoreKit appAccountToken), so Apple's later notifications can be
 // matched back to this account.
-router.get('/apple/account-token', requireAuth, requireRole('venue'), (req, res) => {
+router.get('/apple/account-token', requireAuth, requireRole('venue', 'user'), (req, res) => {
   let user = db.prepare('SELECT apple_account_token FROM users WHERE id = ?').get(req.user.id)
   if (!user) return res.status(404).json({ error: 'User not found' })
   if (!user.apple_account_token) {
@@ -23,7 +23,7 @@ router.get('/apple/account-token', requireAuth, requireRole('venue'), (req, res)
 
 // POST /api/iap/apple/verify { jws } — the app just bought or restored
 // something; verify Apple's signature and apply it to this account.
-router.post('/apple/verify', requireAuth, requireRole('venue'), async (req, res) => {
+router.post('/apple/verify', requireAuth, requireRole('venue', 'user'), async (req, res) => {
   const { jws } = req.body || {}
   if (!jws) return res.status(400).json({ error: 'jws is required' })
 

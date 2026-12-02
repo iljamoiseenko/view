@@ -44,6 +44,15 @@ export function AuthProvider({ children }) {
     return user
   }
 
+  // "+ Додати заклад" from a guest account: the same account becomes a venue
+  // owner (server issues a new token, since the role lives in it).
+  const becomeVenue = async (place) => {
+    const { token, user, place: createdPlace } = await api.post('/auth/become-venue', place || {})
+    setToken(token)
+    setCurrentUser(user)
+    return { user, place: createdPlace }
+  }
+
   const logout = () => {
     setToken(null)
     setCurrentUser(null)
@@ -73,7 +82,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ currentUser, loading, login, loginWithProvider, logout, registerUser, registerGuest, updateCurrentUser, refreshCurrentUser }}>
+    <AuthContext.Provider value={{ currentUser, loading, login, loginWithProvider, becomeVenue, logout, registerUser, registerGuest, updateCurrentUser, refreshCurrentUser }}>
       {children}
     </AuthContext.Provider>
   )

@@ -836,6 +836,25 @@ export default function SuperAdminPage() {
   const [searchParams, setSearchParams] = useSearchParams()
 
   const [tab, setTab] = useState('places')
+
+  // Events submitted by organizers (guest accounts) waiting for review.
+  const [pendingEvents, setPendingEvents] = useState([])
+  const [reviewingId, setReviewingId] = useState(null)
+  useEffect(() => {
+    api.get('/events/pending').then(list => setPendingEvents(Array.isArray(list) ? list : [])).catch(() => {})
+  }, [])
+  const reviewEvent = async (event, decision) => {
+    setReviewingId(event.id)
+    try {
+      await api.post(`/events/${event.id}/${decision}`, {})
+      setPendingEvents(list => list.filter(e => e.id !== event.id))
+      if (decision === 'approve') reload?.()
+    } catch (err) {
+      alert(err.message)
+    } finally {
+      setReviewingId(null)
+    }
+  }
   const [modal, setModal] = useState(null)
   const [confirm, setConfirm] = useState(null)
   const [venueUsers, setVenueUsers] = useState([])
@@ -1150,6 +1169,7 @@ export default function SuperAdminPage() {
           {[
             { v: 'places',   l: t('superAdmin.tabVenues'),   c: places.length },
             { v: 'events',   l: t('superAdmin.tabEvents'),   c: events.length },
+            { v: 'review',   l: t('superAdmin.tabReview'),   c: pendingEvents.length },
             { v: 'banners',  l: t('superAdmin.tabBanners'),  c: banners.length },
             { v: 'curated',  l: t('superAdmin.tabCurated'),  c: curatedLists.length },
             { v: 'accounts', l: t('superAdmin.tabAccounts'), c: venueUsers.length },
@@ -1305,6 +1325,41 @@ export default function SuperAdminPage() {
         )}
 
         {/* ── INSTAGRAM (auto-draft events, superadmin-only) ── */}
+        {/* ── EVENTS IN REVIEW (from organizers) ── */}
+        {tab === 'review' && (
+          <div className="sa-section">
+            <div className="sa-section__head">
+              <h2>{t('superAdmin.tabReview')}</h2>
+            </div>
+            {pendingEvents.length === 0 ? (
+              <p style={{ padding: '24px 28px', color: 'var(--text-3)' }}>{t('superAdmin.reviewEmpty')}</p>
+            ) : (
+              <div className="sa-review">
+                {pendingEvents.map(ev => {
+                  const venue = places.find(p => p.id === ev.placeId)
+                  return (
+                    <div key={ev.id} className="sa-review__item">
+                      {ev.image ? <img src={ev.image} alt="" /> : <div className="sa-review__ph">🎟️</div>}
+                      <div className="sa-review__body">
+                        <b>{ev.title}</b>
+                        <span>{getEventTypeLabel(ev, t)} · {ev.date} {ev.time}{ev.endDate ? ` → ${ev.endDate} ${ev.endTime || ''}` : ''}</span>
+                        <span>📍 {venue ? venue.name : ev.address}</span>
+                        <span>{ev.isDonation ? t('common.donation') : ev.price ? `${ev.price} ${t('common.currency')}` : t('common.free')}{ev.registrationUrl ? ` · ${ev.registrationUrl}` : ''}</span>
+                        {ev.organizer && <span>👤 {ev.organizer.name} · {ev.organizer.email}</span>}
+                        {ev.description && <p>{ev.description}</p>}
+                        <div className="sa-review__actions">
+                          <button className="btn btn-dark btn-sm" disabled={reviewingId === ev.id} onClick={() => reviewEvent(ev, 'approve')}>{t('superAdmin.reviewApprove')}</button>
+                          <button className="btn btn-outline btn-sm" disabled={reviewingId === ev.id} onClick={() => reviewEvent(ev, 'reject')}>{t('superAdmin.reviewReject')}</button>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
         {tab === 'instagram' && (
           <div className="sa-section">
             <div className="sa-section__head">

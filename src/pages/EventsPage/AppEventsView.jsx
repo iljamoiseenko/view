@@ -16,7 +16,9 @@ import './AppEventsView.css'
 
 const DATE_FILTERS = ['all', 'today', 'tomorrow', 'weekend', 'week', 'past']
 
-const TYPES = [
+// Event types with an emoji, in the order shown as chips (also used by the
+// add-event wizard).
+export const TYPES = [
   ['live_music', '🎸'], ['dj', '🎧'], ['jazz', '🎷'], ['wine', '🍷'], ['beer', '🍺'],
   ['cocktail', '🍸'], ['theme_night', '🎉'], ['master_class', '🎨'], ['cultural_event', '🏛️'],
   ['quiz', '🧠'], ['standup', '🎤'], ['movie_night', '🎬'], ['board_games', '🎲'],

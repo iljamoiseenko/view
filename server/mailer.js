@@ -137,4 +137,16 @@ async function sendFeedbackNotification({ message }) {
   console.log(`[mailer] Feedback sent → ${process.env.NOTIFY_EMAIL} id=${info.id}`)
 }
 
-module.exports = { sendNewUserNotification, sendPasswordReset, sendFeedbackNotification, sendPaymentFailedNotification }
+// An organizer (guest account) submitted an event — it waits in the
+// superadmin's review queue until approved.
+async function sendEventReviewNotification({ title, date, organizerName, organizerEmail }) {
+  await sendEmail({
+    to: process.env.NOTIFY_EMAIL || MAIL_FROM,
+    subject: `Новий івент на перевірку: ${title}`,
+    html: `<p><b>${escapeHtml(title)}</b> — ${escapeHtml(date || '')}</p>
+      <p>Організатор: ${escapeHtml(organizerName || '')} (${escapeHtml(organizerEmail || '')})</p>
+      <p>Перевірте його в адмін-панелі View → «Івенти на перевірці».</p>`,
+  })
+}
+
+module.exports = { sendNewUserNotification, sendPasswordReset, sendFeedbackNotification, sendPaymentFailedNotification, sendEventReviewNotification }

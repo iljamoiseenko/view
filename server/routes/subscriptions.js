@@ -14,7 +14,7 @@ const TEST_MERCHANT_ACCOUNTS = ['test_merch_n1']
 
 // POST /api/subscriptions/checkout — venue owner picks a plan, we hand back a signed
 // WayForPay purchase form for the frontend to submit (redirects to their hosted page)
-router.post('/checkout', requireAuth, requireRole('venue'), (req, res) => {
+router.post('/checkout', requireAuth, requireRole('venue', 'user'), (req, res) => {
   if (!wfp.isConfigured()) {
     return res.status(503).json({ error: 'Payments are not configured yet' })
   }
@@ -68,7 +68,7 @@ const EVENT_CREDIT_PRICE_USD = 3.99
 // POST /api/subscriptions/checkout-event — venue owner buys one event-publish
 // credit as a one-off (non-recurring) charge, for venues without a
 // subscription who just want to run a single event.
-router.post('/checkout-event', requireAuth, requireRole('venue'), (req, res) => {
+router.post('/checkout-event', requireAuth, requireRole('venue', 'user'), (req, res) => {
   if (!wfp.isConfigured()) {
     return res.status(503).json({ error: 'Payments are not configured yet' })
   }
@@ -106,7 +106,7 @@ router.post('/checkout-event', requireAuth, requireRole('venue'), (req, res) => 
 // GET /api/subscriptions/status/:orderReference — the venue's own return-page poll,
 // so the frontend can tell "still waiting for the webhook" apart from "card declined"
 // instead of guessing from a timeout.
-router.get('/status/:orderReference', requireAuth, requireRole('venue'), (req, res) => {
+router.get('/status/:orderReference', requireAuth, requireRole('venue', 'user'), (req, res) => {
   const payment = db.prepare('SELECT * FROM payments WHERE order_reference = ?').get(req.params.orderReference)
   if (!payment || payment.user_id !== req.user.id) {
     return res.status(404).json({ error: 'Payment not found' })
@@ -243,7 +243,7 @@ router.post('/callback', (req, res) => {
 // POST /api/subscriptions/cancel — stops future auto-renewal, but the venue keeps full
 // access until the already-paid period (subscription_renews_at) actually runs out —
 // see expireIfPastDue for how that expiry is then enforced without a cron job.
-router.post('/cancel', requireAuth, requireRole('venue'), async (req, res) => {
+router.post('/cancel', requireAuth, requireRole('venue', 'user'), async (req, res) => {
   const user = db.prepare('SELECT wayforpay_rec_token, subscription_source FROM users WHERE id = ?').get(req.user.id)
   // App Store subscriptions can only be cancelled by the user in their Apple ID settings.
   if (user?.subscription_source === 'apple') {

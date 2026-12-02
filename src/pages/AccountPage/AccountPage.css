@@ -264,3 +264,69 @@
   width: 22px;
   height: 22px;
 }
+
+/* "+ Додати івент" / "+ Додати заклад" */
+.acc-actions {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.acc-action {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.acc-action--event {
+  background: var(--vivid);
+  color: var(--vivid-text);
+}
+.acc-action--venue {
+  background: var(--dark);
+  color: #fff;
+}
+.acc-action:disabled {
+  opacity: 0.6;
+}
+.acc-action__plus {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1;
+}
+.acc-action__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.acc-action__text b {
+  font-size: 17px;
+  font-weight: 800;
+}
+.acc-action__text small {
+  font-size: 13px;
+  opacity: 0.75;
+}
+.acc-venue-login {
+  margin: -8px 0 20px;
+  font-size: 14px;
+  color: var(--text-3);
+  text-align: center;
+}
+.acc-venue-login a {
+  color: var(--text);
+  font-weight: 700;
+}

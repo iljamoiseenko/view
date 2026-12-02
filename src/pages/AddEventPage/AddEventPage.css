@@ -1,0 +1,375 @@
+.aep {
+  padding: 12px 0 32px;
+}
+
+/* ── Top: back + step counter + progress ── */
+.aep__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.aep__back {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  cursor: pointer;
+}
+.aep__back svg {
+  width: 20px;
+  height: 20px;
+}
+.aep__counter {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-3);
+}
+.aep__progress {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--bg-3);
+  overflow: hidden;
+  margin-bottom: 22px;
+}
+.aep__progress span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--vivid);
+  transition: width 0.3s ease;
+}
+
+.aep__title {
+  margin: 0 0 6px;
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+.aep__hint {
+  margin: 0 0 20px;
+  font-size: 15px;
+  color: var(--text-2);
+}
+
+/* ── Fields ── */
+.aep__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.aep__label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.aep__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.aep__note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.aep__types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.aep__type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 13px 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+.aep__type.active {
+  background: var(--vivid);
+  border-color: var(--vivid);
+  color: var(--vivid-text);
+}
+
+/* iOS-style segmented control */
+.aep__segment {
+  display: flex;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--bg-3);
+}
+.aep__segment button {
+  flex: 1;
+  height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.aep__segment button.active {
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+.aep__venues {
+  display: flex;
+  flex-direction: column;
+  max-height: 46vh;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.aep__venue {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 0.5px solid var(--border);
+  background: var(--bg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.aep__venue:last-child {
+  border-bottom: 0;
+}
+.aep__venue.active {
+  background: rgba(252, 24, 248, 0.08);
+}
+.aep__venue img,
+.aep__venue-ph {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--bg-3);
+  flex-shrink: 0;
+}
+.aep__venue-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.aep__venue-text b {
+  font-size: 15px;
+}
+.aep__venue-text small {
+  font-size: 13px;
+  color: var(--text-3);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.aep__check {
+  color: var(--vivid);
+  font-weight: 900;
+}
+
+/* ── Poster ── */
+.aep__poster {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 4 / 5;
+  border: 2px dashed var(--border-dark);
+  border-radius: 18px;
+  background: var(--bg-2);
+  overflow: hidden;
+  cursor: pointer;
+}
+.aep__poster.has-image {
+  border-style: solid;
+  border-color: transparent;
+}
+.aep__poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.aep__poster input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.aep__poster-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.aep__poster-empty span {
+  font-size: 40px;
+}
+
+/* ── Review & pay ── */
+.aep__preview {
+  display: flex;
+  gap: 14px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--bg-2);
+}
+.aep__preview img,
+.aep__preview-ph {
+  width: 84px;
+  height: 104px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--bg-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+}
+.aep__preview > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.aep__preview-meta {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--vivid);
+}
+.aep__preview b {
+  font-size: 17px;
+}
+.aep__preview small {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.aep__access p {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.aep__pay h2 {
+  margin: 6px 0 12px;
+  font-size: 20px;
+  font-weight: 900;
+}
+.aep__offer {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.aep__offer span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.aep__offer b {
+  font-size: 16px;
+}
+.aep__offer small {
+  font-size: 13px;
+  color: var(--text-3);
+}
+.aep__offer strong {
+  font-size: 15px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.aep__offer--single {
+  border: 2px solid var(--vivid);
+  background: rgba(252, 24, 248, 0.06);
+}
+.aep__offer:disabled {
+  opacity: 0.55;
+}
+.aep__pay-or {
+  margin: 8px 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.aep__legal {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-3);
+}
+
+.aep__error {
+  margin: 14px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--error);
+}
+.aep__primary {
+  width: 100%;
+}
+.aep__next {
+  margin-top: 24px;
+}
+
+/* ── Sign-in gate / done ── */
+.aep__gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding-top: 64px;
+  text-align: center;
+}
+.aep__gate-icon {
+  font-size: 52px;
+}
+.aep__gate h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 900;
+}
+.aep__gate p {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--text-2);
+}
+.aep__gate .btn {
+  width: 100%;
+}
