@@ -369,6 +369,17 @@ if (!usersCols.includes('oauth_provider')) {
 }
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_oauth ON users (oauth_provider, oauth_sub) WHERE oauth_sub IS NOT NULL')
 
+// Apple In-App Purchases (server/appleIap.js): the StoreKit appAccountToken of
+// the account, the App Store subscription it holds, and whether the current
+// plan was bought through Apple or WayForPay.
+if (!usersCols.includes('apple_account_token')) {
+  db.prepare('ALTER TABLE users ADD COLUMN apple_account_token TEXT').run()
+  db.prepare('ALTER TABLE users ADD COLUMN apple_original_transaction_id TEXT').run()
+  db.prepare('ALTER TABLE users ADD COLUMN subscription_source TEXT').run()
+  console.log('[db] Migration: added Apple in-app purchase columns to users')
+}
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_apple_token ON users (apple_account_token) WHERE apple_account_token IS NOT NULL')
+
 // Places and events a user saved (the heart in the app).
 db.exec(`
   CREATE TABLE IF NOT EXISTS favorites (

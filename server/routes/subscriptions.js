@@ -23,6 +23,13 @@ router.post('/checkout', requireAuth, requireRole('venue'), (req, res) => {
   const tierInfo = SUBSCRIPTION_TIERS[tier]
   if (!tierInfo) return res.status(400).json({ error: 'Unknown plan' })
 
+  // A plan bought in the iOS app is billed by Apple — don't start a second,
+  // parallel WayForPay subscription on top of it.
+  const owner = db.prepare('SELECT subscription_source, subscription_status FROM users WHERE id = ?').get(req.user.id)
+  if (owner?.subscription_source === 'apple' && owner.subscription_status === 'active') {
+    return res.status(409).json({ error: 'Підписка оформлена через App Store. Змінити тариф можна в застосунку View на iPhone.' })
+  }
+
   const { merchantAccount } = wfp.config()
   const isTestMerchant = TEST_MERCHANT_ACCOUNTS.includes(merchantAccount) || process.env.WAYFORPAY_FORCE_1USD === '1'
   const amount = isTestMerchant ? 1 : tierInfo.price
@@ -198,7 +205,8 @@ router.post('/callback', (req, res) => {
         // wayforpay_rec_token stays the BASE orderReference — regularApi (status/suspend/remove)
         // is keyed to the original order, not to each individual renewal's suffixed reference.
         db.prepare(`
-          UPDATE users SET subscription_tier = ?, subscription_status = 'active', subscription_renews_at = ?, wayforpay_rec_token = ?
+          UPDATE users SET subscription_tier = ?, subscription_status = 'active', subscription_renews_at = ?, wayforpay_rec_token = ?,
+            subscription_source = 'wayforpay'
           WHERE id = ?
         `).run(payment.tier, renewsAt, baseOrderReference, payment.user_id)
       }
@@ -236,7 +244,11 @@ router.post('/callback', (req, res) => {
 // access until the already-paid period (subscription_renews_at) actually runs out —
 // see expireIfPastDue for how that expiry is then enforced without a cron job.
 router.post('/cancel', requireAuth, requireRole('venue'), async (req, res) => {
-  const user = db.prepare('SELECT wayforpay_rec_token FROM users WHERE id = ?').get(req.user.id)
+  const user = db.prepare('SELECT wayforpay_rec_token, subscription_source FROM users WHERE id = ?').get(req.user.id)
+  // App Store subscriptions can only be cancelled by the user in their Apple ID settings.
+  if (user?.subscription_source === 'apple') {
+    return res.status(409).json({ error: 'Підписку оформлено через App Store — скасувати її можна в налаштуваннях Apple ID на iPhone.' })
+  }
 
   if (user?.wayforpay_rec_token) {
     try {

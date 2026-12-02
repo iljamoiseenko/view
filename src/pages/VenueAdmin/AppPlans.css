@@ -1,0 +1,30 @@
+.app-plans__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 4px 28px 0;
+}
+.app-plans__actions .btn {
+  flex: 1;
+  min-width: 140px;
+}
+
+.app-plans__legal {
+  margin: 0;
+  padding: 16px 28px 28px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-3);
+}
+.app-plans__legal a {
+  color: var(--text-2);
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .app-plans__actions,
+  .app-plans__legal {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

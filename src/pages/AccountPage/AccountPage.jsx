@@ -203,8 +203,10 @@ export default function AccountPage() {
         </div>
 
         <div className="acc-group">
-          <Row to="/terms" label={t('footer.terms')} />
-          <Row to="/refund-policy" label={t('footer.refundPolicy')} />
+          {/* The public offer and refund policy describe website (WayForPay) payments;
+              in the app purchases go through Apple and its terms. */}
+          {!isAppShell && <Row to="/terms" label={t('footer.terms')} />}
+          {!isAppShell && <Row to="/refund-policy" label={t('footer.refundPolicy')} />}
           <Row to="/privacy" label={t('footer.privacy')} />
           <Row to="/contacts" label={t('footer.contacts')} />
         </div>

@@ -7,6 +7,7 @@ import { kyivDateString } from '../../utils/kyivDate'
 import { isEventActiveOn, isEventUpcoming, isEventPast, eventDisplayDate, eventEndDate, formatEventTimeRange } from '../../utils/eventTime'
 import { eventPriceLabel, isEventFreeDisplay } from '../../utils/eventPrice'
 import { getEventTypeLabel } from '../../utils/eventType'
+import EventReels, { resetReelsPosition } from './EventReels'
 import './AppEventsView.css'
 
 // Events tab of the iOS app (EventsPage renders this in the app shell; the
@@ -23,6 +24,11 @@ const TYPES = [
 ]
 
 const PAGE_SIZE = 40
+const MODE_KEY = 'view_events_mode'
+
+const readMode = () => {
+  try { return sessionStorage.getItem(MODE_KEY) === 'reels' ? 'reels' : 'list' } catch { return 'list' }
+}
 
 const shiftDay = (dateStr, days) => {
   const d = new Date(`${dateStr}T12:00:00`)
@@ -50,6 +56,14 @@ export default function AppEventsView() {
   const [typeFilter, setTypeFilter] = useState('all')
   const [query, setQuery] = useState('')
   const [limit, setLimit] = useState(PAGE_SIZE)
+  // List or full-screen "Стрічка"; remembered so coming back from an event
+  // reopens the same mode (and the feed on the same event).
+  const [mode, setModeState] = useState(readMode)
+  const setMode = (next) => {
+    if (next === 'reels') resetReelsPosition()
+    setModeState(next)
+    try { sessionStorage.setItem(MODE_KEY, next) } catch { /* private mode */ }
+  }
 
   const today = kyivDateString()
   const tomorrow = shiftDay(today, 1)
@@ -129,6 +143,9 @@ export default function AppEventsView() {
 
   return (
     <div className="aev">
+      {mode === 'reels' && (
+        <EventReels events={filtered} placeById={placeById} dayLabel={badgeDay} onClose={() => setMode('list')} />
+      )}
       <div className="container aev__head">
         {weekCount > 0 && (
           <p className="aev__kicker">
@@ -137,7 +154,19 @@ export default function AppEventsView() {
             {t('events.countWeek', weekCount)}
           </p>
         )}
-        <h1 className="aev__title">{t('tabs.events')}<span className="aev__title-dot">.</span></h1>
+        <div className="aev__title-row">
+          <h1 className="aev__title">{t('tabs.events')}<span className="aev__title-dot">.</span></h1>
+          <div className="aev__modes" role="tablist" aria-label={t('events.viewMode')}>
+            <button type="button" role="tab" aria-selected={mode === 'list'} aria-label={t('events.viewList')}
+              className={`aev__mode ${mode === 'list' ? 'active' : ''}`} onClick={() => setMode('list')}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+            </button>
+            <button type="button" role="tab" aria-selected={mode === 'reels'} aria-label={t('events.viewReels')}
+              className={`aev__mode ${mode === 'reels' ? 'active' : ''}`} onClick={() => setMode('reels')}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="3" /><path d="m10.5 9.5 4 2.5-4 2.5z" fill="currentColor" /></svg>
+            </button>
+          </div>
+        </div>
         <label className="aev__search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
             <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />

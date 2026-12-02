@@ -1,6 +1,8 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import { api, setToken } from '../api/client'
 import { signInWith } from '../native/socialLogin'
+import { resumeUnfinished } from '../native/iap'
+import { isNative } from '../native/platform'
 
 const AuthContext = createContext(null)
 
@@ -16,6 +18,13 @@ export function AuthProvider({ children }) {
       .catch(() => { setToken(null) })
       .finally(() => setLoading(false))
   }, [])
+
+  // iOS app: a venue's App Store purchase that was paid but never confirmed
+  // with our server (app closed, offline) is delivered on the next launch.
+  useEffect(() => {
+    if (!isNative || currentUser?.role !== 'venue') return
+    resumeUnfinished().then(() => api.get('/auth/me')).then(res => res?.user && setCurrentUser(res.user)).catch(() => {})
+  }, [currentUser?.id])
 
   const login = async (username, password) => {
     const { token, user } = await api.post('/auth/login', { username, password })

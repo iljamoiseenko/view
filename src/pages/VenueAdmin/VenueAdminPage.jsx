@@ -4,7 +4,9 @@ import { useAuth } from '../../context/AuthContext'
 import { useApp } from '../../context/AppContext'
 import { useLanguage } from '../../context/LanguageContext'
 import { api } from '../../api/client'
-import { isNative, publicOrigin } from '../../native/platform'
+import { isNative, isAppShell, publicOrigin } from '../../native/platform'
+import AppPlans, { useIapProducts } from './AppPlans'
+import { buy as buyInApp } from '../../native/iap'
 import DeleteAccount from '../../components/DeleteAccount/DeleteAccount'
 import { PLACE_TYPES, EVENT_TYPES, CITIES, CUISINE_LIST, TICKET_TYPES, COLLECTIONS, SUBSCRIPTION_TIERS } from '../../data/initialData'
 import { getEventTypeLabel } from '../../utils/eventType'
@@ -441,6 +443,8 @@ const TABS = ['place', 'boost', 'events', 'stats', 'booking', 'account', 'subscr
 // ── Main VenueAdminPage ──────────────────────────────────────────────────────
 export default function VenueAdminPage() {
   const { currentUser, logout, refreshCurrentUser } = useAuth()
+  // App Store products (prices) — only loaded in the iOS app.
+  const { products: iapProducts } = useIapProducts()
   const { places, events, updatePlace, addEvent, updateEvent, deleteEvent } = useApp()
   const { t, lang } = useLanguage()
   const navigate = useNavigate()
@@ -455,8 +459,6 @@ export default function VenueAdminPage() {
   // "Мій заклад".
   const [tab, setTabState] = useState(() => {
     const fromUrl = searchParams.get('tab')
-    // No subscription tab in the iOS app (see .web-only in native.css).
-    if (isNative && fromUrl === 'subscription') return 'place'
     return TABS.includes(fromUrl) ? fromUrl : 'place'
   })
   const setTab = (next) => {
@@ -792,6 +794,17 @@ export default function VenueAdminPage() {
   const handleBuyEventCredit = async () => {
     setBuyingEventCredit(true)
     setEventCreditError('')
+    if (isNative) {
+      // iOS app: one event credit through Apple (consumable in-app purchase).
+      try {
+        if (await buyInApp('event')) await refreshCurrentUser()
+      } catch (err) {
+        setEventCreditError(err.message)
+      } finally {
+        setBuyingEventCredit(false)
+      }
+      return
+    }
     try {
       const { action, fields } = await api.post('/subscriptions/checkout-event', {})
       const form = document.createElement('form')
@@ -1175,7 +1188,7 @@ export default function VenueAdminPage() {
           <button className={`va-nav-item ${tab === 'account' ? 'active' : ''}`} onClick={() => setTab('account')}>
             {t('venueAdmin.tabAccount')}
           </button>
-          <button className={`va-nav-item web-only ${tab === 'subscription' ? 'active' : ''}`} onClick={() => setTab('subscription')}>
+          <button className={`va-nav-item ${tab === 'subscription' ? 'active' : ''}`} onClick={() => setTab('subscription')}>
             {t('venueAdmin.tabSubscription')}
           </button>
         </div>
@@ -1484,11 +1497,15 @@ export default function VenueAdminPage() {
                 <p className="va-sub-required__title">{t('venueAdmin.subRequiredTitle')}</p>
                 <p className="va-sub-required__text">{t('venueAdmin.subRequiredText')}</p>
                 <div className="va-sub-required__actions">
-                  <button className="btn btn-dark web-only" onClick={() => setTab('subscription')}>
+                  <button className="btn btn-dark" onClick={() => setTab('subscription')}>
                     {t('venueAdmin.subRequiredBtn')}
                   </button>
-                  <button type="button" className="btn btn-outline web-only" disabled={buyingEventCredit} onClick={handleBuyEventCredit}>
-                    {buyingEventCredit ? t('venueAdmin.eventCreditBuying') : t('venueAdmin.eventCreditBuyBtn')}
+                  <button type="button" className="btn btn-outline" disabled={buyingEventCredit || (isNative && !iapProducts?.event)} onClick={handleBuyEventCredit}>
+                    {buyingEventCredit
+                      ? t('venueAdmin.eventCreditBuying')
+                      : isNative
+                        ? t('appPlans.eventCreditBtn', iapProducts?.event?.priceString ?? '…')
+                        : t('venueAdmin.eventCreditBuyBtn')}
                   </button>
                 </div>
                 {eventCreditError && <p className="va-plans-notice va-plans-notice--error">{eventCreditError}</p>}
@@ -1553,7 +1570,7 @@ export default function VenueAdminPage() {
               <div className="va-sub-required">
                 <p className="va-sub-required__title">{t('venueAdmin.statsLockedTitle')}</p>
                 <p className="va-sub-required__text">{t('venueAdmin.statsLockedText')}</p>
-                <button className="btn btn-dark web-only" onClick={() => setTab('subscription')}>{t('venueAdmin.subRequiredBtn')}</button>
+                <button className="btn btn-dark" onClick={() => setTab('subscription')}>{t('venueAdmin.subRequiredBtn')}</button>
               </div>
             )}
             {!statsLocked && statsLoading && (
@@ -1603,7 +1620,7 @@ export default function VenueAdminPage() {
               <div className="va-sub-required">
                 <p className="va-sub-required__title">{t('venueAdmin.subRequiredTitle')}</p>
                 <p className="va-sub-required__text">{t('venueAdmin.bookingSubRequiredText')}</p>
-                <button className="btn btn-dark web-only" onClick={() => setTab('subscription')}>
+                <button className="btn btn-dark" onClick={() => setTab('subscription')}>
                   {t('venueAdmin.subRequiredBtn')}
                 </button>
               </div>
@@ -1801,8 +1818,13 @@ export default function VenueAdminPage() {
             <div className="va-section__head">
               <h2>{t('venueAdmin.subscriptionTitle')}</h2>
             </div>
+            {/* iOS app: plans are bought through Apple */}
+            {isAppShell ? <AppPlans /> : (<>
             <div style={{ padding: '20px 28px 0' }}>
               <p className="va-plans-sub">{t('venueAdmin.subscriptionSub')}</p>
+              {hasActiveSub && currentUser?.subscriptionSource === 'apple' && (
+                <p className="va-plans-notice">{t('venueAdmin.appleManagedNote')}</p>
+              )}
               {hasActiveSub && currentUser?.subscriptionRenewsAt && (
                 <p className="va-plans-renewal">
                   {t(currentUser.subscriptionAutoRenew ? 'venueAdmin.nextRenewalOn' : 'venueAdmin.activeUntilCancelled',
@@ -1855,7 +1877,7 @@ export default function VenueAdminPage() {
                     <button
                       type="button"
                       className={`btn ${isCurrent ? 'btn-outline' : 'btn-dark'} va-plan-card__btn`}
-                      disabled={isCurrent || !!checkingOutTier}
+                      disabled={isCurrent || !!checkingOutTier || (hasActiveSub && currentUser?.subscriptionSource === 'apple')}
                       onClick={() => handleChoosePlan(tierKey)}
                     >
                       {isCurrent ? t('venueAdmin.currentPlanBtn') : t('venueAdmin.choosePlanBtn')}
@@ -1873,6 +1895,7 @@ export default function VenueAdminPage() {
                 {cancelError && <p className="va-plans-notice va-plans-notice--error">{cancelError}</p>}
               </div>
             )}
+            </>)}
           </div>
         )}
         </div>

@@ -25,6 +25,9 @@
         "twitter": false
       },
       "logLevel": 1
+    },
+    "NativePurchases": {
+      "autoFinishTransactions": false
     }
   }
 }

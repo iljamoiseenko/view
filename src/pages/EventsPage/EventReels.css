@@ -1,0 +1,251 @@
+/* The page underneath stays put while the feed is open. */
+.is-reels body {
+  overflow: hidden;
+}
+
+.reels {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: calc(54px + env(safe-area-inset-bottom)); /* tab bar stays visible */
+  z-index: 140;
+  background: #000;
+  color: #fff;
+}
+
+.reels__scroller {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.reels__scroller::-webkit-scrollbar {
+  display: none;
+}
+
+/* ── Top bar: back to list + counter ── */
+.reels__top {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 8px);
+  left: 16px;
+  right: 16px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.reels__close,
+.reels__counter {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+.reels__close svg {
+  width: 17px;
+  height: 17px;
+}
+.reels__counter {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── One slide ── */
+.reel {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.reel__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(30px) saturate(1.4) brightness(0.7);
+  transform: scale(1.3);
+}
+/* Whole poster, never cropped, sitting a little above centre so the text
+   panel covers as little of it as possible. */
+.reel__poster {
+  position: absolute;
+  inset: calc(env(safe-area-inset-top) + 52px) 0 120px;
+  width: 100%;
+  height: calc(100% - env(safe-area-inset-top) - 172px);
+  object-fit: contain;
+  object-position: center 35%;
+}
+.reel__poster--empty {
+  background: #111;
+}
+/* Shade under the text panel and the status bar. */
+.reel::before,
+.reel::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.reel::before {
+  top: 0;
+  height: 130px;
+  background: linear-gradient(rgba(0, 0, 0, 0.45), transparent);
+}
+.reel::after {
+  bottom: 0;
+  height: 55%;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.55) 40%, rgba(0, 0, 0, 0.9));
+}
+
+/* ── Right-hand action column ── */
+.reel__actions {
+  position: absolute;
+  right: 12px;
+  bottom: 28px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.reel .reel__btn {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  cursor: pointer;
+}
+.reel .reel__btn svg {
+  width: 24px;
+  height: 24px;
+}
+.reel .reel__btn.fav-btn--on {
+  color: var(--vivid);
+}
+
+/* ── Bottom text panel ── */
+.reel__info {
+  position: absolute;
+  left: 16px;
+  right: 76px;
+  bottom: 24px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.reel__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.reel__badge,
+.reel__price {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.reel__badge {
+  background: var(--vivid);
+  color: var(--vivid-text);
+}
+.reel__price {
+  background: rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.reel__price.free {
+  background: #fff;
+  color: var(--dark);
+}
+.reel__title {
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: #fff;
+  text-decoration: none;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.reel__meta {
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.reel__desc-wrap {
+  font-size: 14px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.9);
+}
+.reel__desc {
+  margin: 0;
+  white-space: pre-line;
+}
+.reel__desc--clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.reel__info--open .reel__desc {
+  max-height: 38vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.reel__more {
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff;
+  cursor: pointer;
+}
+
+.reels__empty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.reels__empty span {
+  font-size: 44px;
+}
