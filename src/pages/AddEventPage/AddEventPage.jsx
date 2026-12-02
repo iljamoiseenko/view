@@ -27,6 +27,23 @@ const EMPTY = {
 }
 const STEPS = ['what', 'when', 'where', 'poster', 'price', 'review']
 
+// Phone photos can be large or HEIC — re-encode to a JPEG (longest side
+// 1600px) before uploading, so the server always gets a small, standard file.
+async function toUploadableJpeg(file) {
+  try {
+    const bitmap = await createImageBitmap(file)
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(bitmap.width * scale)
+    canvas.height = Math.round(bitmap.height * scale)
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85))
+    return blob ? new File([blob], 'poster.jpg', { type: 'image/jpeg' }) : file
+  } catch {
+    return file // the server re-encodes anyway
+  }
+}
+
 const STEP_KEY = 'view_event_draft_step'
 const loadStep = () => {
   try { return Number(sessionStorage.getItem(STEP_KEY)) || 0 } catch { return 0 }
@@ -123,10 +140,10 @@ export default function AddEventPage() {
     setError('')
     try {
       const body = new FormData()
-      body.append('image', file)
+      body.append('image', await toUploadableJpeg(file))
       const res = await fetch('/api/upload', { method: 'POST', headers: { Authorization: `Bearer ${getToken()}` }, body })
-      const data = await res.json()
-      if (!res.ok || !data.url) throw new Error(data.error || t('addEvent.errUpload'))
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.url) throw new Error(`${data.error || t('addEvent.errUpload')} (HTTP ${res.status})`)
       set('image', data.url)
     } catch (err) {
       setError(err.message || t('addEvent.errUpload'))
