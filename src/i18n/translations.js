@@ -579,6 +579,11 @@ export const translations = {
       deleteHint: 'Акаунт і пов’язані дані буде видалено назавжди. Цю дію не можна скасувати.',
       version: (v) => `Версія ${v}`,
     },
+    appCollections: {
+      sub: (n) => `${n} ${pluralUk(n, ['добірка', 'добірки', 'добірок'])} місць на будь-який настрій`,
+      fromPeople: 'Від авторів',
+      byMood: 'За настроєм',
+    },
     saved: {
       title: 'Збережене',
       places: 'Заклади',
@@ -1781,6 +1786,11 @@ export const translations = {
       deleteAccount: 'Delete account',
       deleteHint: 'Your account and its data will be deleted permanently. This cannot be undone.',
       version: (v) => `Version ${v}`,
+    },
+    appCollections: {
+      sub: (n) => `${n} collection${n === 1 ? '' : 's'} of places for any mood`,
+      fromPeople: 'From people',
+      byMood: 'By mood',
     },
     saved: {
       title: 'Saved',

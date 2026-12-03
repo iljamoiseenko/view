@@ -8,6 +8,8 @@ import { useApp } from '../../context/AppContext'
 import { useLanguage } from '../../context/LanguageContext'
 import { COLLECTIONS } from '../../data/initialData'
 import CuratedListCard from '../../components/CuratedListCard/CuratedListCard'
+import AppCollectionsView from './AppCollectionsView'
+import { isAppShell } from '../../native/platform'
 import './CollectionsPage.css'
 
 // Below this, curated lists render as a plain 2-per-row grid instead of the
@@ -18,6 +20,12 @@ import './CollectionsPage.css'
 const MOBILE_BREAKPOINT = '(max-width: 700px)'
 
 export default function CollectionsPage() {
+  // The iOS app has its own collections screen; the website keeps this one.
+  if (isAppShell) return <AppCollectionsView />
+  return <WebCollectionsPage />
+}
+
+function WebCollectionsPage() {
   const { t } = useLanguage()
   const { filteredPlaces, curatedLists } = useApp()
   const activeCuratedLists = curatedLists.filter(c => c.active)

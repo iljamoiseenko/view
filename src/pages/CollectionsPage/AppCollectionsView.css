@@ -1,0 +1,238 @@
+.acv {
+  padding-bottom: 28px;
+}
+
+.acv__head {
+  padding-top: 18px;
+  padding-bottom: 4px;
+}
+.acv__title {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+.acv__title span {
+  color: var(--vivid);
+}
+.acv__sub {
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: var(--text-2);
+}
+
+.acv__section {
+  margin-top: 22px;
+}
+.acv__section-title {
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+}
+
+/* ── Curated lists: big cover cards, horizontal snap carousel ── */
+.acv__lists {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 0 16px 6px;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 16px;
+  scrollbar-width: none;
+}
+.acv__lists::-webkit-scrollbar {
+  display: none;
+}
+.acv-list {
+  position: relative;
+  flex: 0 0 80%;
+  aspect-ratio: 4 / 5;
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--dark);
+  color: #fff;
+  text-decoration: none;
+  scroll-snap-align: start;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+}
+.acv-list__cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.acv-list::after {
+  content: '';
+  position: absolute;
+  inset: 35% 0 0;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.88));
+}
+.acv-list__count {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 1;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--vivid);
+  color: var(--vivid-text);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.acv-list__info {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1;
+}
+.acv-list__info h3 {
+  margin: 0 0 12px;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+.acv-list__author {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.acv-list__author img,
+.acv-list__avatar-ph {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #fff;
+  background: var(--vivid);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  color: var(--vivid-text);
+}
+.acv-list__author > span {
+  display: flex;
+  flex-direction: column;
+}
+.acv-list__author b {
+  font-size: 14px;
+}
+.acv-list__author small {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+/* ── Mood categories: photo bento ── */
+.acv__bento {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.acv-tile {
+  position: relative;
+  aspect-ratio: 1 / 1.05;
+  border-radius: 20px;
+  overflow: hidden;
+  color: #fff;
+  text-decoration: none;
+  background: linear-gradient(145deg, var(--tint), #111);
+}
+.acv-tile--hero {
+  grid-column: 1 / -1;
+  aspect-ratio: 16 / 10;
+}
+.acv-tile__collage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  gap: 2px;
+}
+.acv-tile__collage--3 {
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+.acv-tile__collage--3 img:first-child {
+  grid-row: 1 / -1;
+}
+.acv-tile__collage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.acv-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.05) 30%, rgba(0, 0, 0, 0.78));
+}
+.acv-tile__emoji {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 1;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  font-size: 21px;
+}
+.acv-tile__text {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.acv-tile__text b {
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.15;
+}
+.acv-tile--hero .acv-tile__text b {
+  font-size: 24px;
+}
+.acv-tile__text small {
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* ── Coming soon ── */
+.acv__soon-title {
+  margin: 22px 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-3);
+}
+.acv__soon {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.acv__soon-chip {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px dashed var(--border-dark);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+.acv-tile__collage--2 {
+  grid-template-columns: 1fr 1fr;
+}
