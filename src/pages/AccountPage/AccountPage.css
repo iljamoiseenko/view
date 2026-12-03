@@ -1,6 +1,7 @@
 .acc-page {
   background: var(--bg-2);
-  min-height: 100%;
+  /* grey to the bottom of the screen even on short pages (Settings) */
+  min-height: 100vh;
   padding: 20px 0 32px;
 }
 

@@ -8,8 +8,6 @@ import { api } from '../../api/client'
 import { isAppShell, isNative } from '../../native/platform'
 import { googleSignInAvailable } from '../../native/socialLogin'
 import { kyivDateString } from '../../utils/kyivDate'
-import DeleteAccount from '../../components/DeleteAccount/DeleteAccount'
-import FeedbackModal from '../../components/Footer/FeedbackModal'
 import './AccountPage.css'
 
 // "Account" tab of the iOS app: profile, links that live in the site's header
@@ -21,7 +19,7 @@ const Chevron = () => (
   </svg>
 )
 
-function Row({ to, href, onClick, label, value, danger, icon }) {
+export function Row({ to, href, onClick, label, value, danger, icon }) {
   const content = (
     <>
       {icon && <span className="acc-row__icon">{icon}</span>}
@@ -50,13 +48,14 @@ const GoogleLogo = () => (
   </svg>
 )
 
-const RowIcon = ({ d }) => (
+export const RowIcon = ({ d }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
 )
-const ICONS = {
+export const ICONS = {
   saved: 'M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.6 3.9 4 7.4 4c2 0 3.5 1.1 4.6 2.6C13.1 5.1 14.6 4 16.6 4c3.5 0 5.8 3.6 4.6 7.1-1.7 4.8-9.2 9.4-9.2 9.4z',
   bookings: 'M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5zM4 9h16M8 2.5v3M16 2.5v3M8 13h3',
   venue: 'M4 9.5V20h16V9.5M2.5 9.5 5 4h14l2.5 5.5M9.5 20v-5.5h5V20',
+  settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
   events: 'M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v2a2 2 0 0 0 0 4v2a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 15.5v-2a2 2 0 0 0 0-4zM10 5v13',
 }
 
@@ -93,10 +92,9 @@ function NextBooking() {
 export default function AccountPage() {
   const { currentUser, logout, loginWithProvider, becomeVenue } = useAuth()
   const { reload } = useApp()
-  const { lang, setLang, t } = useLanguage()
+  const { t } = useLanguage()
   const { saved } = useFavorites()
   const navigate = useNavigate()
-  const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [signingIn, setSigningIn] = useState(null)
   const [signInError, setSignInError] = useState('')
 
@@ -231,27 +229,10 @@ export default function AccountPage() {
           </div>
         )}
 
+        {/* Language, feedback, about / legal pages and account deletion live
+            one level down, like a Settings screen in any iOS app. */}
         <div className="acc-group">
-          <Row
-            onClick={() => setLang(lang === 'uk' ? 'en' : 'uk')}
-            label={t('account.language')}
-            value={lang === 'uk' ? 'Українська' : 'English'}
-          />
-        </div>
-
-        <div className="acc-group">
-          <Row to="/about" label={t('header.about')} />
-          <Row onClick={() => setFeedbackOpen(true)} label={t('footer.feedbackBtn')} />
-          <Row href="https://www.instagram.com/theview_events/" label="Instagram" />
-        </div>
-
-        <div className="acc-group">
-          {/* The public offer and refund policy describe website (WayForPay) payments;
-              in the app purchases go through Apple and its terms. */}
-          {!isAppShell && <Row to="/terms" label={t('footer.terms')} />}
-          {!isAppShell && <Row to="/refund-policy" label={t('footer.refundPolicy')} />}
-          <Row to="/privacy" label={t('footer.privacy')} />
-          <Row to="/contacts" label={t('footer.contacts')} />
+          <Row to="/settings" icon={<RowIcon d={ICONS.settings} />} label={t('settings.title')} />
         </div>
 
         {currentUser && (
@@ -259,13 +240,8 @@ export default function AccountPage() {
             <Row onClick={handleLogout} label={t('header.logoutAccount')} danger />
           </div>
         )}
-
-        {currentUser && role !== 'superadmin' && <DeleteAccount />}
-
-        <p className="acc-copy">© 2026 View</p>
       </div>
 
-      {feedbackOpen && <FeedbackModal onClose={() => setFeedbackOpen(false)} />}
     </div>
   )
 }

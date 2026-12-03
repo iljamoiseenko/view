@@ -569,6 +569,16 @@ export const translations = {
       terms: 'Умови використання (EULA)',
       eventCreditBtn: (price) => `Опублікувати один івент за ${price}`,
     },
+    settings: {
+      title: 'Налаштування',
+      general: 'Загальне',
+      feedback: 'Надіслати відгук',
+      about: 'Про View',
+      legal: 'Правова інформація',
+      deleteAccount: 'Видалити акаунт',
+      deleteHint: 'Акаунт і пов’язані дані буде видалено назавжди. Цю дію не можна скасувати.',
+      version: (v) => `Версія ${v}`,
+    },
     saved: {
       title: 'Збережене',
       places: 'Заклади',
@@ -1761,6 +1771,16 @@ export const translations = {
       legal: 'The subscription renews automatically every month unless cancelled at least 24 hours before the end of the period. Payment is charged to your Apple ID. You can manage or cancel it in your Apple ID settings.',
       terms: 'Terms of Use (EULA)',
       eventCreditBtn: (price) => `Publish this event once for ${price}`,
+    },
+    settings: {
+      title: 'Settings',
+      general: 'General',
+      feedback: 'Send feedback',
+      about: 'About View',
+      legal: 'Legal',
+      deleteAccount: 'Delete account',
+      deleteHint: 'Your account and its data will be deleted permanently. This cannot be undone.',
+      version: (v) => `Version ${v}`,
     },
     saved: {
       title: 'Saved',

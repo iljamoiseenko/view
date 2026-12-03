@@ -3,6 +3,8 @@ import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/LanguageContext'
 import { api } from '../../api/client'
+import HeaderSnow, { isSnowSeason } from '../HeaderSnow/HeaderSnow'
+import { isAppShell } from '../../native/platform'
 import './Header.css'
 
 const DEFAULT_AVATAR = (
@@ -90,6 +92,7 @@ export default function Header() {
 
   return (
     <header className="header">
+      {isAppShell && isSnowSeason() && <HeaderSnow />}
       <div className="container header__inner">
 
         <Link to="/" className="header__logo" onClick={close}>VIEW</Link>
