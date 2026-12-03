@@ -191,7 +191,7 @@
 .detail__table-cta:hover { background: rgba(252, 24, 248, 0.13); border-color: var(--vivid); }
 .detail__table-cta__icon { font-size: 24px; line-height: 1; flex-shrink: 0; }
 .detail__table-cta__body { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
-.detail__table-cta__title { font-size: 15px; font-weight: 800; color: var(--dark); }
+.detail__table-cta__title { font-size: 15px; font-weight: 800; color: var(--text); }
 .detail__table-cta__hint { font-size: 12px; color: var(--text-3); line-height: 1.4; }
 .detail__table-cta__arrow { font-size: 18px; font-weight: 700; color: var(--vivid); flex-shrink: 0; }
 

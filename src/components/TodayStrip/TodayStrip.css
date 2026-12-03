@@ -89,7 +89,7 @@
   transition: color var(--transition);
   white-space: nowrap;
 }
-.ts-all-link:hover { color: var(--dark); }
+.ts-all-link:hover { color: var(--text); }
 
 /* ── Swiper ─────────────────────────────────────────────── */
 .ts-swiper-outer {
@@ -182,7 +182,7 @@
 .ts-card__live-dot {
   width: 5px; height: 5px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--surface);
   animation: pcard-pulse 1.3s ease-in-out infinite;
 }
 @keyframes pcard-pulse {
@@ -313,7 +313,7 @@
   text-decoration: none;
   transition: color var(--transition);
 }
-.ts-empty__link:hover { color: var(--dark); }
+.ts-empty__link:hover { color: var(--text); }
 
 @media (max-width: 600px) {
   .ts-section__title { font-size: 17px; }

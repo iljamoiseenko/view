@@ -40,7 +40,7 @@
 
 .pagination__btn:hover:not(:disabled) {
   border-color: var(--dark);
-  color: var(--dark);
+  color: var(--text);
   background: var(--bg-2);
 }
 

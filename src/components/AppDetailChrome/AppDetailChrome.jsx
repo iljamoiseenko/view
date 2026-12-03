@@ -34,7 +34,7 @@ export default function AppDetailChrome({ title, sharePath, favorite }) {
       window.removeEventListener('scroll', update)
       window.removeEventListener('resize', update)
       root.classList.remove('is-detail')
-      setStatusBarText('dark')
+      setStatusBarText('auto')
     }
   }, [])
 

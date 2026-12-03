@@ -24,7 +24,7 @@
   transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.4s ease;
 }
 .launch--out .launch__word {
-  color: var(--dark);
+  color: var(--text);
 }
 
 .launch__letter {

@@ -2,11 +2,13 @@ import { App } from '@capacitor/app'
 import { StatusBar, Style } from '@capacitor/status-bar'
 import { SplashScreen } from '@capacitor/splash-screen'
 import { isNative, isAppShell, API_ORIGIN, SITE_ORIGIN } from './platform'
+import { setupTheme, onThemeChange, isDarkTheme } from './theme'
 
 // Everything the iOS app needs before React renders. No-op on the website.
 export function setupNative() {
   if (isAppShell) {
     document.documentElement.classList.add('is-native')
+    setupTheme()
     stripHoverStyles()
     window.addEventListener('load', stripHoverStyles)
     trackScroll()
@@ -22,7 +24,8 @@ export function setupNative() {
   // the full-screen photo on detail pages) extends up under it — see the
   // safe-area padding in native.css. Only its text colour is set from here.
   StatusBar.setOverlaysWebView({ overlay: true }).catch(() => {})
-  setStatusBarText('dark')
+  refreshStatusBar()
+  onThemeChange(refreshStatusBar)
 
   // Universal links (https://viewtoday.site/event/123) open the matching
   // in-app route instead of the website.
@@ -99,6 +102,7 @@ function trackScroll() {
     if (next === scrolled) return
     scrolled = next
     document.documentElement.classList.toggle('is-scrolled', next)
+    refreshStatusBar()
   }
   window.addEventListener('scroll', update, { passive: true })
   update()
@@ -106,7 +110,21 @@ function trackScroll() {
 
 // Colour of the status bar text (time, battery): 'dark' on the white/pink
 // header, 'light' over photos on detail pages.
+// Status bar text colour. Screens that draw their own top (a photo, the
+// reels feed, the pink bar of a detail page) set 'light' or 'dark'; 'auto'
+// hands it back to the header: dark text on white or pink, light on the dark
+// theme's header until it turns pink on scroll.
+let statusOverride = null
+let statusApplied = null
 export function setStatusBarText(color) {
+  statusOverride = color === 'auto' ? null : color
+  refreshStatusBar()
+}
+function refreshStatusBar() {
   if (!isNative) return
+  const scrolled = document.documentElement.classList.contains('is-scrolled')
+  const color = statusOverride ?? (isDarkTheme() && !scrolled ? 'light' : 'dark')
+  if (color === statusApplied) return
+  statusApplied = color
   StatusBar.setStyle({ style: color === 'light' ? Style.Dark : Style.Light }).catch(() => {})
 }

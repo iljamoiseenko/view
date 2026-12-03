@@ -572,6 +572,10 @@ export const translations = {
     settings: {
       title: 'Налаштування',
       general: 'Загальне',
+      appearance: 'Оформлення',
+      themeSystem: 'Як у системі',
+      themeLight: 'Світла',
+      themeDark: 'Темна',
       feedback: 'Надіслати відгук',
       about: 'Про View',
       legal: 'Правова інформація',
@@ -1780,6 +1784,10 @@ export const translations = {
     settings: {
       title: 'Settings',
       general: 'General',
+      appearance: 'Appearance',
+      themeSystem: 'System',
+      themeLight: 'Light',
+      themeDark: 'Dark',
       feedback: 'Send feedback',
       about: 'About View',
       legal: 'Legal',

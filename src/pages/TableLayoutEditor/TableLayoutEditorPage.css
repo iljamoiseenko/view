@@ -22,9 +22,9 @@
   padding: 0;
   transition: color var(--transition);
 }
-.tle-back:hover { color: var(--dark); }
+.tle-back:hover { color: var(--text); }
 
-.tle-title { font-size: 20px; font-weight: 900; margin: 0; flex: 1; color: var(--dark); }
+.tle-title { font-size: 20px; font-weight: 900; margin: 0; flex: 1; color: var(--text); }
 
 .tle-head__actions { display: flex; align-items: center; gap: 12px; }
 
@@ -66,7 +66,7 @@
   cursor: pointer;
   transition: var(--transition);
 }
-.tle-floor-tab:hover { border-color: var(--dark); color: var(--dark); }
+.tle-floor-tab:hover { border-color: var(--dark); color: var(--text); }
 .tle-floor-tab.active { background: var(--dark); border-color: var(--dark); color: #fff; }
 
 .tle-floor-add {
@@ -161,7 +161,7 @@
   overflow: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: #fff;
+  background: var(--surface);
   padding: 20px;
   /* Canvas is narrower than the wrap on most screens — center it so the
      left/right padding stays equal instead of the canvas hugging the left
@@ -215,7 +215,7 @@
   user-select: none;
   border: 1.5px solid var(--border);
   background: var(--bg-2);
-  color: var(--dark);
+  color: var(--text);
   font-size: 12px;
   font-weight: 700;
   text-align: center;
@@ -280,7 +280,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 8px 10px;
@@ -299,13 +299,13 @@
   flex-shrink: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: #fff;
+  background: var(--surface);
   padding: 18px;
   position: sticky;
   top: 76px;
 }
 
-.tle-props__title { font-size: 15px; font-weight: 800; margin: 0 0 14px; color: var(--dark); }
+.tle-props__title { font-size: 15px; font-weight: 800; margin: 0 0 14px; color: var(--text); }
 
 .tle-props__field {
   display: flex;

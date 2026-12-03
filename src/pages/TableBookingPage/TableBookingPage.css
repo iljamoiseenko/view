@@ -107,7 +107,7 @@
   cursor: pointer;
   transition: var(--transition);
 }
-.tbk-floor-tab:hover { border-color: var(--vivid); color: var(--dark); }
+.tbk-floor-tab:hover { border-color: var(--vivid); color: var(--text); }
 .tbk-floor-tab.active { background: var(--dark); border-color: var(--dark); color: #fff; }
 
 .tbk-account-bar:empty { display: none; }
@@ -153,7 +153,7 @@
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: #fff;
+  background: var(--surface);
   padding: 20px;
 }
 
@@ -174,7 +174,7 @@
   gap: 2px;
   border: 1.5px solid var(--border);
   background: var(--bg-2);
-  color: var(--dark);
+  color: var(--text);
   font-size: 12px;
   font-weight: 700;
   text-align: center;
@@ -234,7 +234,7 @@
 
 .tbk-modal {
   position: relative;
-  background: #fff;
+  background: var(--surface);
   border-radius: var(--radius-lg);
   padding: 24px;
   width: 100%;
@@ -261,9 +261,9 @@
   cursor: pointer;
   transition: var(--transition);
 }
-.tbk-modal__x:hover { background: var(--border); color: var(--dark); }
+.tbk-modal__x:hover { background: var(--border); color: var(--text); }
 
-.tbk-modal__title { font-size: 17px; font-weight: 800; margin: 0 32px 16px 0; color: var(--dark); }
+.tbk-modal__title { font-size: 17px; font-weight: 800; margin: 0 32px 16px 0; color: var(--text); }
 
 .tbk-modal__error {
   background: #FEF2F2;
@@ -300,7 +300,7 @@
   font-family: var(--font);
   font-size: 13px;
   font-weight: 700;
-  color: var(--dark);
+  color: var(--text);
   cursor: pointer;
   transition: var(--transition);
 }
@@ -334,7 +334,7 @@
   font-weight: 900;
   margin-bottom: 6px;
 }
-.tbk-success h3 { font-size: 17px; font-weight: 800; margin: 0; color: var(--dark); }
+.tbk-success h3 { font-size: 17px; font-weight: 800; margin: 0; color: var(--text); }
 .tbk-success p { font-size: 14px; color: var(--text-2); margin: 0 0 10px; }
 .tbk-success__telegram {
   width: 100%;

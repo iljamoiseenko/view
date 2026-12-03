@@ -82,7 +82,7 @@ export default function EventReels({ events, placeById, dayLabel, onClose }) {
     setStatusBarText('light')
     return () => {
       root.classList.remove('is-reels')
-      setStatusBarText('dark')
+      setStatusBarText('auto')
     }
   }, [])
 

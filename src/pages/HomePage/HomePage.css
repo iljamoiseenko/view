@@ -353,7 +353,7 @@
   font-family: var(--font);
   transition: color var(--transition);
 }
-.home__reset:hover { color: var(--dark); }
+.home__reset:hover { color: var(--text); }
 
 /* ── Section tabs ────────────────────────────────── */
 .home__section-tabs {

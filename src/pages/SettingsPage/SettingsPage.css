@@ -30,3 +30,73 @@
   letter-spacing: 0.12em;
   color: var(--text-2);
 }
+
+/* Appearance: three mini phone previews, like iOS Display & Brightness. */
+.set-theme {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 16px 12px 14px;
+}
+.set-theme__opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  background: none;
+  color: var(--text);
+}
+.set-theme__preview {
+  position: relative;
+  width: 62px;
+  height: 96px;
+  border-radius: 12px;
+  overflow: hidden;
+  padding: 14px 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  outline: 1px solid var(--border-dark);
+  outline-offset: 0;
+  transition: outline-color 0.2s ease, outline-width 0.2s ease;
+}
+.set-theme__opt.is-active .set-theme__preview {
+  outline: 2.5px solid var(--vivid);
+  outline-offset: 2px;
+}
+/* header stripe, a card, a line of text */
+.set-theme__preview span {
+  display: block;
+  border-radius: 4px;
+}
+.set-theme__preview span:nth-child(1) { height: 8px; width: 60%; background: var(--vivid); }
+.set-theme__preview span:nth-child(2) { height: 30px; }
+.set-theme__preview span:nth-child(3) { height: 6px; width: 80%; }
+
+.set-theme__preview--light { background: #fff; }
+.set-theme__preview--light span:nth-child(2) { background: #ececf0; }
+.set-theme__preview--light span:nth-child(3) { background: #d4d4d8; }
+.set-theme__preview--dark { background: #0e0e10; }
+.set-theme__preview--dark span:nth-child(2) { background: #2a2a2f; }
+.set-theme__preview--dark span:nth-child(3) { background: #3f3f46; }
+/* "System": half light, half dark */
+.set-theme__preview--auto { background: linear-gradient(90deg, #fff 50%, #0e0e10 50%); }
+.set-theme__preview--auto span:nth-child(2) { background: linear-gradient(90deg, #ececf0 50%, #2a2a2f 50%); }
+.set-theme__preview--auto span:nth-child(3) { background: linear-gradient(90deg, #d4d4d8 50%, #3f3f46 50%); }
+
+.set-theme__label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.set-theme__check {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-dark);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.set-theme__opt.is-active .set-theme__check {
+  border-color: var(--vivid);
+  background: var(--vivid) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230A0A0A' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 14px no-repeat;
+}

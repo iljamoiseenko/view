@@ -537,7 +537,7 @@
 .va-photo-tile__menu {
   position: absolute;
   top: 31px; right: 5px;
-  background: #fff;
+  background: var(--surface);
   border-radius: var(--radius-sm);
   box-shadow: 0 8px 24px rgba(0,0,0,0.2);
   border: 1px solid var(--border);
@@ -688,7 +688,7 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--surface);
   box-shadow: 0 1px 3px rgba(0,0,0,0.25);
   transition: transform var(--transition);
 }
@@ -797,7 +797,7 @@
 .va-plans-renewal {
   font-size: 13px;
   font-weight: 600;
-  color: var(--dark);
+  color: var(--text);
   margin-top: 8px;
 }
 
@@ -867,7 +867,7 @@
   font-size: 38px;
   font-weight: 900;
   letter-spacing: -0.02em;
-  color: var(--dark);
+  color: var(--text);
 }
 .va-plan-card__price-period {
   font-size: 13px;

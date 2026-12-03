@@ -43,10 +43,12 @@ export default function HeaderSnow() {
     const draw = (time) => {
       frame = requestAnimationFrame(draw)
       if (document.hidden) return
-      // White on the pink (scrolled) header, soft blue-grey on the white one.
-      const onPink = document.documentElement.classList.contains('is-scrolled')
+      // White on the pink (scrolled) and the dark-theme header, soft
+      // blue-grey on the white one.
+      const root = document.documentElement
+      const onWhite = !root.classList.contains('is-scrolled') && root.dataset.theme !== 'dark'
       ctx.clearRect(0, 0, width, height)
-      ctx.fillStyle = onPink ? 'rgba(255, 255, 255, 0.95)' : 'rgba(150, 168, 196, 0.75)'
+      ctx.fillStyle = onWhite ? 'rgba(150, 168, 196, 0.75)' : 'rgba(255, 255, 255, 0.95)'
       ctx.beginPath()
       for (const flake of flakes) {
         flake.y += flake.speed

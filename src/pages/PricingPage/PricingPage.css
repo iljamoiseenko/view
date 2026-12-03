@@ -66,7 +66,7 @@
 }
 
 .pp-card__price { display: flex; align-items: baseline; gap: 5px; }
-.pp-card__price-amount { font-size: 38px; font-weight: 900; letter-spacing: -0.02em; color: var(--dark); }
+.pp-card__price-amount { font-size: 38px; font-weight: 900; letter-spacing: -0.02em; color: var(--text); }
 .pp-card__price-period { font-size: 13px; font-weight: 600; color: var(--text-3); }
 
 .pp-card__features {

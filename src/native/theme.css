@@ -1,0 +1,83 @@
+/* Dark theme of the iOS app (src/native/theme.js sets data-theme="dark" on
+   <html>; the website never does). Mostly a swap of the colour tokens from
+   index.css — the rules below only cover spots that use fixed light colours.
+   Pink stays the brand accent; photos and their overlays are unchanged. */
+
+html[data-theme='dark'] {
+  --bg:          #0E0E10;
+  --bg-2:        #000000;
+  --bg-3:        #26262B;
+  --bg-4:        #303036;
+  --surface:     #1C1C1F;
+  --dark:        #2E2E33;
+
+  --accent:      #F4F4F5;
+  --accent-dark: #D4D4D8;
+  --accent-text: #0A0A0A;
+
+  --text:        #F4F4F5;
+  --text-2:      #A1A1AA;
+  --text-3:      #71717A;
+
+  --border:      #26262B;
+  --border-dark: #3F3F46;
+
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.4);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.5);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,0.6);
+}
+
+/* Bars: translucent dark instead of translucent white. */
+html[data-theme='dark'].is-native .header {
+  background-color: rgba(14, 14, 16, 0.86);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+html[data-theme='dark'].is-native.is-scrolled .header {
+  background-color: var(--vivid);
+  border-bottom-color: transparent;
+}
+/* On the pink header the logo stays black, as in the light theme. */
+html[data-theme='dark'].is-scrolled .header__logo {
+  color: #0A0A0A;
+}
+html[data-theme='dark'] .tabbar {
+  background: rgba(14, 14, 16, 0.86);
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Main buttons: light on dark, the usual dark-mode inversion. */
+html[data-theme='dark'] .btn-dark,
+html[data-theme='dark'] .btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+/* Grouped lists (Account, Settings): black page, raised grey groups. */
+html[data-theme='dark'] .acc-group {
+  background: var(--surface);
+}
+html[data-theme='dark'] .acc-row:active {
+  background: var(--bg-4);
+}
+html[data-theme='dark'] .acc-page .acc-guest {
+  background: var(--surface);
+}
+html[data-theme='dark'] .acc-social {
+  background: #F4F4F5;
+}
+
+/* Status pills on "Мої івенти" */
+html[data-theme='dark'] .mev__status--pending { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+html[data-theme='dark'] .mev__status--rejected { background: rgba(239, 68, 68, 0.18); color: #f87171; }
+
+/* What shows under the page while swiping back */
+html[data-theme='dark'].is-swiping-back body {
+  background: #000;
+}
+html[data-theme='dark'] .launch {
+  background-color: var(--bg);
+}
+html[data-theme='dark'] .launch--out {
+  background-color: transparent;
+}

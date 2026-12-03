@@ -43,7 +43,7 @@
   color: #fff;
   background: transparent;
 }
-.about__btn-outline:hover { background: #fff; color: var(--dark); }
+.about__btn-outline:hover { background: #fff; color: var(--text); }
 
 /* Scoped under .about (not just .about__steps) so this beats the global
    .container rule on the same element (both are plain classes — otherwise
@@ -73,7 +73,7 @@
   height: 38px;
   border-radius: var(--radius-pill);
   background: var(--vivid);
-  color: var(--dark);
+  color: var(--text);
   font-weight: 900;
   font-size: 14px;
   margin-bottom: 18px;
@@ -81,7 +81,7 @@
 .about__step h2 {
   font-size: 19px;
   font-weight: 800;
-  color: var(--dark);
+  color: var(--text);
   letter-spacing: -0.01em;
   margin: 0 0 10px;
 }

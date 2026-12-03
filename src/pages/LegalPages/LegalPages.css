@@ -48,7 +48,7 @@
 .legal__section h2 {
   font-size: 17px;
   font-weight: 800;
-  color: var(--dark);
+  color: var(--text);
   margin-bottom: 10px;
 }
 .legal__section p {
@@ -59,7 +59,7 @@
 .legal__section p + p { margin-top: 10px; }
 .legal__section p a,
 .legal__contact-list a {
-  color: var(--dark);
+  color: var(--text);
   text-decoration: underline;
   font-weight: 600;
 }
@@ -90,7 +90,7 @@
 }
 .legal__contact-label {
   font-weight: 700;
-  color: var(--dark);
+  color: var(--text);
   min-width: 180px;
   flex-shrink: 0;
 }

@@ -5,10 +5,18 @@ import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/LanguageContext'
 import { api } from '../../api/client'
 import { isAppShell, isNative } from '../../native/platform'
+import { getThemePref, setThemePref } from '../../native/theme'
+import { Haptics, ImpactStyle } from '@capacitor/haptics'
 import FeedbackModal from '../../components/Footer/FeedbackModal'
 import { Row } from '../AccountPage/AccountPage'
 import '../AccountPage/AccountPage.css'
 import './SettingsPage.css'
+
+const THEMES = [
+  { value: 'system', key: 'themeSystem', preview: 'auto' },
+  { value: 'light', key: 'themeLight', preview: 'light' },
+  { value: 'dark', key: 'themeDark', preview: 'dark' },
+]
 
 // Account tab → "Налаштування": the secondary things that used to crowd the
 // account screen — language, feedback, about / legal pages, deleting the
@@ -20,6 +28,14 @@ export default function SettingsPage() {
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [version, setVersion] = useState('')
   const [deleting, setDeleting] = useState(false)
+  const [theme, setTheme] = useState(getThemePref)
+
+  const chooseTheme = (value) => {
+    if (value === theme) return
+    if (isNative) Haptics.impact({ style: ImpactStyle.Light }).catch(() => {})
+    setTheme(value)
+    setThemePref(value)
+  }
 
   useEffect(() => {
     if (!isNative) return
@@ -44,6 +60,30 @@ export default function SettingsPage() {
     <div className="acc-page">
       <div className="container acc-inner">
         <h1 className="acc-title">{t('settings.title')}</h1>
+
+        {isAppShell && (
+          <>
+            <p className="set-caption">{t('settings.appearance')}</p>
+            <div className="acc-group set-theme" role="radiogroup" aria-label={t('settings.appearance')}>
+              {THEMES.map(({ value, key, preview }) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={theme === value}
+                  className={`set-theme__opt ${theme === value ? 'is-active' : ''}`}
+                  onClick={() => chooseTheme(value)}
+                >
+                  <span className={`set-theme__preview set-theme__preview--${preview}`}>
+                    <span /><span /><span />
+                  </span>
+                  <span className="set-theme__label">{t(`settings.${key}`)}</span>
+                  <span className="set-theme__check" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          </>
+        )}
 
         <p className="set-caption">{t('settings.general')}</p>
         <div className="acc-group">

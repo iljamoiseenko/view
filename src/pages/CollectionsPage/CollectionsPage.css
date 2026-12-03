@@ -29,7 +29,7 @@
 .coll-page__title {
   font-size: clamp(36px, 7vw, 64px);
   font-weight: 900;
-  color: var(--dark);
+  color: var(--text);
   margin-bottom: 16px;
   line-height: 1.05;
 }
@@ -65,7 +65,7 @@
   cursor: pointer;
   transition: var(--transition);
 }
-.coll-page__tab:hover { border-color: var(--vivid); color: var(--dark); }
+.coll-page__tab:hover { border-color: var(--vivid); color: var(--text); }
 .coll-page__tab.active { background: var(--dark); border-color: var(--dark); color: #fff; }
 
 .coll-page__curated { width: 100%; }
@@ -82,10 +82,10 @@
 .coll-page__curated-swiper .swiper-button-prev {
   width: 40px;
   height: 40px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 50%;
-  color: var(--dark);
+  color: var(--text);
   box-shadow: 0 8px 20px rgba(0,0,0,0.1);
 }
 .coll-page__curated-swiper .swiper-button-next::after,
@@ -136,7 +136,7 @@
 .coll-page__card-label {
   font-size: 13px;
   font-weight: 600;
-  color: var(--dark);
+  color: var(--text);
   text-align: center;
 }
 

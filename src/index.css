@@ -23,6 +23,7 @@
   --border:      #E8E8E8;
   --border-dark: #C8C8C8;
   --white:       #FFFFFF;
+  --surface:     #FFFFFF;   /* cards, sheets, menus (dark theme: raised grey) */
 
   --live:   #EF4444;   /* only red is allowed — for live/now signals */
   --success: #16a34a;

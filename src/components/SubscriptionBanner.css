@@ -36,7 +36,7 @@
 .sub-banner__cta {
   font-size: 13px;
   font-weight: 700;
-  color: var(--dark);
+  color: var(--text);
   text-decoration: none;
   padding: 5px 12px;
   border: 1.5px solid var(--dark);
