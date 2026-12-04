@@ -38,8 +38,7 @@
   justify-content: space-between;
   pointer-events: none;
 }
-.reels__close,
-.reels__counter {
+.reels__close {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
@@ -60,11 +59,6 @@
   width: 17px;
   height: 17px;
 }
-.reels__counter {
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
 /* ── One slide ── */
 .reel {
   position: relative;
@@ -248,4 +242,18 @@
 }
 .reels__empty span {
   font-size: 44px;
+}
+
+/* The tab bar turns black with the feed, so the screen reads as one dark
+   surface (as in TikTok / Reels) instead of a white strip under the poster. */
+html.is-reels .tabbar,
+html[data-theme='dark'].is-reels .tabbar {
+  background: #000;
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+html.is-reels .tabbar__item {
+  color: rgba(255, 255, 255, 0.5);
+}
+html.is-reels .tabbar__item.active {
+  color: #fff;
 }

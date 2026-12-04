@@ -116,7 +116,6 @@ export default function EventReels({ events, placeById, dayLabel, onClose }) {
           </svg>
           {t('events.viewList')}
         </button>
-        {events.length > 0 && <span className="reels__counter">{index + 1} / {events.length}</span>}
       </div>
 
       <div className="reels__scroller" ref={scrollerRef} onScroll={handleScroll}>

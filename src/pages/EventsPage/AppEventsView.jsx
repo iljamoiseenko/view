@@ -29,7 +29,8 @@ const PAGE_SIZE = 40
 const MODE_KEY = 'view_events_mode'
 
 const readMode = () => {
-  try { return sessionStorage.getItem(MODE_KEY) === 'reels' ? 'reels' : 'list' } catch { return 'list' }
+  // The full-screen feed is the default; the list is kept once chosen.
+  try { return sessionStorage.getItem(MODE_KEY) === 'list' ? 'list' : 'reels' } catch { return 'reels' }
 }
 
 const shiftDay = (dateStr, days) => {
