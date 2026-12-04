@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/LanguageContext'
 import { SUBSCRIPTION_TIERS } from '../../data/initialData'
-import { buy, restore, manageSubscriptions, loadProducts, iapAvailable } from '../../native/iap'
+import { buy, restore, manageSubscriptions, loadProducts, iapAvailable, PLAN_PERIODS } from '../../native/iap'
+import { isAppShell } from '../../native/platform'
 import './AppPlans.css'
 
 // Plans tab of the venue dashboard in the iOS app: the same plans as on the
@@ -12,12 +13,26 @@ import './AppPlans.css'
 
 const APPLE_EULA = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'
 
+// ?app=1 browser preview only: sample App Store prices so the screen can be
+// designed without a device. Never used in a real build.
+const DEV_PRICES = { standard: [11.99, 31.99, 56.99], pro: [22.99, 61.99, 109.99], premium: [28.99, 77.99, 137.99] }
+const devProduct = price => ({ price, priceString: `$${price}`, currencyCode: 'USD' })
+const devProducts = () => {
+  const plans = Object.fromEntries(Object.entries(DEV_PRICES).map(([tier, prices]) => [
+    tier, Object.fromEntries(PLAN_PERIODS.map((m, i) => [m, devProduct(prices[i])])),
+  ]))
+  return { ...Object.fromEntries(Object.keys(plans).map(tier => [tier, plans[tier][1]])), plans, event: devProduct(4.99) }
+}
+
 let productsPromise
 export function useIapProducts() {
   const [products, setProducts] = useState(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
-    if (!iapAvailable) return
+    if (!iapAvailable) {
+      if (import.meta.env.DEV && isAppShell) setProducts(devProducts())
+      return
+    }
     productsPromise ??= loadProducts().catch(err => { productsPromise = null; throw err })
     let alive = true
     productsPromise.then(p => alive && setProducts(p)).catch(() => alive && setFailed(true))
@@ -43,6 +58,29 @@ function Features({ tierKey }) {
   )
 }
 
+const money = (amount, currency, lang) => {
+  try {
+    return new Intl.NumberFormat(lang === 'uk' ? 'uk-UA' : 'en-US', { style: 'currency', currency: currency || 'USD' }).format(amount)
+  } catch {
+    return amount.toFixed(2)
+  }
+}
+
+// Discount of a longer plan against paying monthly, from the App Store's own
+// prices (so it stays right in every country and after price changes).
+function periodDeal(plans, months, lang) {
+  const product = plans?.[months]
+  const monthly = plans?.[1]
+  if (!product || months === 1 || !monthly?.price || !product.price) return null
+  const full = monthly.price * months
+  const percent = Math.round((1 - product.price / full) * 100)
+  return {
+    perMonth: money(product.price / months, product.currencyCode, lang),
+    percent: percent > 0 ? percent : 0,
+    saved: money(full - product.price, product.currencyCode, lang),
+  }
+}
+
 export default function AppPlans() {
   const { currentUser, refreshCurrentUser } = useAuth()
   const { t, lang } = useLanguage()
@@ -50,6 +88,13 @@ export default function AppPlans() {
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [months, setMonths] = useState(1)
+  // Discount every plan gets at least for a period — shown on the period switch.
+  const periodBadge = m => {
+    const deals = ['standard', 'pro', 'premium'].map(tier => periodDeal(products?.plans?.[tier], m, lang)).filter(Boolean)
+    const least = deals.length ? Math.min(...deals.map(d => d.percent)) : 0
+    return least > 0 ? t('appPlans.save', least) : null
+  }
 
   const active = currentUser?.subscriptionStatus === 'active'
   const viaApple = currentUser?.subscriptionSource === 'apple'
@@ -75,7 +120,7 @@ export default function AppPlans() {
   }
 
   const handleBuy = (tierKey) => run(tierKey, async () => {
-    const bought = await buy(tierKey)
+    const bought = await buy(tierKey, months)
     if (bought) setNotice(t('appPlans.thanks'))
   })
 
@@ -93,12 +138,25 @@ export default function AppPlans() {
         )}
       </div>
 
+      {!failed && (
+        <div className="app-plans__periods" role="radiogroup">
+          {PLAN_PERIODS.map(m => (
+            <button key={m} type="button" role="radio" aria-checked={months === m}
+              className={`app-plans__period ${months === m ? 'is-active' : ''}`} onClick={() => setMonths(m)}>
+              {t('appPlans.period', m)}
+              {periodBadge(m) && <span className="app-plans__period-badge">{periodBadge(m)}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+
       {failed ? (
         <p className="va-plans-notice va-plans-notice--error" style={{ margin: '16px 28px' }}>{t('appPlans.unavailable')}</p>
       ) : (
         <div className="va-plans">
           {Object.keys(SUBSCRIPTION_TIERS).map(tierKey => {
-            const product = products?.[tierKey]
+            const product = products?.plans?.[tierKey]?.[months] ?? null
+            const deal = periodDeal(products?.plans?.[tierKey], months, lang)
             const isCurrent = active && currentUser?.subscriptionTier === tierKey
             return (
               <div key={tierKey} className={`va-plan-card ${isCurrent ? 'current' : ''} ${tierKey === 'premium' ? 'popular' : ''}`}>
@@ -107,8 +165,14 @@ export default function AppPlans() {
                 <div className="va-plan-card__name va-plan-card__name--vivid">{t(`subscriptionTiers.${tierKey}`)}</div>
                 <div className="va-plan-card__price">
                   <span className="va-plan-card__price-amount">{product?.priceString ?? '…'}</span>
-                  <span className="va-plan-card__price-period">{t('venueAdmin.perMonth')}</span>
+                  <span className="va-plan-card__price-period">{t('appPlans.perPeriod', months)}</span>
                 </div>
+                {deal && (
+                  <div className="app-plans__deal">
+                    <span>{t('appPlans.perMonthApprox', deal.perMonth)}</span>
+                    {deal.percent > 0 && <b>{t('appPlans.saveLong', deal.percent, deal.saved)}</b>}
+                  </div>
+                )}
                 <Features tierKey={tierKey} />
                 <button
                   type="button"

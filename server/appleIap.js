@@ -24,6 +24,14 @@ const PRODUCTS = {
   'site.viewtoday.app.standard.monthly': { kind: 'subscription', tier: 'standard' },
   'site.viewtoday.app.pro.monthly': { kind: 'subscription', tier: 'pro' },
   'site.viewtoday.app.premium.monthly': { kind: 'subscription', tier: 'premium' },
+  // Same plans paid for 3 / 6 months at once (cheaper per month). The period
+  // itself comes from the transaction's expiresDate.
+  'site.viewtoday.app.standard.3months': { kind: 'subscription', tier: 'standard' },
+  'site.viewtoday.app.pro.3months': { kind: 'subscription', tier: 'pro' },
+  'site.viewtoday.app.premium.3months': { kind: 'subscription', tier: 'premium' },
+  'site.viewtoday.app.standard.6months': { kind: 'subscription', tier: 'standard' },
+  'site.viewtoday.app.pro.6months': { kind: 'subscription', tier: 'pro' },
+  'site.viewtoday.app.premium.6months': { kind: 'subscription', tier: 'premium' },
   'site.viewtoday.app.event_credit': { kind: 'event' },
 }
 
