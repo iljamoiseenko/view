@@ -13,6 +13,8 @@ import { getEventTypeLabel } from '../../utils/eventType'
 import { ALL_DAY_TIME, isAllDay, formatEventTimeRange } from '../../utils/eventTime'
 import { eventPriceLabel } from '../../utils/eventPrice'
 import BookingCalendarView from './BookingCalendarView'
+import AppVenueHome, { Icon as AppIcon } from './AppVenueHome'
+import { canGoBackInTab, goBackInTab, takePendingScroll } from '../../native/tabNav'
 import './VenueAdminPage.css'
 
 // Table booking requires the Premium tier specifically — keep this in sync
@@ -457,11 +459,20 @@ export default function VenueAdminPage() {
   // The active tab lives in the URL (?tab=...) so a reload (or a bookmarked/
   // shared link) lands back on the same tab instead of always resetting to
   // "Мій заклад".
-  const [tab, setTabState] = useState(() => {
+  const [webTab, setTabState] = useState(() => {
     const fromUrl = searchParams.get('tab')
     return TABS.includes(fromUrl) ? fromUrl : 'place'
   })
-  const setTab = (next) => {
+  // In the iOS app the dashboard opens on its own home screen, and each
+  // section is pushed as a separate screen (/venue?tab=events) so back and
+  // swipe-back return to the home screen.
+  const urlTab = searchParams.get('tab')
+  const tab = isAppShell ? (TABS.includes(urlTab) ? urlTab : 'home') : webTab
+  const setTab = (next, sub) => {
+    if (isAppShell) {
+      navigate(next === 'home' ? '/venue' : `/venue?tab=${next}${sub ? `&sub=${sub}` : ''}`)
+      return
+    }
     setTabState(next)
     setSearchParams(prev => {
       const params = new URLSearchParams(prev)
@@ -608,7 +619,7 @@ export default function VenueAdminPage() {
   const [saved, setSaved] = useState(false)
   const [wasFirstPublish, setWasFirstPublish] = useState(false)
 
-  const [accountTab, setAccountTab] = useState('login')
+  const [accountTab, setAccountTab] = useState(() => (searchParams.get('sub') === 'telegram' ? 'telegram' : 'login'))
   const [loginForm, setLoginForm] = useState(EMPTY_LOGIN_FORM)
   const [loginError, setLoginError] = useState('')
   const [loginSaving, setLoginSaving] = useState(false)
@@ -680,7 +691,7 @@ export default function VenueAdminPage() {
   }, [place?.id])
 
   useEffect(() => {
-    if (tab !== 'stats' || !place?.id) return
+    if ((tab !== 'stats' && tab !== 'home') || !place?.id) return
     setStatsLoading(true)
     setStatsLocked(false)
     api.get(`/places/${place.id}/stats`)
@@ -874,7 +885,18 @@ export default function VenueAdminPage() {
     setDeleteConfirm(null)
   }
 
-  const handleLogout = () => { logout(); navigate('/') }
+  const handleLogout = () => { logout(); navigate(isAppShell ? '/account' : '/') }
+
+  // App: a section screen opens at the top; coming back to one restores where
+  // it was. (ScrollToTop only reacts to path changes, not ?tab=.)
+  const tabMounted = useRef(false)
+  useEffect(() => {
+    if (!isAppShell) return
+    if (!tabMounted.current) { tabMounted.current = true; return }
+    window.scrollTo({ top: takePendingScroll() ?? 0, left: 0, behavior: 'instant' })
+  }, [tab])
+  const backToHome = () => (canGoBackInTab() ? goBackInTab(navigate) : navigate('/venue', { replace: true }))
+  const upcomingEvents = myEvents.filter(e => (e.endDate || e.date) >= new Date().toISOString().slice(0, 10))
 
   const setLoginField = (k, v) => setLoginForm(f => ({ ...f, [k]: v }))
   const setPasswordField = (k, v) => setPasswordForm(f => ({ ...f, [k]: v }))
@@ -1137,10 +1159,45 @@ export default function VenueAdminPage() {
     )
   }
 
+  if (isAppShell && tab === 'home') {
+    return (
+      <div className="va-page va-page--app">
+        <div className="container va-app-home">
+          <AppVenueHome
+            place={place}
+            upcomingEvents={upcomingEvents}
+            eventsCount={myEvents.length}
+            currentUser={currentUser}
+            stats={statsData}
+            statsLocked={statsLocked}
+            boostQuota={boostQuota}
+            hasBookingAccess={hasBookingAccess}
+            canCreateEvent={canCreateEvent}
+            onOpen={setTab}
+            onNewEvent={() => setEventModal({})}
+            onLogout={handleLogout}
+          />
+        </div>
+        {eventModal !== null && (
+          <EventModal initial={null} placeId={place.id} onSave={handleSaveEvent} onClose={() => setEventModal(null)} />
+        )}
+        {eventError && <div className="va-toast va-toast--error">{eventError}</div>}
+      </div>
+    )
+  }
+
   return (
-    <div className="va-page">
+    <div className={`va-page ${isAppShell ? 'va-page--app' : ''}`}>
+      {isAppShell && (
+        <div className="container va-app-back">
+          <button type="button" onClick={backToHome}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m15 6-6 6 6 6" /></svg>
+            {place.name}
+          </button>
+        </div>
+      )}
       {/* Topbar */}
-      <div className="va-topbar">
+      {!isAppShell && <div className="va-topbar">
         <div className="container va-topbar__inner">
           <div className="va-topbar__info">
             <span className="va-topbar__logo">VIEW</span>
@@ -1154,10 +1211,10 @@ export default function VenueAdminPage() {
             <button className="va-logout" onClick={handleLogout}>{t('venueAdmin.logout')}</button>
           </div>
         </div>
-      </div>
+      </div>}
 
-      {/* Unpublished banner */}
-      {!place.published && (
+      {/* Unpublished banner (the app's home screen has its own) */}
+      {!place.published && !isAppShell && (
         <div className="va-unpublished-banner">
           <div className="container va-unpublished-banner__inner">
             <span className="va-unpublished-banner__dot" />
@@ -1168,7 +1225,7 @@ export default function VenueAdminPage() {
 
       <div className="container va-body">
         {/* Nav */}
-        <div className="va-nav">
+        {!isAppShell && <div className="va-nav">
           <button className={`va-nav-item ${tab === 'place' ? 'active' : ''}`} onClick={() => setTab('place')}>
             {t('venueAdmin.tabVenue')}
           </button>
@@ -1191,12 +1248,13 @@ export default function VenueAdminPage() {
           <button className={`va-nav-item ${tab === 'subscription' ? 'active' : ''}`} onClick={() => setTab('subscription')}>
             {t('venueAdmin.tabSubscription')}
           </button>
-        </div>
+        </div>}
 
         <div className="va-content">
         {/* Tab: Boost */}
         {tab === 'boost' && (
           <>
+            {isAppShell && <div className="va-section__head"><h2>{t('venueAdmin.tabBoost')}</h2></div>}
             <div className="va-boost-card">
               <div className="va-boost-card__info">
                 <div className="va-boost-card__title">🚀 {t('venueAdmin.sectionBoost')}</div>
@@ -1518,7 +1576,42 @@ export default function VenueAdminPage() {
               </div>
             )}
 
-            {myEvents.length > 0 && (
+            {myEvents.length > 0 && isAppShell && (
+              <div className="va-app-events">
+                {[...upcomingEvents, ...myEvents.filter(e => !upcomingEvents.includes(e)).reverse()].map(ev => {
+                  const past = !upcomingEvents.includes(ev)
+                  const date = new Date(`${ev.date}T00:00`)
+                  return (
+                    <div key={ev.id} className={`va-app-event ${past ? 'is-past' : ''}`}>
+                      <button type="button" className="va-app-event__main" onClick={() => setEventModal(ev)}>
+                        {ev.image
+                          ? <img src={ev.image} alt="" />
+                          : <span className="va-app-event__ph"><AppIcon name="events" /></span>}
+                        <span className="va-app-event__text">
+                          <small>
+                            {date.toLocaleDateString(lang === 'uk' ? 'uk-UA' : 'en-US', { weekday: 'short', day: 'numeric', month: 'short' })}
+                            {' · '}{formatEventTimeRange(ev, t)}
+                          </small>
+                          <b>{ev.title}</b>
+                          <span className="va-app-event__meta">
+                            <span className={`badge badge-event-${ev.type}`}>{getEventTypeLabel(ev, t)}</span>
+                            <span>{eventPriceLabel(ev, t)}</span>
+                            <span>👁 {ev.views || 0}</span>
+                          </span>
+                        </span>
+                      </button>
+                      <div className="va-app-event__actions">
+                        <Link to={`/event/${ev.id}`}>{t('appVenue.open')}</Link>
+                        <button type="button" onClick={() => setEventModal(ev)}>{t('appVenue.edit')}</button>
+                        <button type="button" className="is-danger" onClick={() => setDeleteConfirm(ev)}>{t('common.delete')}</button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+
+            {myEvents.length > 0 && !isAppShell && (
               <div className="va-table-wrap">
                 <table className="va-table">
                   <thead>

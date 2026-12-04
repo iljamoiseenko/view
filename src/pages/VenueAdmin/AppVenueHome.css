@@ -1,0 +1,447 @@
+/* Venue dashboard home (iOS app) — see AppVenueHome.jsx */
+
+.avh {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Venue card ── */
+.avh-hero {
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  margin-bottom: 14px;
+}
+.avh-hero__media {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: var(--dark);
+  color: #fff;
+}
+.avh-hero__media img,
+.avh-hero__ph {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.avh-hero__ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 72px;
+  font-weight: 900;
+  background: linear-gradient(140deg, var(--vivid), #7c3aed);
+}
+.avh-hero__media::after {
+  content: '';
+  position: absolute;
+  inset: 40% 0 0;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.82));
+}
+.avh-status,
+.avh-boosted {
+  position: absolute;
+  top: 12px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  background: rgba(0, 0, 0, 0.55);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.avh-status {
+  left: 12px;
+}
+.avh-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f59e0b;
+}
+.avh-status.is-live i {
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.3);
+}
+.avh-boosted {
+  right: 12px;
+  background: var(--vivid);
+  color: var(--vivid-text);
+}
+.avh-hero__title {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 14px;
+  z-index: 1;
+}
+.avh-hero__title h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.avh-hero__title p {
+  margin: 3px 0 0;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.78);
+}
+.avh-hero__bar {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+}
+.avh-hero__view,
+.avh-hero__edit {
+  flex: 1;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.avh-hero__view {
+  background: var(--bg-3);
+  color: var(--text);
+}
+.avh-hero__view svg {
+  width: 18px;
+  height: 18px;
+}
+.avh-hero__edit {
+  background: var(--text);
+  color: var(--bg);
+}
+
+/* ── Next step: profile meter / not published ── */
+.avh-todo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px;
+  margin-bottom: 14px;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  text-align: left;
+  color: var(--text);
+}
+.avh-todo--draft {
+  background: rgba(245, 158, 11, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.4);
+}
+.avh-todo__ring {
+  --p: 0;
+  position: relative;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: conic-gradient(var(--vivid) calc(var(--p) * 1%), var(--bg-3) 0);
+}
+.avh-todo__ring::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+.avh-todo--draft .avh-todo__ring::before {
+  background: #fdf3e2;
+}
+html[data-theme='dark'] .avh-todo--draft .avh-todo__ring::before {
+  background: #2a2214;
+}
+.avh-todo__ring b {
+  position: relative;
+  font-size: 12px;
+  font-weight: 800;
+}
+.avh-todo__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.avh-todo__text b {
+  font-size: 16px;
+  font-weight: 800;
+}
+.avh-todo__text small {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+.avh-chevron {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--text-3);
+}
+
+/* ── Quick actions ── */
+.avh-actions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.avh-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  background: none;
+  color: var(--text);
+}
+.avh-action__icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.avh-action__icon svg {
+  width: 24px;
+  height: 24px;
+}
+.avh-action--accent .avh-action__icon {
+  background: var(--vivid);
+  color: var(--vivid-text);
+  box-shadow: 0 6px 16px rgba(252, 24, 248, 0.35);
+}
+.avh-action--accent .avh-action__icon svg {
+  stroke-width: 2.4;
+}
+.avh-action__label {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* ── Key numbers ── */
+.avh-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 22px;
+}
+.avh-kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+  text-align: left;
+}
+.avh-kpi__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.avh-kpi__value {
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.avh-kpi__value--text {
+  font-size: 18px;
+  line-height: 1.6;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.avh-kpi__value--text.is-off {
+  color: var(--text-3);
+}
+.avh-kpi__value--locked {
+  display: flex;
+  height: 30px;
+  align-items: center;
+  color: var(--text-3);
+}
+.avh-kpi__value--locked svg {
+  width: 22px;
+  height: 22px;
+}
+.avh-kpi__sub {
+  font-size: 11px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+/* ── Upcoming events ── */
+.avh-block {
+  margin-bottom: 22px;
+}
+.avh-block__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 4px 10px;
+}
+.avh-block__head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+}
+.avh-block__head button {
+  padding: 0;
+  background: none;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--vivid);
+}
+.avh-events {
+  margin-bottom: 0;
+}
+.avh-event {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  color: var(--text);
+  text-decoration: none;
+}
+.avh-event + .avh-event::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 66px;
+  right: 0;
+  border-top: 0.5px solid var(--border);
+}
+.avh-event__date {
+  flex-shrink: 0;
+  width: 44px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-3);
+  line-height: 1;
+}
+.avh-event__date b {
+  font-size: 18px;
+  font-weight: 900;
+}
+.avh-event__date small {
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--vivid);
+}
+.avh-event__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.avh-event__text b {
+  font-size: 15px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.avh-event__text small {
+  font-size: 13px;
+  color: var(--text-3);
+}
+.avh-event img {
+  width: 40px;
+  height: 48px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.avh-empty {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px;
+  border-radius: 18px;
+  border: 1.5px dashed var(--border-dark);
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+.avh-empty__icon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-3);
+}
+.avh-empty__icon svg {
+  width: 22px;
+  height: 22px;
+}
+.avh-empty > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.avh-empty b {
+  font-size: 15px;
+}
+.avh-empty small {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+/* ── Section lists ── */
+.avh-caption {
+  margin: 0 0 6px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-3);
+}
+.avh .acc-row__value {
+  display: inline-flex;
+  align-items: center;
+}
+.avh .acc-row__value svg {
+  width: 16px;
+  height: 16px;
+}
