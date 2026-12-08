@@ -6,7 +6,8 @@ const TODAY = new Date().toISOString().slice(0, 10)
 
 const EMPTY_FORM = {
   title: '', date: TODAY, time: '19:00', endDate: '', endTime: '',
-  price: '', type: 'other', description: '',
+  price: '', isDonation: false, donationMinAmount: '', registrationUrl: '',
+  type: 'other', description: '',
 }
 
 // Only ever reached with a real signed initData string when opened for real
@@ -64,6 +65,9 @@ export default function TelegramAdminApp() {
   const [form, setForm] = useState(EMPTY_FORM)
   const [imageUrl, setImageUrl] = useState('')
   const [igLink, setIgLink] = useState('')
+  const [igBusy, setIgBusy] = useState(false)
+  const [igError, setIgError] = useState(null)
+  const [igNote, setIgNote] = useState(null)
   const [imageBusy, setImageBusy] = useState(false)
   const [imageError, setImageError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
@@ -88,18 +92,44 @@ export default function TelegramAdminApp() {
     }
   }
 
-  async function handleFetchInstagramImage() {
-    if (!igLink.trim() || imageBusy) return
-    setImageBusy(true)
-    setImageError(null)
+  // Fills the whole form from one Instagram post link: photo, caption as the
+  // description, the venue (when the author's profile is saved on one of our
+  // venues) and best-guess title/date/time/price/type parsed from the
+  // caption. Anything the caption doesn't say keeps its current value.
+  async function handleFetchInstagramPost() {
+    if (!igLink.trim() || igBusy) return
+    setIgBusy(true)
+    setIgError(null)
+    setIgNote(null)
     try {
-      const { url } = await callApi('/fetch-instagram-image', { method: 'POST', body: JSON.stringify({ url: igLink.trim() }) })
-      setImageUrl(url)
+      const post = await callApi('/fetch-instagram-post', { method: 'POST', body: JSON.stringify({ url: igLink.trim() }) })
+      const f = post.fields || {}
+      setForm(prev => ({
+        ...prev,
+        title: f.title || prev.title,
+        date: f.date || prev.date,
+        time: f.time || prev.time,
+        endTime: f.endTime || '',
+        type: f.type || prev.type,
+        isDonation: !!f.isDonation,
+        donationMinAmount: f.donationMinAmount ? String(f.donationMinAmount) : '',
+        price: !f.isDonation && f.price != null ? String(f.price) : '',
+        registrationUrl: f.registrationUrl || '',
+        description: post.description || prev.description,
+      }))
+      if (post.image) setImageUrl(post.image)
+      if (post.venue) setPlaceId(post.venue.id)
+      const from = post.username ? `з поста @${post.username}` : 'з поста'
+      setIgNote(post.venue
+        ? `Заповнено ${from}. Перевірте поля перед публікацією.`
+        : `Заповнено ${from}. Заклад не знайдено автоматично — оберіть його нижче.`)
       setIgLink('')
+      tgRef.current?.HapticFeedback?.notificationOccurred('success')
     } catch (err) {
-      setImageError(err.message)
+      setIgError(err.message)
+      tgRef.current?.HapticFeedback?.notificationOccurred('error')
     } finally {
-      setImageBusy(false)
+      setIgBusy(false)
     }
   }
 
@@ -164,7 +194,10 @@ export default function TelegramAdminApp() {
           endDate: form.endDate || null,
           endTime: form.endTime || null,
           type: form.type,
-          price: form.price ? Number(form.price) : 0,
+          price: !form.isDonation && form.price ? Number(form.price) : 0,
+          isDonation: form.isDonation,
+          donationMinAmount: form.isDonation && form.donationMinAmount ? Number(form.donationMinAmount) : null,
+          registrationUrl: form.registrationUrl.trim() || null,
           image: imageUrl || null,
         }),
       })
@@ -194,6 +227,25 @@ export default function TelegramAdminApp() {
     <div className="tga-page">
       <h1 className="tga-title">Новий івент</h1>
 
+      <div className="tga-field tga-ig-box">
+        <label className="tga-label">Заповнити з Instagram</label>
+        <div className="tga-ig-link-row">
+          <input
+            className="tga-input"
+            inputMode="url"
+            placeholder="Вставте посилання на пост…"
+            value={igLink}
+            onChange={e => setIgLink(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') handleFetchInstagramPost() }}
+          />
+          <button type="button" className="tga-image-btn" onClick={handleFetchInstagramPost} disabled={igBusy || !igLink.trim()}>
+            {igBusy ? 'Читаю…' : 'Заповнити'}
+          </button>
+        </div>
+        {igError && <div className="tga-error">{igError}</div>}
+        {igNote && <div className="tga-note">{igNote}</div>}
+      </div>
+
       <div className="tga-field">
         <label className="tga-label">Заклад</label>
         {!placeId ? (
@@ -222,97 +274,100 @@ export default function TelegramAdminApp() {
         )}
       </div>
 
-      {placeId && (
-        <>
-          <div className="tga-field">
-            <label className="tga-label">Фото</label>
-            {imageUrl ? (
-              <div className="tga-image-preview">
-                <img src={imageUrl} alt="" />
-                <button type="button" className="tga-image-remove" onClick={() => setImageUrl('')}>✕ Прибрати фото</button>
-              </div>
-            ) : (
-              <>
-                <button type="button" className="tga-image-btn" onClick={() => fileInputRef.current?.click()} disabled={imageBusy}>
-                  📷 Завантажити фото
-                </button>
-                <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleFileChange} />
-                <div className="tga-ig-link-row">
-                  <input
-                    className="tga-input"
-                    placeholder="Посилання на Instagram-пост…"
-                    value={igLink}
-                    onChange={e => setIgLink(e.target.value)}
-                  />
-                  <button type="button" className="tga-image-btn" onClick={handleFetchInstagramImage} disabled={imageBusy || !igLink.trim()}>
-                    {imageBusy ? '…' : 'Взяти фото'}
-                  </button>
-                </div>
-              </>
-            )}
-            {imageError && <div className="tga-error">{imageError}</div>}
+      <div className="tga-field">
+        <label className="tga-label">Фото</label>
+        {imageUrl ? (
+          <div className="tga-image-preview">
+            <img src={imageUrl} alt="" />
+            <button type="button" className="tga-image-remove" onClick={() => setImageUrl('')}>✕ Прибрати фото</button>
           </div>
+        ) : (
+          <>
+            <button type="button" className="tga-image-btn" onClick={() => fileInputRef.current?.click()} disabled={imageBusy}>
+              {imageBusy ? 'Завантажую…' : '📷 Завантажити фото'}
+            </button>
+            <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleFileChange} />
+          </>
+        )}
+        {imageError && <div className="tga-error">{imageError}</div>}
+      </div>
 
-          <div className="tga-field">
-            <label className="tga-label">Назва *</label>
-            <input className="tga-input" value={form.title} onChange={e => set('title', e.target.value)} />
-          </div>
+      <div className="tga-field">
+        <label className="tga-label">Назва *</label>
+        <input className="tga-input" value={form.title} onChange={e => set('title', e.target.value)} />
+      </div>
 
-          <div className="tga-row">
-            <div className="tga-field">
-              <label className="tga-label">Дата *</label>
-              <input className="tga-input" type="date" value={form.date} onChange={e => set('date', e.target.value)} />
-            </div>
-            <div className="tga-field">
-              <label className="tga-label">Час *</label>
-              <input className="tga-input" type="time" value={form.time} onChange={e => set('time', e.target.value)} />
-            </div>
-          </div>
+      <div className="tga-row">
+        <div className="tga-field">
+          <label className="tga-label">Дата *</label>
+          <input className="tga-input" type="date" value={form.date} onChange={e => set('date', e.target.value)} />
+        </div>
+        <div className="tga-field">
+          <label className="tga-label">Час *</label>
+          <input className="tga-input" type="time" value={form.time} onChange={e => set('time', e.target.value)} />
+        </div>
+      </div>
 
-          <div className="tga-row">
-            <div className="tga-field">
-              <label className="tga-label">Дата закінчення</label>
-              <input className="tga-input" type="date" value={form.endDate} min={form.date} onChange={e => set('endDate', e.target.value)} />
-            </div>
-            <div className="tga-field">
-              <label className="tga-label">Час закінчення</label>
-              <input className="tga-input" type="time" value={form.endTime} onChange={e => set('endTime', e.target.value)} />
-            </div>
-          </div>
+      <div className="tga-row">
+        <div className="tga-field">
+          <label className="tga-label">Дата закінчення</label>
+          <input className="tga-input" type="date" value={form.endDate} min={form.date} onChange={e => set('endDate', e.target.value)} />
+        </div>
+        <div className="tga-field">
+          <label className="tga-label">Час закінчення</label>
+          <input className="tga-input" type="time" value={form.endTime} onChange={e => set('endTime', e.target.value)} />
+        </div>
+      </div>
 
-          <div className="tga-row">
-            <div className="tga-field">
+      <div className="tga-row">
+        <div className="tga-field">
+          {form.isDonation ? (
+            <>
+              <label className="tga-label">Донат від, грн</label>
+              <input className="tga-input" type="number" min="0" placeholder="необов'язково" value={form.donationMinAmount} onChange={e => set('donationMinAmount', e.target.value)} />
+            </>
+          ) : (
+            <>
               <label className="tga-label">Ціна (0 = безкоштовно)</label>
               <input className="tga-input" type="number" min="0" value={form.price} onChange={e => set('price', e.target.value)} />
-            </div>
-            <div className="tga-field">
-              <label className="tga-label">Тип</label>
-              <select className="tga-input" value={form.type} onChange={e => set('type', e.target.value)}>
-                {Object.entries(EVENT_TYPES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-              </select>
-            </div>
-          </div>
-
-          <div className="tga-field">
-            <label className="tga-label">Опис</label>
-            <textarea className="tga-input tga-textarea" rows={4} value={form.description} onChange={e => set('description', e.target.value)} />
-          </div>
-
-          {submitError && <div className="tga-error">{submitError}</div>}
-
-          {/* Only shown when there's no Telegram MainButton to use instead
-              (i.e. this page opened in a plain browser, not inside Telegram). */}
-          {!tgRef.current?.MainButton && (
-            <button
-              type="button"
-              className="tga-submit"
-              disabled={submitting || !form.title.trim() || !form.date || !form.time}
-              onClick={handleSubmit}
-            >
-              {submitting ? 'Публікуємо…' : '✅ Опублікувати'}
-            </button>
+            </>
           )}
-        </>
+          <label className="tga-check">
+            <input type="checkbox" checked={form.isDonation} onChange={e => set('isDonation', e.target.checked)} />
+            За донат
+          </label>
+        </div>
+        <div className="tga-field">
+          <label className="tga-label">Тип</label>
+          <select className="tga-input" value={form.type} onChange={e => set('type', e.target.value)}>
+            {Object.entries(EVENT_TYPES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </div>
+      </div>
+
+      <div className="tga-field">
+        <label className="tga-label">Опис</label>
+        <textarea className="tga-input tga-textarea" rows={8} value={form.description} onChange={e => set('description', e.target.value)} />
+      </div>
+
+      <div className="tga-field">
+        <label className="tga-label">Посилання на реєстрацію</label>
+        <input className="tga-input" type="url" inputMode="url" placeholder="необов'язково" value={form.registrationUrl} onChange={e => set('registrationUrl', e.target.value)} />
+      </div>
+
+      {submitError && <div className="tga-error">{submitError}</div>}
+
+      {/* Only shown when there's no Telegram MainButton to use instead
+          (i.e. this page opened in a plain browser, not inside Telegram). */}
+      {!tgRef.current?.MainButton && (
+        <button
+          type="button"
+          className="tga-submit"
+          disabled={submitting || !placeId || !form.title.trim() || !form.date || !form.time}
+          onClick={handleSubmit}
+        >
+          {submitting ? 'Публікуємо…' : '✅ Опублікувати'}
+        </button>
       )}
     </div>
   )

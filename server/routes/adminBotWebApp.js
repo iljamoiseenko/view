@@ -4,6 +4,7 @@ const db = require('../db')
 const { verifyInitData } = require('../telegramWebApp')
 const { createEventRecord } = require('../eventCreation')
 const { saveProcessedImage } = require('../telegramFiles')
+const { fetchPost, guessEventFields } = require('../instagramPost')
 
 const router = express.Router()
 const BOT_TOKEN = process.env.TELEGRAM_ADMIN_BOT_TOKEN || ''
@@ -39,7 +40,7 @@ router.get('/places', requireTelegramAdmin, (req, res) => {
 })
 
 router.post('/events', requireTelegramAdmin, (req, res) => {
-  const { placeId, title, description, date, time, type, price, image, endDate, endTime } = req.body
+  const { placeId, title, description, date, time, type, price, image, endDate, endTime, isDonation, donationMinAmount, registrationUrl } = req.body
   if (!placeId || !title || !date || !time) {
     return res.status(400).json({ error: 'placeId, title, date, time required' })
   }
@@ -49,7 +50,7 @@ router.post('/events', requireTelegramAdmin, (req, res) => {
   const place = db.prepare('SELECT id FROM places WHERE id = ?').get(placeId)
   if (!place) return res.status(400).json({ error: 'Invalid placeId' })
 
-  const id = createEventRecord({ placeId, title, description, date, time, type, price, image, endDate, endTime })
+  const id = createEventRecord({ placeId, title, description, date, time, type, price, image, endDate, endTime, isDonation, donationMinAmount, registrationUrl })
   res.status(201).json({ id })
 })
 
@@ -67,43 +68,48 @@ router.post('/upload', requireTelegramAdmin, upload.single('image'), async (req,
   }
 })
 
-// POST /fetch-instagram-image — body: { url }. Instagram doesn't expose a
-// post's caption to an unauthenticated request (confirmed by hand), but it
-// does still serve the Open Graph preview tags every link-unfurling feature
-// (Telegram, WhatsApp, Slack…) relies on — og:image included. This reads
-// only that public preview image, nothing requiring a login.
-router.post('/fetch-instagram-image', requireTelegramAdmin, async (req, res) => {
-  const { url } = req.body
-  let parsed
+// The venue whose saved Instagram profile is the post's author, if any —
+// matched on the exact username, so "scena_5" never picks "scena_55".
+function findPlaceByInstagram(username) {
+  if (!username) return null
+  const re = new RegExp(`instagram\\.com/${username.replace(/[.]/g, '\\.')}(?:[/?#]|$)`, 'i')
+  return db.prepare("SELECT id, name, city, instagram_url FROM places WHERE instagram_url IS NOT NULL AND instagram_url != ''").all()
+    .find(p => re.test(p.instagram_url)) || null
+}
+
+// POST /fetch-instagram-post — body: { url }. Reads one public post (see
+// server/instagramPost.js): saves its full-size image like any upload,
+// returns the caption as the description, the venue if the author's profile
+// is one of ours, and best-guess event fields parsed from the caption.
+router.post('/fetch-instagram-post', requireTelegramAdmin, async (req, res) => {
+  let post
   try {
-    parsed = new URL(url)
-  } catch {
-    return res.status(400).json({ error: 'Invalid URL' })
-  }
-  if (!/^(www\.)?instagram\.com$/.test(parsed.hostname) || parsed.protocol !== 'https:') {
-    return res.status(400).json({ error: 'URL must be an instagram.com post link' })
-  }
-
-  try {
-    const pageRes = await fetch(parsed.toString(), {
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; facebookexternalhit/1.1; +http://www.facebook.com/externalhit_uatext.php)' },
-    })
-    if (!pageRes.ok) return res.status(502).json({ error: 'Could not reach Instagram' })
-    const html = await pageRes.text()
-    const match = /<meta property="og:image" content="([^"]+)"/.exec(html)
-    if (!match) return res.status(404).json({ error: 'No image found on that post (private account, or Instagram changed its page)' })
-
-    const imageUrl = match[1].replace(/&amp;/g, '&')
-    const imgRes = await fetch(imageUrl)
-    if (!imgRes.ok) return res.status(502).json({ error: 'Could not download the image' })
-    const buffer = Buffer.from(await imgRes.arrayBuffer())
-
-    const savedUrl = await saveProcessedImage(buffer)
-    res.json({ url: savedUrl })
+    post = await fetchPost(req.body?.url)
   } catch (err) {
-    console.error('[adminBotWebApp] fetch-instagram-image failed:', err.message)
-    res.status(502).json({ error: 'Could not fetch that post' })
+    if (err.code === 'BAD_URL') return res.status(400).json({ error: 'Це не посилання на пост в Instagram' })
+    if (err.code === 'NOTHING_FOUND') return res.status(404).json({ error: 'Не вдалося прочитати пост — можливо, акаунт закритий' })
+    console.error('[adminBotWebApp] fetch-instagram-post failed:', err.message)
+    return res.status(502).json({ error: 'Instagram не відповідає, спробуйте ще раз' })
   }
+
+  let image = null
+  if (post.imageUrl) {
+    try {
+      const imgRes = await fetch(post.imageUrl)
+      if (imgRes.ok) image = await saveProcessedImage(Buffer.from(await imgRes.arrayBuffer()))
+    } catch (err) {
+      console.error('[adminBotWebApp] instagram image download failed:', err.message)
+    }
+  }
+
+  const place = findPlaceByInstagram(post.username)
+  res.json({
+    image,
+    description: post.caption,
+    username: post.username,
+    venue: place ? { id: place.id, name: place.name, city: place.city } : null,
+    fields: guessEventFields(post.caption),
+  })
 })
 
 module.exports = router

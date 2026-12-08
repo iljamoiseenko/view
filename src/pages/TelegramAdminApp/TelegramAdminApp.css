@@ -116,6 +116,31 @@
   font-size: 13px;
 }
 
+.tga-ig-box {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--tga-bg-2);
+}
+.tga-ig-box .tga-ig-link-row { margin-top: 0; }
+.tga-ig-box .tga-input { background: var(--tga-bg); }
+
+.tga-note {
+  color: var(--tga-hint);
+  font-size: 13px;
+  margin-top: 8px;
+}
+
+.tga-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--tga-text);
+  cursor: pointer;
+}
+.tga-check input { width: 18px; height: 18px; accent-color: var(--tga-accent); }
+
 .tga-error {
   color: #e53e3e;
   font-size: 13px;
