@@ -4,8 +4,15 @@
    HERO
    ═══════════════════════════════════════ */
 .home__hero {
+  position: relative;
   background: var(--dark);
   overflow: hidden;
+}
+/* Winter snow canvas (HeaderSnow) fills the whole hero behind its content. */
+.home__hero > .home__ticker,
+.home__hero > .home__hero-inner {
+  position: relative;
+  z-index: 1;
 }
 
 /* ── Marquee ticker ── */

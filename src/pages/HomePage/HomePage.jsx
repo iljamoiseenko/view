@@ -5,6 +5,7 @@ import PlaceCard from '../../components/PlaceCard/PlaceCard'
 import EventCard from '../../components/EventCard/EventCard'
 import TodayStrip from '../../components/TodayStrip/TodayStrip'
 import BannerSlider from '../../components/BannerSlider/BannerSlider'
+import HeaderSnow, { isSnowSeason } from '../../components/HeaderSnow/HeaderSnow'
 import Pagination from '../../components/Pagination/Pagination'
 import { isAllDay, isEventUpcoming } from '../../utils/eventTime'
 import { kyivDateString } from '../../utils/kyivDate'
@@ -202,6 +203,7 @@ export default function HomePage() {
 
       {/* ── Hero ── */}
       <section className="home__hero">
+        {isSnowSeason() && <HeaderSnow color="rgba(255, 255, 255, 0.5)" />}
         <div className="home__ticker" aria-hidden="true">
           <div className="home__ticker-track">
             {tickerFull.map((item, i) => (
