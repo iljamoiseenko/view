@@ -264,11 +264,6 @@
   padding-right: 62px;
 }
 
-/* Home: no "N venues · N events today" counters in the app. */
-.is-native .ts-stats {
-  display: none;
-}
-
 /* ── Feeds: one card per row ───────────────────────────────────────── */
 .is-native .home__grid,
 .is-native .home__events-grid,

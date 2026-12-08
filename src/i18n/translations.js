@@ -62,9 +62,6 @@ export const translations = {
       manageCta: 'Перейти до підписки',
     },
     todayStrip: {
-      venuesLabel: 'закладів',
-      inCity: (city) => `в ${city}`,
-      eventsToday: 'івентів сьогодні',
       todayTag: 'сьогодні',
       whatsOn: 'Що відбувається',
       upcomingTag: 'Найближчим часом',
@@ -1323,9 +1320,6 @@ export const translations = {
       manageCta: 'Go to subscription',
     },
     todayStrip: {
-      venuesLabel: 'venues',
-      inCity: (city) => `in ${city}`,
-      eventsToday: 'events today',
       todayTag: 'today',
       whatsOn: "What's on",
       upcomingTag: 'Coming up',

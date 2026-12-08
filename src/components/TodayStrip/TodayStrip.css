@@ -3,51 +3,6 @@
   border-bottom: 1px solid var(--border);
 }
 
-/* ── Stats bar ──────────────────────────────────────────── */
-.ts-stats {
-  background: var(--dark);
-  border-top: none;
-  padding: 10px 0;
-}
-.ts-stats__inner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.ts-stat-btn {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  transition: background var(--transition);
-}
-.ts-stat-btn:hover { background: rgba(255,255,255,0.07); }
-.ts-stat__num {
-  font-size: 17px;
-  font-weight: 900;
-  color: #fff;
-  letter-spacing: -0.03em;
-  line-height: 1;
-}
-.ts-stat__num--accent { color: #fff; }
-.ts-stat__label {
-  font-size: 12px;
-  font-weight: 500;
-  color: rgba(255,255,255,0.35);
-}
-.ts-stats__dot {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: rgba(255,255,255,0.2);
-  flex-shrink: 0;
-}
-
 /* ── Section head ───────────────────────────────────────── */
 .ts-section { background: var(--bg); padding: 28px 0 28px 0; }
 

@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { Swiper, SwiperSlide } from 'swiper/react'
 import { Navigation } from 'swiper/modules'
 import 'swiper/css'
 import { useApp } from '../../context/AppContext'
-import { CITIES } from '../../data/initialData'
 import { useLanguage } from '../../context/LanguageContext'
 import { getEventTypeLabel } from '../../utils/eventType'
 import { isAllDay, formatEventTimeRange, isEventActiveOn, isEventUpcoming, eventEndDate } from '../../utils/eventTime'
@@ -36,9 +35,8 @@ function isHappeningNow(event) {
 }
 
 export default function TodayStrip() {
-  const { events, places, filteredPlaces, selectedCity } = useApp()
+  const { events, places } = useApp()
   const { t } = useLanguage()
-  const navigate = useNavigate()
   const [swiperRef, setSwiperRef] = useState(null)
 
   // Published place IDs (all cities) — used to filter out orphan events (a
@@ -49,14 +47,6 @@ export default function TodayStrip() {
     [places]
   )
   const isEventVisible = e => !e.placeId || publishedPlaceIds.has(e.placeId)
-
-  // Used only for the "events today" stat in the bar above the strip —
-  // active-today, not just starting today, so day 2 of a multi-day event
-  // still counts.
-  const todayEvents = useMemo(() =>
-    events.filter(e => isEventActiveOn(e, TODAY) && isEventVisible(e)),
-    [events, publishedPlaceIds]
-  )
 
   // "Hasn't ended yet" rather than "starts today or later" — otherwise an
   // event already in progress (started yesterday, runs through tomorrow)
@@ -97,31 +87,8 @@ export default function TodayStrip() {
     return m
   }, [places])
 
-  const totalStats = {
-    places: filteredPlaces.length,
-    events: todayEvents.length,
-    cities: CITIES.length,
-  }
-
   return (
     <div className="ts-wrap">
-      {/* Stats bar */}
-      <div className="ts-stats">
-        <div className="container ts-stats__inner">
-          <button className="ts-stat-btn" onClick={() => navigate('/')}>
-            <span className="ts-stat__num">{totalStats.places}</span>
-            <span className="ts-stat__label">
-              {selectedCity === 'Усі міста' ? t('todayStrip.venuesLabel') : t('todayStrip.inCity', selectedCity)}
-            </span>
-          </button>
-          <span className="ts-stats__dot" />
-          <button className="ts-stat-btn" onClick={() => navigate('/events')}>
-            <span className="ts-stat__num ts-stat__num--accent">{totalStats.events}</span>
-            <span className="ts-stat__label">{t('todayStrip.eventsToday')}</span>
-          </button>
-        </div>
-      </div>
-
       {/* Events strip */}
       {nearestEvents.length > 0 ? (
         <section className="ts-section">
