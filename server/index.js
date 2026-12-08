@@ -50,7 +50,10 @@ app.get('/api/health', (_, res) => res.json({ ok: true }))
 // В продакшні роздаємо зібраний фронтенд
 if (isProd) {
   const distPath = path.join(__dirname, '../dist')
-  app.use(express.static(distPath))
+  // index: false — otherwise express.static answers "/" with the bare
+  // index.html itself, and the home page never reaches seoPages below to get
+  // its pre-rendered content and links.
+  app.use(express.static(distPath, { index: false }))
   // Serves /place/:id, /event/:id, /curated/:id with real title/OG tags
   // swapped in server-side (see server/seo.js), and /sitemap.xml — must sit
   // before the catch-all below so those routes don't just fall through to

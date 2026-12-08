@@ -72,6 +72,7 @@ function eventJsonLd(event, place) {
     ? {
         '@type': 'Place',
         name: place.name,
+        url: `${APP_URL}/place/${place.id}`,
         address: {
           '@type': 'PostalAddress',
           streetAddress: place.address,
@@ -91,6 +92,9 @@ function eventJsonLd(event, place) {
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     eventStatus: 'https://schema.org/EventScheduled',
     location,
+    // One of Google's recommended Event fields — the venue hosting it is the
+    // closest thing to an organizer this data has.
+    ...(place && { organizer: { '@type': 'Organization', name: place.name, url: `${APP_URL}/place/${place.id}` } }),
     ...(event.image && { image: [toAbsoluteUrl(event.image)] }),
     ...(event.description && { description: event.description }),
     // A donation ("pay what you want") event has no fixed price to declare —

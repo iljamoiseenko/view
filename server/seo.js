@@ -41,7 +41,15 @@ function toAbsoluteUrl(url) {
 // execute JS, so this has to happen before the HTML leaves the server; a
 // client-side-only fix (e.g. updating document.title in React) would not
 // have worked for link previews, only for the browser tab/search indexing.
-function renderPageHtml(distPath, { title, description, image, url, type = 'website', jsonLd }) {
+//
+// `bodyHtml` goes inside <div id="root"> — the page's real content (heading,
+// date, venue, description, links to related pages) as plain HTML, so a
+// crawler gets it in the first pass instead of an empty div that only fills
+// in once JS runs (Google renders JS in a separate, much later queue, and
+// for a young site may never get to it for low-priority pages). React's
+// createRoot().render() in src/main.jsx replaces it as soon as the app
+// mounts, so real users only ever see it for the moment before that.
+function renderPageHtml(distPath, { title, description, image, url, type = 'website', jsonLd, bodyHtml }) {
   const html = loadIndexHtml(distPath)
   const safeTitle = escapeHtml(title)
   const safeDesc = escapeHtml(toPlainSummary(description))
@@ -71,7 +79,25 @@ function renderPageHtml(distPath, { title, description, image, url, type = 'webs
     result = result.replace('</head>', `<script type="application/ld+json">${safeJson}</script>\n  </head>`)
   }
 
+  if (bodyHtml) {
+    result = result.replace('<div id="root"></div>', () => `<div id="root">${SSR_STYLE}${bodyHtml}</div>`)
+  }
+
   return result
+}
+
+// Just enough styling that the pre-rendered content reads as a plain, tidy
+// page rather than raw markup during the instant before React takes over.
+// Lives inside #root, so it disappears together with that content.
+const SSR_STYLE = '<style>.ssr{max-width:760px;margin:0 auto;padding:88px 20px 48px;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#111}.ssr h1{font-size:28px;line-height:1.2;margin:0 0 12px}.ssr h2{font-size:19px;margin:28px 0 10px}.ssr a{color:inherit}.ssr p{margin:0 0 10px;white-space:pre-line}.ssr ul{padding-left:18px;margin:0}.ssr li{margin:4px 0}.ssr .meta{color:#555;margin-bottom:14px}</style>'
+
+const MONTHS_GENITIVE = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня']
+
+// '2026-12-13' -> '13 грудня 2026'
+function formatDateUk(isoDate) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || ''))
+  if (!m) return String(isoDate || '')
+  return `${Number(m[3])} ${MONTHS_GENITIVE[Number(m[2]) - 1]} ${m[1]}`
 }
 
 function escapeXml(str) {
@@ -98,4 +124,4 @@ function buildSitemapXml(entries) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
 }
 
-module.exports = { APP_URL, DEFAULT_IMAGE, renderPageHtml, buildSitemapXml, toAbsoluteUrl }
+module.exports = { APP_URL, DEFAULT_IMAGE, renderPageHtml, buildSitemapXml, toAbsoluteUrl, escapeHtml, toPlainSummary, formatDateUk }
