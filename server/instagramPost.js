@@ -144,6 +144,7 @@ const TYPE_RULES = [
   [/лекці|лекци|lecture|дискусі|дискусси|презентаці|розмова/i, 'cultural_event'],
   [/квіз|квиз|quiz/i, 'quiz'],
   [/стендап|stand-?up/i, 'standup'],
+  [/вистав[аиуіо]?(?![а-яіїєґ])|спектакл|театральн|theat(er|re) (show|play)/i, 'theater_show'],
   [/майстер-?клас|мастер-?класс|workshop/i, 'master_class'],
   [/кінопоказ|кіновечір|кино|фільм|movie/i, 'movie_night'],
   [/джаз|jazz/i, 'jazz'],

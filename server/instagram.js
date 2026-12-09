@@ -19,7 +19,7 @@ const enabled = !!(APP_ID && APP_SECRET && REDIRECT_URI)
 // the CommonJS server can't require.
 const EVENT_TYPE_KEYS = [
   'live_music', 'dj', 'jazz', 'wine', 'beer', 'master_class', 'theme_night',
-  'cocktail', 'cultural_event', 'anniversary', 'quiz', 'standup', 'market',
+  'cocktail', 'cultural_event', 'anniversary', 'quiz', 'standup', 'theater_show', 'market',
   'gastro_event', 'movie_night', 'special', 'board_games', 'other',
 ]
 

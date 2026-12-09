@@ -21,7 +21,7 @@ const DATE_FILTERS = ['all', 'today', 'tomorrow', 'weekend', 'week', 'past']
 export const TYPES = [
   ['live_music', '🎸'], ['dj', '🎧'], ['jazz', '🎷'], ['wine', '🍷'], ['beer', '🍺'],
   ['cocktail', '🍸'], ['theme_night', '🎉'], ['master_class', '🎨'], ['cultural_event', '🏛️'],
-  ['quiz', '🧠'], ['standup', '🎤'], ['movie_night', '🎬'], ['board_games', '🎲'],
+  ['quiz', '🧠'], ['standup', '🎤'], ['theater_show', '🎭'], ['movie_night', '🎬'], ['board_games', '🎲'],
   ['gastro_event', '🍽️'], ['market', '🛍️'], ['anniversary', '🎂'], ['special', '✨'], ['other', '•'],
 ]
 

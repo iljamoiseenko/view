@@ -73,6 +73,7 @@ export const EVENT_TYPES = {
   anniversary: "День народження закладу",
   quiz: 'Квіз',
   standup: 'Стендап',
+  theater_show: 'Театральна вистава',
   market: 'Ярмарок',
   gastro_event: 'Гастроивент',
   movie_night: 'Кіновечір',
