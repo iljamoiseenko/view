@@ -15,7 +15,7 @@ const APPLE_EULA = 'https://www.apple.com/legal/internet-services/itunes/dev/std
 
 // ?app=1 browser preview only: sample App Store prices so the screen can be
 // designed without a device. Never used in a real build.
-const DEV_PRICES = { standard: [11.99, 27.99, 46.99], pro: [22.99, 54.99, 89.99], premium: [28.99, 69.99, 112.99] }
+const DEV_PRICES = { standard: [11.99, 26.99, 46.99], pro: [22.99, 51.99, 89.99], premium: [28.99, 64.99, 112.99] }
 const devProduct = price => ({ price, priceString: `$${price}`, currencyCode: 'USD' })
 const devProducts = () => {
   const plans = Object.fromEntries(Object.entries(DEV_PRICES).map(([tier, prices]) => [
