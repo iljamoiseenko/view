@@ -17,17 +17,41 @@ function decodeEntities(s) {
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
 }
 
-// /p/CODE/, /reel/CODE/, /tv/CODE/, or the same under /<username>/...
+// /p/CODE/, /reel/CODE/, /tv/CODE/, or the same under /<username>/... Accepts
+// the link inside other text (the share sheet often adds some), http, any
+// instagram.com subdomain (m., www.) and instagr.am.
+function findInstagramUrl(text) {
+  const m = /(?<![\w.\/-])(?:https?:\/\/)?(?:[a-z0-9-]+\.)?(?:instagram\.com|instagr\.am)\/[^\s<>"']*/i.exec(String(text || ''))
+  if (!m) return null
+  try { return new URL(/^https?:/i.test(m[0]) ? m[0] : `https://${m[0]}`) } catch { return null }
+}
+
 function shortcodeFromUrl(url) {
-  let parsed
-  try { parsed = new URL(url) } catch { return null }
-  if (parsed.protocol !== 'https:' || !/^(www\.)?instagram\.com$/.test(parsed.hostname)) return null
+  const parsed = findInstagramUrl(url)
+  if (!parsed || parsed.pathname.startsWith('/share/')) return null
   const m = /\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/.exec(parsed.pathname)
   return m ? m[1] : null
 }
 
+// Share-sheet links (instagram.com/share/p/XYZ/, /share/reel/XYZ/, /share/XYZ/)
+// carry a share token, not the post's code — Instagram redirects them to the
+// real /p/CODE/ link, so follow that.
+async function resolveShortcode(text) {
+  const parsed = findInstagramUrl(text)
+  if (!parsed) return null
+  if (!parsed.pathname.startsWith('/share/')) return shortcodeFromUrl(parsed.href)
+  try {
+    const res = await fetch(`https://www.instagram.com${parsed.pathname}`, { headers: { 'User-Agent': BROWSER_UA }, redirect: 'follow' })
+    const code = shortcodeFromUrl(res.url)
+    if (code) return code
+    const html = await res.text()
+    const canonical = /<link[^>]+rel="canonical"[^>]+href="([^"]+)"/.exec(html) || /property="og:url"[^>]+content="([^"]+)"/.exec(html)
+    return canonical ? shortcodeFromUrl(decodeEntities(canonical[1])) : null
+  } catch { return null }
+}
+
 async function fetchPost(url) {
-  const code = shortcodeFromUrl(url)
+  const code = await resolveShortcode(url)
   if (!code) throw Object.assign(new Error('Not an Instagram post link'), { code: 'BAD_URL' })
 
   const res = await fetch(`https://www.instagram.com/p/${code}/embed/captioned/`, { headers: { 'User-Agent': BROWSER_UA } })
