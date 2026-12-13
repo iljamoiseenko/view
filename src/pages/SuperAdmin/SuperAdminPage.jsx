@@ -11,6 +11,7 @@ import { ALL_DAY_TIME, isAllDay, formatEventTimeRange, isEventPast } from '../..
 import { eventPriceLabel } from '../../utils/eventPrice'
 import { kyivDateString } from '../../utils/kyivDate'
 import SearchableSelect from '../../components/SearchableSelect/SearchableSelect'
+import { SaIcon, SaToolbar, SaSwitch, SaMenu, SaEmpty, matches } from './saUi'
 import './SuperAdminPage.css'
 
 const EMPTY_PLACE = {
@@ -831,11 +832,32 @@ function CuratedListForm({ initial, places, onSave, onClose }) {
 export default function SuperAdminPage() {
   const { currentUser, logout } = useAuth()
   const { places, events, banners, curatedLists, addPlace, updatePlace, deletePlace, addEvent, updateEvent, deleteEvent, addBanner, updateBanner, deleteBanner, addCuratedList, updateCuratedList, deleteCuratedList, reload } = useApp()
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
 
-  const [tab, setTab] = useState('places')
+  // The open section lives in the URL (?tab=…), so reload and back keep it.
+  const SECTIONS = ['overview', 'events', 'review', 'places', 'accounts', 'banners', 'curated', 'instagram', 'threads']
+  const urlTab = searchParams.get('tab')
+  const tab = SECTIONS.includes(urlTab) ? urlTab : 'overview'
+  const setTab = (next) => {
+    setSearchParams(next === 'overview' ? {} : { tab: next })
+    window.scrollTo(0, 0)
+  }
+  // Search/filter per list — reset when switching sections.
+  const [query, setQuery] = useState('')
+  const [eventFilter, setEventFilter] = useState('upcoming')
+  const [tierFilter, setTierFilter] = useState('all')
+  const [revealed, setRevealed] = useState(() => new Set())
+  const [copied, setCopied] = useState(null)
+  useEffect(() => {
+    setQuery('')
+    // On phones the nav is a horizontal strip: bring the open section into view.
+    document.querySelector('.sa-nav__item.is-active')?.scrollIntoView({ block: 'nearest', inline: 'center' })
+  }, [tab])
+  const copyText = async (key, text) => {
+    try { await navigator.clipboard.writeText(text); setCopied(key); setTimeout(() => setCopied(c => (c === key ? null : c)), 1500) } catch { /* clipboard blocked */ }
+  }
 
   // Events submitted by organizers (guest accounts) waiting for review.
   const [pendingEvents, setPendingEvents] = useState([])
@@ -967,10 +989,9 @@ export default function SuperAdminPage() {
   useEffect(() => {
     if (searchParams.get('tab') !== 'instagram') return
     const placeId = searchParams.get('placeId')
-    setTab('instagram')
     if (placeId) setIgPlaceId(placeId)
     if (searchParams.get('ig_error')) setIgError(t('superAdmin.igConnectError'))
-    setSearchParams({}, { replace: true })
+    setSearchParams({ tab: 'instagram' }, { replace: true })
   }, [])
 
   useEffect(() => {
@@ -1141,547 +1162,625 @@ export default function SuperAdminPage() {
     }
   }
 
-  return (
-    <div className="sa-page">
-      <div className="sa-topbar">
-        <div className="container sa-topbar__inner">
-          <div className="sa-topbar__brand">
-            <span className="sa-topbar__logo">VIEW</span>
-            <span className="sa-topbar__role">{t('superAdmin.role')}</span>
+  const fmtDay = (d) => {
+    if (!d) return ''
+    const dt = new Date(`${d}T12:00:00`)
+    return dt.toLocaleDateString(lang === 'en' ? 'en-GB' : 'uk-UA', { day: 'numeric', month: 'short', weekday: 'short' })
+  }
+  const upcomingEvents = events.filter(ev => !isEventPast(ev, today))
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''))
+  const pastEvents = events.filter(ev => isEventPast(ev, today))
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.time || '').localeCompare(a.time || ''))
+  const weekAhead = kyivDateString(new Date(Date.now() + 7 * 864e5))
+  const thisWeek = upcomingEvents.filter(ev => ev.date <= weekAhead)
+  const paidAccounts = venueUsers.filter(u => u.subscriptionTier && u.subscriptionTier !== 'basic')
+
+  const NAV = [
+    { items: [
+      { v: 'overview', icon: 'overview', l: t('superAdmin.navOverview') },
+    ] },
+    { title: t('superAdmin.navGroupContent'), items: [
+      { v: 'events', icon: 'events', l: t('superAdmin.tabEvents'), c: upcomingEvents.length },
+      { v: 'review', icon: 'review', l: t('superAdmin.tabReview'), c: pendingEvents.length, alert: pendingEvents.length > 0 },
+      { v: 'places', icon: 'places', l: t('superAdmin.tabVenues'), c: places.length },
+      { v: 'curated', icon: 'curated', l: t('superAdmin.tabCurated'), c: curatedLists.length },
+      { v: 'banners', icon: 'banners', l: t('superAdmin.tabBanners'), c: banners.length },
+    ] },
+    { title: t('superAdmin.navGroupPeople'), items: [
+      { v: 'accounts', icon: 'accounts', l: t('superAdmin.tabAccounts'), c: venueUsers.length },
+    ] },
+    { title: t('superAdmin.navGroupSources'), items: [
+      { v: 'instagram', icon: 'instagram', l: t('superAdmin.tabInstagram'), c: igDrafts.length || null, alert: igDrafts.length > 0 },
+      { v: 'threads', icon: 'threads', l: t('superAdmin.tabThreads'), c: threadsDrafts.length || null, alert: threadsDrafts.length > 0 },
+    ] },
+  ]
+
+  const eventRow = (ev, { compact } = {}) => {
+    const isPast = isEventPast(ev, today)
+    const venue = places.find(p => p.id === ev.placeId)
+    return (
+      <div key={ev.id} className={`sa-item ${isPast ? 'is-past' : ''}`}>
+        <button type="button" className="sa-item__main" onClick={() => setModal({ type: 'event', data: ev })}>
+          <span className="sa-item__date">
+            <b>{new Date(`${ev.date}T12:00:00`).getDate()}</b>
+            <small>{new Date(`${ev.date}T12:00:00`).toLocaleDateString(lang === 'en' ? 'en-GB' : 'uk-UA', { month: 'short' }).replace('.', '')}</small>
+          </span>
+          {ev.image ? <img className="sa-item__img" src={ev.image} alt="" loading="lazy" /> : <span className="sa-item__img sa-item__img--ph"><SaIcon name="events" /></span>}
+          <span className="sa-item__text">
+            <span className="sa-item__title">{ev.title}</span>
+            <span className="sa-item__meta">
+              {fmtDay(ev.date)}{ev.endDate && ev.endDate !== ev.date ? ` – ${fmtDay(ev.endDate)}` : ''} · {formatEventTimeRange(ev, t)}
+              {' · '}{venue ? venue.name : (ev.address || '—')}
+            </span>
+            {!compact && (
+              <span className="sa-item__tags">
+                <span className="sa-tag">{getEventTypeLabel(ev, t)}</span>
+                <span className={`sa-tag ${ev.price === 0 || ev.isDonation ? 'sa-tag--free' : ''}`}>{eventPriceLabel(ev, t)}</span>
+                {ev.featuredOnHome && <span className="sa-tag sa-tag--accent"><SaIcon name="star" size={12} />{t('superAdmin.featuredShort')}</span>}
+              </span>
+            )}
+          </span>
+        </button>
+        {!compact && (
+          <div className="sa-item__side">
+            <SaSwitch on={ev.featuredOnHome} onChange={() => handleToggleFeatured(ev)} label={t('superAdmin.thFeatured')} title={t('superAdmin.featuredHint')} />
+            <button type="button" className="sa-iconbtn sa-iconbtn--edit" title={t('superAdmin.edit')} onClick={() => setModal({ type: 'event', data: ev })}><SaIcon name="edit" /></button>
+            <SaMenu items={[
+              { icon: 'eye', label: t('superAdmin.openOnSite'), onClick: () => window.open(`/event/${ev.id}`, '_blank', 'noopener') },
+              { icon: 'copy', label: t('superAdmin.duplicate'), onClick: () => { const { id, ...rest } = ev; setModal({ type: 'event', data: { ...rest, date: '', endDate: '' } }) } },
+              { icon: 'trash', label: t('common.delete'), danger: true, onClick: () => setConfirm({ type: 'event', id: ev.id, name: ev.title }) },
+            ]} />
           </div>
-          <div className="sa-topbar__stats">
-            <span>{t('superAdmin.statVenues', places.length)}</span>
-            <span>·</span>
-            <span>{t('superAdmin.statEvents', events.length)}</span>
-            <span>·</span>
-            <span>{t('superAdmin.statBanners', banners.length)}</span>
-            <span>·</span>
-            <span>{t('superAdmin.statCurated', curatedLists.length)}</span>
-            <span>·</span>
-            <span>{t('superAdmin.statAccounts', venueUsers.length)}</span>
+        )}
+      </div>
+    )
+  }
+
+  const reviewCard = (ev) => {
+    const venue = places.find(p => p.id === ev.placeId)
+    return (
+      <div key={ev.id} className="sa-rcard">
+        {ev.image ? <img className="sa-rcard__img" src={ev.image} alt="" /> : <div className="sa-rcard__img sa-rcard__img--ph"><SaIcon name="events" size={28} /></div>}
+        <div className="sa-rcard__body">
+          <b className="sa-rcard__title">{ev.title}</b>
+          <span className="sa-rcard__meta">{getEventTypeLabel(ev, t)} · {fmtDay(ev.date)} {ev.time}{ev.endDate ? ` → ${fmtDay(ev.endDate)} ${ev.endTime || ''}` : ''}</span>
+          <span className="sa-rcard__meta"><SaIcon name="pin" size={14} />{venue ? venue.name : ev.address}</span>
+          <span className="sa-rcard__meta">{ev.isDonation ? t('common.donation') : ev.price ? `${ev.price} ${t('common.currency')}` : t('common.free')}{ev.registrationUrl ? ` · ${ev.registrationUrl}` : ''}</span>
+          {ev.organizer && <span className="sa-rcard__meta"><SaIcon name="accounts" size={14} />{ev.organizer.name} · {ev.organizer.email}</span>}
+          {ev.description && <p className="sa-rcard__desc">{ev.description}</p>}
+          <div className="sa-rcard__actions">
+            <button className="btn btn-dark btn-sm" disabled={reviewingId === ev.id} onClick={() => reviewEvent(ev, 'approve')}><SaIcon name="check" size={16} />{t('superAdmin.reviewApprove')}</button>
+            <button className="btn btn-outline btn-sm" disabled={reviewingId === ev.id} onClick={() => reviewEvent(ev, 'reject')}><SaIcon name="x" size={16} />{t('superAdmin.reviewReject')}</button>
           </div>
-          <button className="sa-logout" onClick={() => { logout(); navigate('/') }}>{t('superAdmin.logout')}</button>
         </div>
       </div>
+    )
+  }
 
-      <div className="container sa-body">
-        <div className="sa-tabs">
-          {[
-            { v: 'places',   l: t('superAdmin.tabVenues'),   c: places.length },
-            { v: 'events',   l: t('superAdmin.tabEvents'),   c: events.length },
-            { v: 'review',   l: t('superAdmin.tabReview'),   c: pendingEvents.length },
-            { v: 'banners',  l: t('superAdmin.tabBanners'),  c: banners.length },
-            { v: 'curated',  l: t('superAdmin.tabCurated'),  c: curatedLists.length },
-            { v: 'accounts', l: t('superAdmin.tabAccounts'), c: venueUsers.length },
-            { v: 'instagram', l: t('superAdmin.tabInstagram'), c: igDrafts.length },
-            { v: 'threads', l: t('superAdmin.tabThreads'), c: threadsDrafts.length },
-          ].map(tb => (
-            <button key={tb.v} className={`sa-tab ${tab === tb.v ? 'active' : ''}`} onClick={() => setTab(tb.v)}>
-              {tb.l} <span className="sa-tab__count">{tb.c}</span>
-            </button>
-          ))}
-        </div>
+  const shownEvents = (eventFilter === 'upcoming' ? upcomingEvents : eventFilter === 'past' ? pastEvents : [...upcomingEvents, ...pastEvents])
+    .filter(ev => matches(query, ev.title, getPlaceName(ev.placeId), ev.address, getEventTypeLabel(ev, t)))
+  const shownPlaces = places.filter(p => matches(query, p.name, p.address, p.city, getPlaceTypeLabel(p, t)))
+  const shownAccounts = venueUsers
+    .filter(u => tierFilter === 'all' || (tierFilter === 'basic' ? (!u.subscriptionTier || u.subscriptionTier === 'basic') : u.subscriptionTier === tierFilter))
+    .filter(u => matches(query, u.name, u.username, u.email, getPlaceName(u.placeId)))
+  const activeNav = NAV.flatMap(g => g.items).find(i => i.v === tab)
 
-        {/* ── PLACES ── */}
-        {tab === 'places' && (
-          <div className="sa-section">
-            <div className="sa-section__head">
-              <h2>{t('superAdmin.tabVenues')}</h2>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                {geocodeResult && !geocodeResult.error && (
-                  <span style={{ fontSize: 13, color: 'var(--text-2)' }}>
-                    {t('superAdmin.geocodeDone', geocodeResult.updated, geocodeResult.total)}
-                    {geocodeResult.failed?.length > 0 && t('superAdmin.geocodeFailed', geocodeResult.failed.length)}
-                  </span>
-                )}
-                {geocodeResult?.error && (
-                  <span style={{ fontSize: 13, color: 'var(--vivid)' }}>{t('superAdmin.geocodeError')}</span>
-                )}
-                <button className="btn btn-outline btn-sm" onClick={handleGeocodeMissing} disabled={geocoding}>
-                  {geocoding ? t('superAdmin.geocodeRunning') : t('superAdmin.geocodeButton')}
-                </button>
-                <button className="btn btn-dark btn-sm" onClick={() => setModal({ type: 'place', data: null })}>{t('superAdmin.addVenue')}</button>
+  return (
+    <div className="sa-page">
+      <div className="container sa-shell">
+        <aside className="sa-nav">
+          <div className="sa-nav__brand">
+            <span className="sa-nav__logo">VIEW</span>
+            <span className="sa-nav__role">{t('superAdmin.role')}</span>
+          </div>
+          <nav className="sa-nav__list">
+            {NAV.map((g, gi) => (
+              <div key={gi} className="sa-nav__group">
+                {g.title && <span className="sa-nav__title">{g.title}</span>}
+                {g.items.map(it => (
+                  <button key={it.v} type="button" className={`sa-nav__item ${tab === it.v ? 'is-active' : ''}`} onClick={() => setTab(it.v)} aria-current={tab === it.v ? 'page' : undefined}>
+                    <SaIcon name={it.icon} />
+                    <span className="sa-nav__label">{it.l}</span>
+                    {it.c != null && <span className={`sa-nav__count ${it.alert ? 'is-alert' : ''}`}>{it.c}</span>}
+                  </button>
+                ))}
               </div>
-            </div>
-            <div className="sa-table-wrap">
-              <table className="sa-table">
-                <thead><tr>
-                  <th>{t('superAdmin.thPhoto')}</th><th>{t('superAdmin.thName')}</th><th>{t('superAdmin.thType')}</th><th>{t('superAdmin.thCity')}</th>
-                  <th>{t('superAdmin.thCollections')}</th><th>{t('superAdmin.thRating')}</th><th>{t('superAdmin.thEvents')}</th><th>{t('superAdmin.thViews')}</th><th>{t('superAdmin.thActions')}</th>
-                </tr></thead>
-                <tbody>
-                  {places.map(p => {
-                    const isTop = p.topUntil && p.topUntil > Date.now()
-                    return (
-                    <tr key={p.id} className={isTop ? 'sa-row--boosted' : ''}>
-                      <td><img src={p.photos?.[0] || 'https://picsum.photos/seed/d/60/40'} alt="" className="sa-thumb" /></td>
-                      <td>
-                        <span className="sa-main">{isTop && '🚀 '}{p.name}</span>
-                        <span className="sa-sub">{p.address}</span>
-                      </td>
-                      <td><span className={`badge badge-${p.type}`}>{getPlaceTypeLabel(p, t)}</span></td>
-                      <td>{p.city}</td>
-                      <td>
-                        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                          {Array.isArray(p.collections) && p.collections.map(slug => {
-                            const c = COLLECTIONS.find(x => x.slug === slug)
-                            return c ? <span key={slug} className="sa-mark-badge">{c.icon}</span> : null
-                          })}
-                        </div>
-                      </td>
-                      <td>{p.rating ? `${p.rating}` : '—'}</td>
-                      <td className="sa-center">{events.filter(e => e.placeId === p.id).length}</td>
-                      <td className="sa-center">
-                        <button className="sa-views-btn" onClick={() => setModal({ type: 'stats', data: p })}>
-                          {viewsSummary[p.id] || 0}
-                        </button>
-                      </td>
-                      <td>
-                        <div className="sa-actions">
-                          <button
-                            className="sa-icon-btn"
-                            title={isTop ? t('superAdmin.unboostButton') : t('superAdmin.boostButton')}
-                            onClick={() => handleToggleBoost(p)}
-                          >
-                            {isTop ? '⬇️' : '🚀'}
-                          </button>
-                          <button
-                            className="sa-icon-btn"
-                            title={t('superAdmin.demoBookingButton')}
-                            onClick={() => navigate(`/venue/tables?placeId=${p.id}`)}
-                          >
-                            🪑
-                          </button>
-                          <button
-                            className="sa-icon-btn"
-                            title={p.tableBookingFreeAccess ? t('superAdmin.bookingAccessRevokeButton') : t('superAdmin.bookingAccessGrantButton')}
-                            onClick={() => handleToggleBookingAccess(p)}
-                          >
-                            {p.tableBookingFreeAccess ? '🔓' : '🔒'}
-                          </button>
-                          <button className="sa-icon-btn" onClick={() => setModal({ type: 'place', data: p })}>✏️</button>
-                          <button className="sa-icon-btn" onClick={() => setConfirm({ type: 'place', id: p.id, name: p.name })}>🗑️</button>
-                        </div>
-                      </td>
-                    </tr>
-                  )})}
-                </tbody>
-              </table>
-              {places.length === 0 && <div className="sa-empty">{t('superAdmin.noVenues')}</div>}
-            </div>
-          </div>
-        )}
+            ))}
+          </nav>
+          <button type="button" className="sa-nav__logout" onClick={() => { logout(); navigate('/') }}>
+            <SaIcon name="logout" />{t('superAdmin.logout')}
+          </button>
+        </aside>
 
-        {/* ── EVENTS ── */}
-        {tab === 'events' && (
-          <div className="sa-section">
-            <div className="sa-section__head">
-              <h2>{t('superAdmin.tabEvents')}</h2>
-              <button className="btn btn-dark btn-sm" onClick={() => setModal({ type: 'event', data: null })}>
-                {t('superAdmin.addEvent')}
-              </button>
-            </div>
-            <div className="sa-table-wrap">
-              <table className="sa-table">
-                <thead><tr>
-                  <th>{t('superAdmin.thEventTitle')}</th><th>{t('superAdmin.thEventType')}</th><th>{t('superAdmin.thEventVenue')}</th>
-                  <th>{t('superAdmin.thDate')}</th><th>{t('superAdmin.thTime')}</th><th>{t('superAdmin.thPrice')}</th>
-                  <th>{t('superAdmin.thFeatured')}</th><th>{t('superAdmin.thActions')}</th>
-                </tr></thead>
-                <tbody>
-                  {[...events].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)).map(ev => {
-                    const isPast = isEventPast(ev, today)
-                    return (
-                      <tr key={ev.id} className={isPast ? 'sa-row--past' : ''}>
-                        <td className="sa-main">{ev.title}</td>
-                        <td className="sa-nowrap"><span className={`badge badge-event-${ev.type}`}>{getEventTypeLabel(ev, t)}</span></td>
-                        <td className="sa-muted">{getPlaceName(ev.placeId)}</td>
-                        <td className="sa-nowrap">{ev.date}{ev.endDate && ev.endDate !== ev.date ? ` – ${ev.endDate}` : ''}</td>
-                        <td className="sa-nowrap">{formatEventTimeRange(ev, t)}</td>
-                        <td className="sa-nowrap">{ev.price === 0 || ev.isDonation ? <span className="sa-free">{eventPriceLabel(ev, t)}</span> : eventPriceLabel(ev, t)}</td>
-                        <td className="sa-nowrap">
-                          <button
-                            className={`sa-toggle ${ev.featuredOnHome ? 'sa-toggle--active' : 'sa-toggle--inactive'}`}
-                            onClick={() => handleToggleFeatured(ev)}
-                            title={t('superAdmin.featuredHint')}
-                          >
-                            {ev.featuredOnHome ? t('superAdmin.active') : t('superAdmin.inactive')}
-                          </button>
-                        </td>
-                        <td className="sa-nowrap">
-                          <div className="sa-actions">
-                            <button className="sa-icon-btn" onClick={() => setModal({ type: 'event', data: ev })}>✏️</button>
-                            <button className="sa-icon-btn" onClick={() => setConfirm({ type: 'event', id: ev.id, name: ev.title })}>🗑️</button>
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-              {events.length === 0 && <div className="sa-empty">{t('superAdmin.noEvents')}</div>}
-            </div>
-          </div>
-        )}
+        <main className="sa-content">
+          {tab !== 'overview' && <h1 className="sa-pagetitle">{activeNav?.l}</h1>}
 
-        {/* ── INSTAGRAM (auto-draft events, superadmin-only) ── */}
-        {/* ── EVENTS IN REVIEW (from organizers) ── */}
-        {tab === 'review' && (
-          <div className="sa-section">
-            <div className="sa-section__head">
-              <h2>{t('superAdmin.tabReview')}</h2>
-            </div>
-            {pendingEvents.length === 0 ? (
-              <p style={{ padding: '24px 28px', color: 'var(--text-3)' }}>{t('superAdmin.reviewEmpty')}</p>
-            ) : (
-              <div className="sa-review">
-                {pendingEvents.map(ev => {
-                  const venue = places.find(p => p.id === ev.placeId)
-                  return (
-                    <div key={ev.id} className="sa-review__item">
-                      {ev.image ? <img src={ev.image} alt="" /> : <div className="sa-review__ph">🎟️</div>}
-                      <div className="sa-review__body">
-                        <b>{ev.title}</b>
-                        <span>{getEventTypeLabel(ev, t)} · {ev.date} {ev.time}{ev.endDate ? ` → ${ev.endDate} ${ev.endTime || ''}` : ''}</span>
-                        <span>📍 {venue ? venue.name : ev.address}</span>
-                        <span>{ev.isDonation ? t('common.donation') : ev.price ? `${ev.price} ${t('common.currency')}` : t('common.free')}{ev.registrationUrl ? ` · ${ev.registrationUrl}` : ''}</span>
-                        {ev.organizer && <span>👤 {ev.organizer.name} · {ev.organizer.email}</span>}
-                        {ev.description && <p>{ev.description}</p>}
-                        <div className="sa-review__actions">
-                          <button className="btn btn-dark btn-sm" disabled={reviewingId === ev.id} onClick={() => reviewEvent(ev, 'approve')}>{t('superAdmin.reviewApprove')}</button>
-                          <button className="btn btn-outline btn-sm" disabled={reviewingId === ev.id} onClick={() => reviewEvent(ev, 'reject')}>{t('superAdmin.reviewReject')}</button>
-                        </div>
-                      </div>
-                    </div>
-                  )
-                })}
+          {/* ── OVERVIEW ── */}
+          {tab === 'overview' && (
+            <div className="sa-overview">
+              <div className="sa-hello">
+                <h1 className="sa-pagetitle">{t('superAdmin.hello')}</h1>
+                <div className="sa-quick">
+                  <button className="btn btn-dark btn-sm" onClick={() => setModal({ type: 'event', data: null })}><SaIcon name="plus" size={16} />{t('superAdmin.quickEvent')}</button>
+                  <button className="btn btn-outline btn-sm" onClick={() => setModal({ type: 'place', data: null })}><SaIcon name="plus" size={16} />{t('superAdmin.quickVenue')}</button>
+                  <button className="btn btn-outline btn-sm" onClick={() => setModal({ type: 'account', data: null })}><SaIcon name="plus" size={16} />{t('superAdmin.quickAccount')}</button>
+                </div>
               </div>
-            )}
-          </div>
-        )}
 
-        {tab === 'instagram' && (
-          <div className="sa-section">
-            <div className="sa-section__head">
-              <h2>{t('superAdmin.igTitle')}</h2>
-            </div>
+              <div className="sa-kpis">
+                {[
+                  { v: 'review', icon: 'review', n: pendingEvents.length, l: t('superAdmin.kpiReview'), alert: pendingEvents.length > 0 },
+                  { v: 'events', icon: 'events', n: thisWeek.length, l: t('superAdmin.kpiWeek') },
+                  { v: 'places', icon: 'places', n: places.length, l: t('superAdmin.kpiVenues') },
+                  { v: 'accounts', icon: 'star', n: paidAccounts.length, l: t('superAdmin.kpiPaid') },
+                ].map(k => (
+                  <button key={k.v} type="button" className={`sa-kpi ${k.alert ? 'is-alert' : ''}`} onClick={() => setTab(k.v)}>
+                    <span className="sa-kpi__icon"><SaIcon name={k.icon} /></span>
+                    <b className="sa-kpi__n">{k.n}</b>
+                    <span className="sa-kpi__l">{k.l}</span>
+                  </button>
+                ))}
+              </div>
 
-            <div className="sa-ig-status">
-              {adminBotError && <span className="sa-sub" style={{ color: 'var(--error)' }}>{adminBotError}</span>}
-              {!adminBotStatus ? null : !adminBotStatus.enabled ? (
-                <span className="sa-sub">{t('superAdmin.adminBotNotConfigured')}</span>
-              ) : !adminBotStatus.connected ? (
-                <>
-                  <span className="sa-sub">{t('superAdmin.adminBotHint')}</span>
-                  <button className="btn btn-dark btn-sm" onClick={handleConnectAdminBot}>{t('superAdmin.adminBotConnectBtn')}</button>
-                </>
-              ) : (
-                <>
-                  <span className="sa-main">{t('superAdmin.adminBotConnected')}</span>
-                  <button className="btn btn-outline btn-sm" onClick={handleDisconnectAdminBot}>{t('superAdmin.adminBotDisconnectBtn')}</button>
-                </>
-              )}
-            </div>
-
-            <div className="sa-col2" style={{ maxWidth: 420, padding: '0 24px 20px' }}>
-              <label className="sa-label">{t('superAdmin.fieldVenue')}</label>
-              <SearchableSelect
-                options={places.map(p => ({ value: p.id, label: `${p.name} (${p.city})` }))}
-                value={igPlaceId}
-                onChange={setIgPlaceId}
-                placeholder={t('superAdmin.igSelectVenuePh')}
-                searchPlaceholder={t('superAdmin.searchVenuePh')}
-                noResultsText={t('superAdmin.noVenueMatch')}
-              />
-            </div>
-
-            {!igPlaceId && <div className="sa-empty">{t('superAdmin.igSelectVenueHint')}</div>}
-            {igPlaceId && igLoading && <div className="sa-empty">{t('common.loading')}</div>}
-
-            {igPlaceId && !igLoading && (
-              <>
-                {igError && <div className="sa-empty" style={{ color: 'var(--error)' }}>{igError}</div>}
-
-                {/* Instagram OAuth connect/sync — only relevant to that one source;
-                    Telegram-forwarded drafts below don't depend on any of this. */}
-                {igStatus?.enabled ? (
-                  <div className="sa-ig-status">
-                    {!igStatus.connected ? (
-                      <button className="btn btn-dark btn-sm" onClick={handleConnectInstagram}>{t('superAdmin.igConnectBtn')}</button>
-                    ) : (
-                      <>
-                        <div>
-                          <span className="sa-main">@{igStatus.ig_username}</span>
-                          <span className="sa-sub">
-                            {t('superAdmin.igLastSynced')}: {igStatus.last_synced_at ? new Date(igStatus.last_synced_at).toLocaleString() : '—'}
-                          </span>
-                        </div>
-                        <div className="sa-actions">
-                          <button className="btn btn-outline btn-sm" onClick={handleSyncInstagram} disabled={igSyncing}>
-                            {igSyncing ? t('superAdmin.igSyncing') : t('superAdmin.igSyncBtn')}
-                          </button>
-                          <button className="btn btn-outline btn-sm" onClick={handleDisconnectInstagram}>{t('superAdmin.igDisconnectBtn')}</button>
-                        </div>
-                      </>
+              {(pendingEvents.length > 0 || igDrafts.length > 0) && (
+                <section className="sa-card">
+                  <div className="sa-card__head">
+                    <h2>{t('superAdmin.needsAttention')}</h2>
+                  </div>
+                  <div className="sa-attn">
+                    {pendingEvents.length > 0 && (
+                      <button type="button" className="sa-attn__row" onClick={() => setTab('review')}>
+                        <span className="sa-attn__dot" /><SaIcon name="review" />
+                        <span>{t('superAdmin.attnReview', pendingEvents.length)}</span><SaIcon name="arrow" size={16} />
+                      </button>
+                    )}
+                    {igDrafts.length > 0 && (
+                      <button type="button" className="sa-attn__row" onClick={() => setTab('instagram')}>
+                        <span className="sa-attn__dot" /><SaIcon name="instagram" />
+                        <span>{t('superAdmin.attnDrafts', igDrafts.length)}</span><SaIcon name="arrow" size={16} />
+                      </button>
                     )}
                   </div>
-                ) : (
-                  <div className="sa-ig-status"><span className="sa-sub">{t('superAdmin.igNotConfigured')}</span></div>
-                )}
+                </section>
+              )}
 
-                {igDrafts.length === 0 ? (
-                  <div className="sa-empty">{t('superAdmin.igNoDrafts')}</div>
-                ) : (
-                  <div className="sa-banners-list">
-                    {igDrafts.map(d => (
-                      <div key={d.id} className="sa-banner-row">
-                        <div
-                          className="sa-banner-row__thumb"
-                          style={d.image ? { backgroundImage: `url(${d.image})` } : { background: '#1a1a1a' }}
-                        />
-                        <div className="sa-banner-row__info">
-                          <span className="sa-main">{d.title || t('superAdmin.igUntitled')}</span>
-                          <span className="sa-sub">
-                            {d.date} {d.time} · {d.source === 'telegram' ? t('superAdmin.igSourceTelegram') : t('superAdmin.igSourceInstagram')}
-                          </span>
-                          {d.source_permalink && (
-                            <a href={d.source_permalink} target="_blank" rel="noreferrer" className="sa-sub">{t('superAdmin.igViewPost')}</a>
-                          )}
+              <section className="sa-card">
+                <div className="sa-card__head">
+                  <h2>{t('superAdmin.weekTitle')}</h2>
+                  <button type="button" className="sa-link" onClick={() => setTab('events')}>{t('superAdmin.seeAll')}<SaIcon name="arrow" size={15} /></button>
+                </div>
+                {thisWeek.length === 0
+                  ? <SaEmpty icon="events" title={t('superAdmin.weekEmpty')} action={<button className="btn btn-dark btn-sm" onClick={() => setModal({ type: 'event', data: null })}>{t('superAdmin.quickEvent')}</button>} />
+                  : <div className="sa-items">{thisWeek.slice(0, 8).map(ev => eventRow(ev, { compact: true }))}</div>}
+              </section>
+            </div>
+          )}
+
+          {/* ── EVENTS ── */}
+          {tab === 'events' && (
+            <section className="sa-card">
+              <SaToolbar
+                query={query} onQuery={setQuery} placeholder={t('superAdmin.searchEvents')}
+                filters={[
+                  { v: 'upcoming', l: t('superAdmin.filterUpcoming'), c: upcomingEvents.length },
+                  { v: 'past', l: t('superAdmin.filterPast'), c: pastEvents.length },
+                  { v: 'all', l: t('superAdmin.filterAll'), c: events.length },
+                ]}
+                filter={eventFilter} onFilter={setEventFilter}
+              >
+                <button className="btn btn-dark btn-sm sa-toolbar__cta" onClick={() => setModal({ type: 'event', data: null })}><SaIcon name="plus" size={16} />{t('superAdmin.quickEvent')}</button>
+              </SaToolbar>
+              {shownEvents.length === 0
+                ? <SaEmpty icon="search" title={query ? t('superAdmin.nothingFound') : t('superAdmin.noEvents')} />
+                : <div className="sa-items">{shownEvents.map(ev => eventRow(ev))}</div>}
+            </section>
+          )}
+
+          {/* ── EVENTS IN REVIEW (from organizers) ── */}
+          {tab === 'review' && (
+            pendingEvents.length === 0
+              ? <section className="sa-card"><SaEmpty icon="review" title={t('superAdmin.reviewEmpty')} hint={t('superAdmin.reviewEmptyHint')} /></section>
+              : <div className="sa-rcards">{pendingEvents.map(reviewCard)}</div>
+          )}
+
+          {/* ── PLACES ── */}
+          {tab === 'places' && (
+            <section className="sa-card">
+              <SaToolbar query={query} onQuery={setQuery} placeholder={t('superAdmin.searchVenues')}>
+                <button className="btn btn-outline btn-sm" onClick={handleGeocodeMissing} disabled={geocoding} title={t('superAdmin.geocodeButton')}>
+                  <SaIcon name="pin" size={16} />{geocoding ? t('superAdmin.geocodeRunning') : t('superAdmin.geocodeShort')}
+                </button>
+                <button className="btn btn-dark btn-sm sa-toolbar__cta" onClick={() => setModal({ type: 'place', data: null })}><SaIcon name="plus" size={16} />{t('superAdmin.quickVenue')}</button>
+              </SaToolbar>
+              {geocodeResult && (
+                <div className={`sa-note ${geocodeResult.error ? 'is-error' : ''}`}>
+                  {geocodeResult.error ? t('superAdmin.geocodeError') : <>
+                    {t('superAdmin.geocodeDone', geocodeResult.updated, geocodeResult.total)}
+                    {geocodeResult.failed?.length > 0 && t('superAdmin.geocodeFailed', geocodeResult.failed.length)}
+                  </>}
+                </div>
+              )}
+              {shownPlaces.length === 0
+                ? <SaEmpty icon="search" title={query ? t('superAdmin.nothingFound') : t('superAdmin.noVenues')} />
+                : (
+                  <div className="sa-items">
+                    {shownPlaces.map(p => {
+                      const isTop = p.topUntil && p.topUntil > Date.now()
+                      const evCount = events.filter(e => e.placeId === p.id && !isEventPast(e, today)).length
+                      return (
+                        <div key={p.id} className="sa-item">
+                          <button type="button" className="sa-item__main" onClick={() => setModal({ type: 'place', data: p })}>
+                            {p.photos?.[0] ? <img className="sa-item__img sa-item__img--round" src={p.photos[0]} alt="" loading="lazy" /> : <span className="sa-item__img sa-item__img--round sa-item__img--ph"><SaIcon name="places" /></span>}
+                            <span className="sa-item__text">
+                              <span className="sa-item__title">{p.name}</span>
+                              <span className="sa-item__meta">{getPlaceTypeLabel(p, t)} · {p.city}{p.address ? ` · ${p.address}` : ''}</span>
+                              <span className="sa-item__tags">
+                                {isTop && <span className="sa-tag sa-tag--accent"><SaIcon name="boost" size={12} />{t('superAdmin.inTop')}</span>}
+                                {p.tableBookingFreeAccess && <span className="sa-tag"><SaIcon name="table" size={12} />{t('superAdmin.bookingOn')}</span>}
+                                <span className="sa-tag">{t('superAdmin.upcomingCount', evCount)}</span>
+                                {Array.isArray(p.collections) && p.collections.map(slug => {
+                                  const c = COLLECTIONS.find(x => x.slug === slug)
+                                  return c ? <span key={slug} className="sa-tag" title={t(`collectionsList.${c.slug}`)}>{c.icon}</span> : null
+                                })}
+                              </span>
+                            </span>
+                          </button>
+                          <div className="sa-item__side">
+                            <button type="button" className="sa-stat" onClick={() => setModal({ type: 'stats', data: p })} title={t('superAdmin.thViews')}>
+                              <SaIcon name="stats" size={16} />{viewsSummary[p.id] || 0}
+                            </button>
+                            <button type="button" className="sa-iconbtn sa-iconbtn--edit" title={t('superAdmin.edit')} onClick={() => setModal({ type: 'place', data: p })}><SaIcon name="edit" /></button>
+                            <SaMenu items={[
+                              { icon: 'boost', label: isTop ? t('superAdmin.unboostButton') : t('superAdmin.boostButton'), onClick: () => handleToggleBoost(p) },
+                              { icon: p.tableBookingFreeAccess ? 'lock' : 'unlock', label: p.tableBookingFreeAccess ? t('superAdmin.bookingAccessRevokeButton') : t('superAdmin.bookingAccessGrantButton'), onClick: () => handleToggleBookingAccess(p) },
+                              { icon: 'table', label: t('superAdmin.demoBookingButton'), onClick: () => navigate(`/venue/tables?placeId=${p.id}`) },
+                              { icon: 'eye', label: t('superAdmin.openOnSite'), onClick: () => window.open(`/place/${p.id}`, '_blank', 'noopener') },
+                              { icon: 'trash', label: t('common.delete'), danger: true, onClick: () => setConfirm({ type: 'place', id: p.id, name: p.name }) },
+                            ]} />
+                          </div>
                         </div>
-                        <div className="sa-banner-row__actions">
-                          <button className="btn btn-dark btn-sm" onClick={() => openDraftInModal(d)}>{t('superAdmin.igApproveBtn')}</button>
-                          <button className="btn btn-outline btn-sm" onClick={() => handleRejectDraft(d.id)}>{t('superAdmin.igRejectBtn')}</button>
-                        </div>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 )}
-              </>
-            )}
-          </div>
-        )}
+            </section>
+          )}
 
-        {/* ── THREADS (keyword search + reply drafts, superadmin-only) ── */}
-        {tab === 'threads' && (
-          <div className="sa-section">
-            <div className="sa-section__head">
-              <h2>{t('superAdmin.threadsTitle')}</h2>
-            </div>
+          {/* ── ACCOUNTS ── */}
+          {tab === 'accounts' && (
+            <section className="sa-card">
+              <SaToolbar
+                query={query} onQuery={setQuery} placeholder={t('superAdmin.searchAccounts')}
+                filters={[
+                  { v: 'all', l: t('superAdmin.filterAll'), c: venueUsers.length },
+                  { v: 'basic', l: t('superAdmin.noTierOption') },
+                  ...Object.keys(SUBSCRIPTION_TIERS).map(tier => ({ v: tier, l: t(`subscriptionTiers.${tier}`) })),
+                ]}
+                filter={tierFilter} onFilter={setTierFilter}
+              >
+                <button className="btn btn-dark btn-sm sa-toolbar__cta" onClick={() => setModal({ type: 'account', data: null })}><SaIcon name="plus" size={16} />{t('superAdmin.quickAccount')}</button>
+              </SaToolbar>
+              {shownAccounts.length === 0
+                ? <SaEmpty icon="search" title={query || tierFilter !== 'all' ? t('superAdmin.nothingFound') : t('superAdmin.noAccounts')} />
+                : (
+                  <div className="sa-items">
+                    {shownAccounts.map(u => {
+                      const login = u.username || u.email
+                      const shown = revealed.has(u.id)
+                      return (
+                        <div key={u.id} className={`sa-item sa-item--acc ${u.isActive ? '' : 'is-past'}`}>
+                          <div className="sa-item__main sa-item__main--static">
+                            <span className="sa-avatar">{(u.name || login || '?').trim().charAt(0).toUpperCase()}</span>
+                            <span className="sa-item__text">
+                              <span className="sa-item__title">{u.name}</span>
+                              <span className="sa-item__meta"><SaIcon name="places" size={13} />{getPlaceName(u.placeId)}</span>
+                              <span className="sa-cred">
+                                <button type="button" className="sa-cred__chip" onClick={() => copyText(`l${u.id}`, login)} title={t('superAdmin.copy')}>
+                                  <code>{login}</code><SaIcon name={copied === `l${u.id}` ? 'check' : 'copy'} size={13} />
+                                </button>
+                                {u.plainPass && (
+                                  <span className="sa-cred__chip">
+                                    <code>{shown ? u.plainPass : '••••••••'}</code>
+                                    <button type="button" onClick={() => setRevealed(s => { const n = new Set(s); n.has(u.id) ? n.delete(u.id) : n.add(u.id); return n })} title={t('superAdmin.showPassword')}><SaIcon name={shown ? 'x' : 'eye'} size={13} /></button>
+                                    <button type="button" onClick={() => copyText(`p${u.id}`, u.plainPass)} title={t('superAdmin.copy')}><SaIcon name={copied === `p${u.id}` ? 'check' : 'copy'} size={13} /></button>
+                                  </span>
+                                )}
+                              </span>
+                            </span>
+                          </div>
+                          <div className="sa-item__side">
+                            <select className="input sa-tier-select" value={u.subscriptionTier || 'basic'} onChange={e => handleChangeTier(u, e.target.value)} aria-label={t('superAdmin.thAccTier')}>
+                              <option value="basic">{t('superAdmin.noTierOption')}</option>
+                              {Object.keys(SUBSCRIPTION_TIERS).map(tier => (
+                                <option key={tier} value={tier}>{t(`subscriptionTiers.${tier}`)}</option>
+                              ))}
+                            </select>
+                            <SaSwitch on={u.isActive} onChange={() => handleToggleActive(u)} label={u.isActive ? t('superAdmin.active') : t('superAdmin.inactive')} />
+                            <SaMenu items={[
+                              { icon: 'trash', label: t('common.delete'), danger: true, onClick: () => setConfirm({ type: 'account', id: u.id, name: u.name }) },
+                            ]} />
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+            </section>
+          )}
 
-            {threadsError && <div className="sa-empty" style={{ color: 'var(--error)' }}>{threadsError}</div>}
+          {tab === 'instagram' && (
+            <div className="sa-section">
+              <div className="sa-section__head">
+                <h2>{t('superAdmin.igTitle')}</h2>
+              </div>
 
-            {!threadsStatus ? (
-              <div className="sa-empty">{t('common.loading')}</div>
-            ) : !threadsStatus.enabled ? (
-              <div className="sa-empty">{t('superAdmin.threadsNotConfigured')}</div>
-            ) : (
-              <>
-                <div className="sa-ig-status">
-                  {!threadsStatus.connected ? (
-                    <button className="btn btn-dark btn-sm" onClick={handleConnectThreads}>{t('superAdmin.threadsConnectBtn')}</button>
+              <div className="sa-ig-status">
+                {adminBotError && <span className="sa-sub" style={{ color: 'var(--error)' }}>{adminBotError}</span>}
+                {!adminBotStatus ? null : !adminBotStatus.enabled ? (
+                  <span className="sa-sub">{t('superAdmin.adminBotNotConfigured')}</span>
+                ) : !adminBotStatus.connected ? (
+                  <>
+                    <span className="sa-sub">{t('superAdmin.adminBotHint')}</span>
+                    <button className="btn btn-dark btn-sm" onClick={handleConnectAdminBot}>{t('superAdmin.adminBotConnectBtn')}</button>
+                  </>
+                ) : (
+                  <>
+                    <span className="sa-main">{t('superAdmin.adminBotConnected')}</span>
+                    <button className="btn btn-outline btn-sm" onClick={handleDisconnectAdminBot}>{t('superAdmin.adminBotDisconnectBtn')}</button>
+                  </>
+                )}
+              </div>
+
+              <div className="sa-col2" style={{ maxWidth: 420, padding: '0 24px 20px' }}>
+                <label className="sa-label">{t('superAdmin.fieldVenue')}</label>
+                <SearchableSelect
+                  options={places.map(p => ({ value: p.id, label: `${p.name} (${p.city})` }))}
+                  value={igPlaceId}
+                  onChange={setIgPlaceId}
+                  placeholder={t('superAdmin.igSelectVenuePh')}
+                  searchPlaceholder={t('superAdmin.searchVenuePh')}
+                  noResultsText={t('superAdmin.noVenueMatch')}
+                />
+              </div>
+
+              {!igPlaceId && <div className="sa-empty">{t('superAdmin.igSelectVenueHint')}</div>}
+              {igPlaceId && igLoading && <div className="sa-empty">{t('common.loading')}</div>}
+
+              {igPlaceId && !igLoading && (
+                <>
+                  {igError && <div className="sa-empty" style={{ color: 'var(--error)' }}>{igError}</div>}
+
+                  {/* Instagram OAuth connect/sync — only relevant to that one source;
+                      Telegram-forwarded drafts below don't depend on any of this. */}
+                  {igStatus?.enabled ? (
+                    <div className="sa-ig-status">
+                      {!igStatus.connected ? (
+                        <button className="btn btn-dark btn-sm" onClick={handleConnectInstagram}>{t('superAdmin.igConnectBtn')}</button>
+                      ) : (
+                        <>
+                          <div>
+                            <span className="sa-main">@{igStatus.ig_username}</span>
+                            <span className="sa-sub">
+                              {t('superAdmin.igLastSynced')}: {igStatus.last_synced_at ? new Date(igStatus.last_synced_at).toLocaleString() : '—'}
+                            </span>
+                          </div>
+                          <div className="sa-actions">
+                            <button className="btn btn-outline btn-sm" onClick={handleSyncInstagram} disabled={igSyncing}>
+                              {igSyncing ? t('superAdmin.igSyncing') : t('superAdmin.igSyncBtn')}
+                            </button>
+                            <button className="btn btn-outline btn-sm" onClick={handleDisconnectInstagram}>{t('superAdmin.igDisconnectBtn')}</button>
+                          </div>
+                        </>
+                      )}
+                    </div>
                   ) : (
-                    <>
-                      <div>
-                        <span className="sa-main">@{threadsStatus.username}</span>
-                        <span className="sa-sub">
-                          {t('superAdmin.igLastSynced')}: {threadsStatus.last_synced_at ? new Date(threadsStatus.last_synced_at).toLocaleString() : '—'}
-                        </span>
-                      </div>
-                      <div className="sa-actions">
-                        <button className="btn btn-outline btn-sm" onClick={handleSyncThreads} disabled={threadsSyncing}>
-                          {threadsSyncing ? t('superAdmin.igSyncing') : t('superAdmin.threadsSyncBtn')}
-                        </button>
-                        <button className="btn btn-outline btn-sm" onClick={handleDisconnectThreads}>{t('superAdmin.igDisconnectBtn')}</button>
-                      </div>
-                    </>
+                    <div className="sa-ig-status"><span className="sa-sub">{t('superAdmin.igNotConfigured')}</span></div>
                   )}
-                </div>
 
-                {threadsStatus.connected && (
-                  threadsDrafts.length === 0 ? (
-                    <div className="sa-empty">{t('superAdmin.threadsNoDrafts')}</div>
+                  {igDrafts.length === 0 ? (
+                    <div className="sa-empty">{t('superAdmin.igNoDrafts')}</div>
                   ) : (
                     <div className="sa-banners-list">
-                      {threadsDrafts.map(d => (
-                        <div key={d.id} className="sa-banner-row" style={{ alignItems: 'flex-start' }}>
+                      {igDrafts.map(d => (
+                        <div key={d.id} className="sa-banner-row">
+                          <div
+                            className="sa-banner-row__thumb"
+                            style={d.image ? { backgroundImage: `url(${d.image})` } : { background: '#1a1a1a' }}
+                          />
                           <div className="sa-banner-row__info">
-                            <span className="sa-main">@{d.source_username}</span>
-                            <span className="sa-sub">{d.source_text}</span>
+                            <span className="sa-main">{d.title || t('superAdmin.igUntitled')}</span>
+                            <span className="sa-sub">
+                              {d.date} {d.time} · {d.source === 'telegram' ? t('superAdmin.igSourceTelegram') : t('superAdmin.igSourceInstagram')}
+                            </span>
                             {d.source_permalink && (
-                              <a href={d.source_permalink} target="_blank" rel="noreferrer" className="sa-sub">{t('superAdmin.threadsViewPost')}</a>
+                              <a href={d.source_permalink} target="_blank" rel="noreferrer" className="sa-sub">{t('superAdmin.igViewPost')}</a>
                             )}
-                            <textarea
-                              className="input textarea"
-                              style={{ marginTop: 8 }}
-                              rows={2}
-                              value={threadsEdits[d.id] ?? d.drafted_reply ?? ''}
-                              onChange={e => setThreadsEdits(prev => ({ ...prev, [d.id]: e.target.value }))}
-                            />
                           </div>
                           <div className="sa-banner-row__actions">
-                            <button className="btn btn-dark btn-sm" onClick={() => handleApproveThreadsDraft(d)}>{t('superAdmin.threadsApproveBtn')}</button>
-                            <button className="btn btn-outline btn-sm" onClick={() => handleRejectThreadsDraft(d.id)}>{t('superAdmin.igRejectBtn')}</button>
+                            <button className="btn btn-dark btn-sm" onClick={() => openDraftInModal(d)}>{t('superAdmin.igApproveBtn')}</button>
+                            <button className="btn btn-outline btn-sm" onClick={() => handleRejectDraft(d.id)}>{t('superAdmin.igRejectBtn')}</button>
                           </div>
                         </div>
                       ))}
                     </div>
-                  )
-                )}
-              </>
-            )}
-          </div>
-        )}
-
-        {/* ── BANNERS ── */}
-        {tab === 'banners' && (
-          <div className="sa-section">
-            <div className="sa-section__head">
-              <h2>{t('superAdmin.bannersTitle')}</h2>
-              <button className="btn btn-dark btn-sm" onClick={() => setModal({ type: 'banner', data: null })}>{t('superAdmin.addBanner')}</button>
+                  )}
+                </>
+              )}
             </div>
-            {banners.length === 0 ? (
-              <div className="sa-empty">
-                <p>{t('superAdmin.noBannersTitle')}</p>
+          )}
+
+          {/* ── THREADS (keyword search + reply drafts, superadmin-only) ── */}
+          {tab === 'threads' && (
+            <div className="sa-section">
+              <div className="sa-section__head">
+                <h2>{t('superAdmin.threadsTitle')}</h2>
               </div>
-            ) : (
-              <div className="sa-banners-list">
-                {[...banners].sort((a, b) => a.sortOrder - b.sortOrder).map(b => {
-                  const mark = COLLECTIONS.find(m => m.slug === b.linkSlug)
-                  return (
-                    <div key={b.id} className={`sa-banner-row ${!b.active ? 'inactive' : ''}`}>
+
+              {threadsError && <div className="sa-empty" style={{ color: 'var(--error)' }}>{threadsError}</div>}
+
+              {!threadsStatus ? (
+                <div className="sa-empty">{t('common.loading')}</div>
+              ) : !threadsStatus.enabled ? (
+                <div className="sa-empty">{t('superAdmin.threadsNotConfigured')}</div>
+              ) : (
+                <>
+                  <div className="sa-ig-status">
+                    {!threadsStatus.connected ? (
+                      <button className="btn btn-dark btn-sm" onClick={handleConnectThreads}>{t('superAdmin.threadsConnectBtn')}</button>
+                    ) : (
+                      <>
+                        <div>
+                          <span className="sa-main">@{threadsStatus.username}</span>
+                          <span className="sa-sub">
+                            {t('superAdmin.igLastSynced')}: {threadsStatus.last_synced_at ? new Date(threadsStatus.last_synced_at).toLocaleString() : '—'}
+                          </span>
+                        </div>
+                        <div className="sa-actions">
+                          <button className="btn btn-outline btn-sm" onClick={handleSyncThreads} disabled={threadsSyncing}>
+                            {threadsSyncing ? t('superAdmin.igSyncing') : t('superAdmin.threadsSyncBtn')}
+                          </button>
+                          <button className="btn btn-outline btn-sm" onClick={handleDisconnectThreads}>{t('superAdmin.igDisconnectBtn')}</button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  {threadsStatus.connected && (
+                    threadsDrafts.length === 0 ? (
+                      <div className="sa-empty">{t('superAdmin.threadsNoDrafts')}</div>
+                    ) : (
+                      <div className="sa-banners-list">
+                        {threadsDrafts.map(d => (
+                          <div key={d.id} className="sa-banner-row" style={{ alignItems: 'flex-start' }}>
+                            <div className="sa-banner-row__info">
+                              <span className="sa-main">@{d.source_username}</span>
+                              <span className="sa-sub">{d.source_text}</span>
+                              {d.source_permalink && (
+                                <a href={d.source_permalink} target="_blank" rel="noreferrer" className="sa-sub">{t('superAdmin.threadsViewPost')}</a>
+                              )}
+                              <textarea
+                                className="input textarea"
+                                style={{ marginTop: 8 }}
+                                rows={2}
+                                value={threadsEdits[d.id] ?? d.drafted_reply ?? ''}
+                                onChange={e => setThreadsEdits(prev => ({ ...prev, [d.id]: e.target.value }))}
+                              />
+                            </div>
+                            <div className="sa-banner-row__actions">
+                              <button className="btn btn-dark btn-sm" onClick={() => handleApproveThreadsDraft(d)}>{t('superAdmin.threadsApproveBtn')}</button>
+                              <button className="btn btn-outline btn-sm" onClick={() => handleRejectThreadsDraft(d.id)}>{t('superAdmin.igRejectBtn')}</button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )
+                  )}
+                </>
+              )}
+            </div>
+          )}
+
+          {/* ── BANNERS ── */}
+          {tab === 'banners' && (
+            <div className="sa-section">
+              <div className="sa-section__head">
+                <h2>{t('superAdmin.bannersTitle')}</h2>
+                <button className="btn btn-dark btn-sm" onClick={() => setModal({ type: 'banner', data: null })}>{t('superAdmin.addBanner')}</button>
+              </div>
+              {banners.length === 0 ? (
+                <div className="sa-empty">
+                  <p>{t('superAdmin.noBannersTitle')}</p>
+                </div>
+              ) : (
+                <div className="sa-banners-list">
+                  {[...banners].sort((a, b) => a.sortOrder - b.sortOrder).map(b => {
+                    const mark = COLLECTIONS.find(m => m.slug === b.linkSlug)
+                    return (
+                      <div key={b.id} className={`sa-banner-row ${!b.active ? 'inactive' : ''}`}>
+                        <div
+                          className="sa-banner-row__thumb"
+                          style={b.image ? { backgroundImage: `url(${b.image})` } : { background: b.bgColor }}
+                        >
+                          <div className="sa-banner-row__thumb-overlay" />
+                          <span className="sa-banner-row__title-preview">{b.title}</span>
+                        </div>
+                        <div className="sa-banner-row__info">
+                          <span className="sa-main">{b.title}</span>
+                          {b.subtitle && <span className="sa-sub">{b.subtitle}</span>}
+                          <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+                            <span className="sa-mark-badge" style={{ fontSize: 12 }}>
+                              {mark ? `${mark.icon} ${t(`collectionsList.${mark.slug}`)}` : b.linkSlug}
+                            </span>
+                            <span className="sa-sub">{t('superAdmin.order', b.sortOrder)}</span>
+                          </div>
+                        </div>
+                        <div className="sa-banner-row__actions">
+                          <button
+                            className={`sa-toggle ${b.active ? 'sa-toggle--active' : 'sa-toggle--inactive'}`}
+                            onClick={() => handleToggleBanner(b)}
+                          >
+                            {b.active ? t('superAdmin.active') : t('superAdmin.inactive')}
+                          </button>
+                          <button className="sa-icon-btn" onClick={() => setModal({ type: 'banner', data: b })}>✏️</button>
+                          <button className="sa-icon-btn sa-btn-icon--danger" onClick={() => setConfirm({ type: 'banner', id: b.id, name: b.title })}>🗑️</button>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ── CURATED LISTS (авторські підбірки) ── */}
+          {tab === 'curated' && (
+            <div className="sa-section">
+              <div className="sa-section__head">
+                <h2>{t('superAdmin.curatedTitle')}</h2>
+                <button className="btn btn-dark btn-sm" onClick={() => setModal({ type: 'curated', data: null })}>{t('superAdmin.addCuratedList')}</button>
+              </div>
+              {curatedLists.length === 0 ? (
+                <div className="sa-empty">
+                  <p>{t('superAdmin.noCuratedTitle')}</p>
+                </div>
+              ) : (
+                <div className="sa-banners-list">
+                  {[...curatedLists].sort((a, b) => a.sortOrder - b.sortOrder).map(c => (
+                    <div key={c.id} className={`sa-banner-row ${!c.active ? 'inactive' : ''}`}>
                       <div
                         className="sa-banner-row__thumb"
-                        style={b.image ? { backgroundImage: `url(${b.image})` } : { background: b.bgColor }}
+                        style={c.coverImage ? { backgroundImage: `url(${c.coverImage})` } : { background: '#1a1a1a' }}
                       >
                         <div className="sa-banner-row__thumb-overlay" />
-                        <span className="sa-banner-row__title-preview">{b.title}</span>
+                        <span className="sa-banner-row__title-preview">{c.icon} {c.title}</span>
                       </div>
                       <div className="sa-banner-row__info">
-                        <span className="sa-main">{b.title}</span>
-                        {b.subtitle && <span className="sa-sub">{b.subtitle}</span>}
+                        <span className="sa-main">{c.title}</span>
+                        <span className="sa-sub">{c.authorName}{c.authorRole ? ` · ${c.authorRole}` : ''}</span>
                         <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
                           <span className="sa-mark-badge" style={{ fontSize: 12 }}>
-                            {mark ? `${mark.icon} ${t(`collectionsList.${mark.slug}`)}` : b.linkSlug}
+                            {t('curated.placesCount', c.placeIds.length)}
                           </span>
-                          <span className="sa-sub">{t('superAdmin.order', b.sortOrder)}</span>
+                          <span className="sa-sub">{t('superAdmin.order', c.sortOrder)}</span>
                         </div>
                       </div>
                       <div className="sa-banner-row__actions">
                         <button
-                          className={`sa-toggle ${b.active ? 'sa-toggle--active' : 'sa-toggle--inactive'}`}
-                          onClick={() => handleToggleBanner(b)}
+                          className={`sa-toggle ${c.active ? 'sa-toggle--active' : 'sa-toggle--inactive'}`}
+                          onClick={() => handleToggleCuratedList(c)}
                         >
-                          {b.active ? t('superAdmin.active') : t('superAdmin.inactive')}
+                          {c.active ? t('superAdmin.active') : t('superAdmin.inactive')}
                         </button>
-                        <button className="sa-icon-btn" onClick={() => setModal({ type: 'banner', data: b })}>✏️</button>
-                        <button className="sa-icon-btn sa-btn-icon--danger" onClick={() => setConfirm({ type: 'banner', id: b.id, name: b.title })}>🗑️</button>
+                        <button className="sa-icon-btn" onClick={() => setModal({ type: 'curated', data: c })}>✏️</button>
+                        <button className="sa-icon-btn sa-btn-icon--danger" onClick={() => setConfirm({ type: 'curated', id: c.id, name: c.title })}>🗑️</button>
                       </div>
                     </div>
-                  )
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* ── CURATED LISTS (авторські підбірки) ── */}
-        {tab === 'curated' && (
-          <div className="sa-section">
-            <div className="sa-section__head">
-              <h2>{t('superAdmin.curatedTitle')}</h2>
-              <button className="btn btn-dark btn-sm" onClick={() => setModal({ type: 'curated', data: null })}>{t('superAdmin.addCuratedList')}</button>
-            </div>
-            {curatedLists.length === 0 ? (
-              <div className="sa-empty">
-                <p>{t('superAdmin.noCuratedTitle')}</p>
-              </div>
-            ) : (
-              <div className="sa-banners-list">
-                {[...curatedLists].sort((a, b) => a.sortOrder - b.sortOrder).map(c => (
-                  <div key={c.id} className={`sa-banner-row ${!c.active ? 'inactive' : ''}`}>
-                    <div
-                      className="sa-banner-row__thumb"
-                      style={c.coverImage ? { backgroundImage: `url(${c.coverImage})` } : { background: '#1a1a1a' }}
-                    >
-                      <div className="sa-banner-row__thumb-overlay" />
-                      <span className="sa-banner-row__title-preview">{c.icon} {c.title}</span>
-                    </div>
-                    <div className="sa-banner-row__info">
-                      <span className="sa-main">{c.title}</span>
-                      <span className="sa-sub">{c.authorName}{c.authorRole ? ` · ${c.authorRole}` : ''}</span>
-                      <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
-                        <span className="sa-mark-badge" style={{ fontSize: 12 }}>
-                          {t('curated.placesCount', c.placeIds.length)}
-                        </span>
-                        <span className="sa-sub">{t('superAdmin.order', c.sortOrder)}</span>
-                      </div>
-                    </div>
-                    <div className="sa-banner-row__actions">
-                      <button
-                        className={`sa-toggle ${c.active ? 'sa-toggle--active' : 'sa-toggle--inactive'}`}
-                        onClick={() => handleToggleCuratedList(c)}
-                      >
-                        {c.active ? t('superAdmin.active') : t('superAdmin.inactive')}
-                      </button>
-                      <button className="sa-icon-btn" onClick={() => setModal({ type: 'curated', data: c })}>✏️</button>
-                      <button className="sa-icon-btn sa-btn-icon--danger" onClick={() => setConfirm({ type: 'curated', id: c.id, name: c.title })}>🗑️</button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* ── ACCOUNTS ── */}
-        {tab === 'accounts' && (
-          <div className="sa-section">
-            <div className="sa-section__head">
-              <h2>{t('superAdmin.accountsTitle')}</h2>
-              <button className="btn btn-dark btn-sm" onClick={() => setModal({ type: 'account', data: null })}>{t('superAdmin.createAccount')}</button>
-            </div>
-            <div className="sa-table-wrap">
-              <table className="sa-table">
-                <thead><tr>
-                  <th>{t('superAdmin.thAccName')}</th><th>{t('superAdmin.thAccLogin')}</th><th>{t('superAdmin.thAccPassword')}</th><th>{t('superAdmin.thAccVenue')}</th><th>{t('superAdmin.thAccTier')}</th><th>{t('superAdmin.thAccStatus')}</th><th>{t('superAdmin.thActions')}</th>
-                </tr></thead>
-                <tbody>
-                  {venueUsers.map(u => (
-                    <tr key={u.id}>
-                      <td><span className="sa-main">{u.name}</span></td>
-                      <td><code style={{fontSize:13}}>{u.username || u.email}</code></td>
-                      <td><code style={{fontSize:13, color: u.plainPass ? 'var(--text)' : 'var(--text-3)'}}>{u.plainPass || '—'}</code></td>
-                      <td className="sa-muted">{getPlaceName(u.placeId)}</td>
-                      <td>
-                        <select
-                          className="input sa-tier-select"
-                          value={u.subscriptionTier || 'basic'}
-                          onChange={e => handleChangeTier(u, e.target.value)}
-                        >
-                          <option value="basic">{t('superAdmin.noTierOption')}</option>
-                          {Object.keys(SUBSCRIPTION_TIERS).map(tier => (
-                            <option key={tier} value={tier}>{t(`subscriptionTiers.${tier}`)}</option>
-                          ))}
-                        </select>
-                      </td>
-                      <td>
-                        <button className={`sa-toggle ${u.isActive ? 'sa-toggle--active' : 'sa-toggle--inactive'}`} onClick={() => handleToggleActive(u)}>
-                          {u.isActive ? t('superAdmin.active') : t('superAdmin.inactive')}
-                        </button>
-                      </td>
-                      <td>
-                        <div className="sa-actions">
-                          <button className="sa-icon-btn" onClick={() => setConfirm({ type: 'account', id: u.id, name: u.name })}>🗑️</button>
-                        </div>
-                      </td>
-                    </tr>
                   ))}
-                </tbody>
-              </table>
-              {venueUsers.length === 0 && <div className="sa-empty">{t('superAdmin.noAccounts')}</div>}
+                </div>
+              )}
             </div>
-          </div>
-        )}
+          )}
+        </main>
       </div>
 
       {/* ── Modals ── */}
@@ -1696,7 +1795,7 @@ export default function SuperAdminPage() {
         </Modal>
       )}
       {modal?.type === 'event' && (
-        <Modal title={modal.data ? t('superAdmin.modalEditEvent') : t('superAdmin.modalNewEvent')} onClose={() => setModal(null)}>
+        <Modal title={modal.data?.id ? t('superAdmin.modalEditEvent') : t('superAdmin.modalNewEvent')} onClose={() => setModal(null)}>
           <EventForm initial={modal.data} places={places} onSave={handleSaveEvent} onClose={() => setModal(null)} />
         </Modal>
       )}
