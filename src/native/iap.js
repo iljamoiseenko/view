@@ -75,7 +75,28 @@ export async function restore() {
   return purchases.length
 }
 
-export const manageSubscriptions = () => NativePurchases.manageSubscriptions()
+// Apple's own subscription sheet — the only place an App Store plan can be
+// cancelled. Resolves once the sheet is closed.
+export async function openAppleSubscriptions() {
+  try {
+    await NativePurchases.manageSubscriptions()
+  } catch (err) {
+    console.warn('[iap] subscription sheet failed, opening the App Store page', err)
+    window.open('https://apps.apple.com/account/subscriptions', '_blank')
+  }
+}
+
+// Whether the App Store plan on this iPhone will renew; null when unknown.
+export async function appleWillRenew() {
+  if (!isNative) return null
+  try {
+    const { purchases } = await NativePurchases.getPurchases({ productType: PURCHASE_TYPE.SUBS, onlyCurrentEntitlements: true })
+    const plan = purchases.find(p => ALL_SUBSCRIPTION_IDS.includes(p.productIdentifier))
+    return typeof plan?.willCancel === 'boolean' ? !plan.willCancel : null
+  } catch {
+    return null
+  }
+}
 
 // On launch (signed-in venue): deliver anything bought but not yet confirmed —
 // e.g. the app was closed or offline right after paying.

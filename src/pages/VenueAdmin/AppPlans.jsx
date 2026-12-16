@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/LanguageContext'
 import { SUBSCRIPTION_TIERS } from '../../data/initialData'
-import { buy, restore, manageSubscriptions, loadProducts, iapAvailable, PLAN_PERIODS } from '../../native/iap'
+import { buy, restore, loadProducts, iapAvailable, PLAN_PERIODS } from '../../native/iap'
 import { isAppShell } from '../../native/platform'
+import SubscriptionManage from './SubscriptionManage'
 import './AppPlans.css'
 
 // Plans tab of the venue dashboard in the iOS app: the same plans as on the
@@ -133,10 +134,12 @@ export default function AppPlans() {
     <div className="app-plans">
       <div style={{ padding: '20px 28px 0' }}>
         <p className="va-plans-sub">{t('venueAdmin.subscriptionSub')}</p>
-        {active && until && (
+        {active && until && !currentUser.subscriptionSource && (
           <p className="va-plans-renewal">{t('appPlans.activeUntil', t(`subscriptionTiers.${currentUser.subscriptionTier}`), until)}</p>
         )}
       </div>
+
+      <SubscriptionManage />
 
       {!failed && (
         <div className="app-plans__periods" role="radiogroup">
@@ -195,11 +198,6 @@ export default function AppPlans() {
         <button type="button" className="btn btn-outline" disabled={!!busy} onClick={handleRestore}>
           {busy === 'restore' ? t('appPlans.restoring') : t('appPlans.restore')}
         </button>
-        {viaApple && (
-          <button type="button" className="btn btn-outline" onClick={() => manageSubscriptions().catch(() => {})}>
-            {t('appPlans.manage')}
-          </button>
-        )}
       </div>
 
       <p className="app-plans__legal">

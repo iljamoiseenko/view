@@ -41,7 +41,9 @@ function publicUser(user) {
     subscriptionTier: user.subscription_tier || 'basic',
     subscriptionStatus: user.subscription_status || 'inactive',
     subscriptionRenewsAt: user.subscription_renews_at || null,
-    subscriptionAutoRenew: !!user.wayforpay_rec_token,
+    subscriptionAutoRenew: user.subscription_source === 'apple'
+      ? user.apple_auto_renew !== 0
+      : !!user.wayforpay_rec_token,
     // 'apple' when the plan was bought in the iOS app (managed in the App Store)
     subscriptionSource: user.subscription_source || null,
     telegramLinked: !!user.telegram_chat_id,

@@ -1,0 +1,63 @@
+.sub-manage {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg);
+  color: var(--text);
+}
+.sub-manage__plan {
+  font-size: 17px;
+}
+.sub-manage__date {
+  font-size: 14px;
+  color: var(--text-2);
+}
+.sub-manage__btn {
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+}
+.sub-manage__btn--danger {
+  color: #DC2626;
+}
+.sub-manage__btn:disabled {
+  opacity: 0.5;
+}
+.sub-manage small {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-3);
+}
+.sub-manage__error {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #DC2626;
+}
+.app-plans .sub-manage {
+  margin: 16px 28px 0;
+}
+@media (max-width: 640px) {
+  .app-plans .sub-manage {
+    margin-left: 16px;
+    margin-right: 16px;
+  }
+}
+.va-page--app .app-plans .sub-manage {
+  margin-left: 0;
+  margin-right: 0;
+}
+.acc-inner .sub-manage {
+  margin-bottom: 22px;
+}

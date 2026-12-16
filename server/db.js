@@ -378,6 +378,13 @@ if (!usersCols.includes('apple_account_token')) {
   db.prepare('ALTER TABLE users ADD COLUMN subscription_source TEXT').run()
   console.log('[db] Migration: added Apple in-app purchase columns to users')
 }
+// App Store plan: purchase date of the transaction currently applied (to tell
+// older ones apart) and whether it renews (0 after the user cancels).
+if (!usersCols.includes('apple_auto_renew')) {
+  db.prepare('ALTER TABLE users ADD COLUMN apple_auto_renew INTEGER').run()
+  db.prepare('ALTER TABLE users ADD COLUMN apple_purchased_at INTEGER').run()
+  console.log('[db] Migration: added `apple_auto_renew`/`apple_purchased_at` columns to users')
+}
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_apple_token ON users (apple_account_token) WHERE apple_account_token IS NOT NULL')
 
 // Events submitted by organizers (guest accounts, "+ Додати івент" in the app)

@@ -8,6 +8,7 @@ import { isAppShell, isNative } from '../../native/platform'
 import { getThemePref, setThemePref } from '../../native/theme'
 import { Haptics, ImpactStyle } from '@capacitor/haptics'
 import FeedbackModal from '../../components/Footer/FeedbackModal'
+import SubscriptionManage from '../VenueAdmin/SubscriptionManage'
 import { Row } from '../AccountPage/AccountPage'
 import '../AccountPage/AccountPage.css'
 import './SettingsPage.css'
@@ -82,6 +83,13 @@ export default function SettingsPage() {
                 </button>
               ))}
             </div>
+          </>
+        )}
+
+        {isAppShell && currentUser?.subscriptionStatus === 'active' && currentUser.subscriptionSource && (
+          <>
+            <p className="set-caption">{t('settings.subscription')}</p>
+            <SubscriptionManage />
           </>
         )}
 

@@ -71,6 +71,7 @@ async function verify(method, jws) {
 }
 
 const verifyTransaction = jws => verify('verifyAndDecodeTransaction', jws)
+const verifyRenewalInfo = jws => verify('verifyAndDecodeRenewalInfo', jws)
 const verifyNotification = payload => verify('verifyAndDecodeNotification', payload)
 
 // Record a transaction in `payments` once (Apple may deliver it more than
@@ -126,15 +127,24 @@ function applyTransaction(user, tx, { revoked = false, endedStatus = 'refunded' 
   const active = !gone && expiresAt > Date.now()
   recordPayment(user.id, tx, product.tier, gone ? goneStatus : 'approved')
 
-  // An older transaction arriving late must not roll back a newer one.
-  const current = db.prepare('SELECT subscription_source, subscription_renews_at FROM users WHERE id = ?').get(user.id)
-  if (!gone && current.subscription_source === 'apple' && (current.subscription_renews_at || 0) > expiresAt) return
+  // An older transaction arriving late must not roll back a newer one. Compared
+  // by purchase date, not expiry: upgrading from a 6-month plan to a monthly
+  // one gives a newer transaction that expires sooner.
+  const purchasedAt = Number(tx.purchaseDate) || 0
+  const current = db.prepare('SELECT subscription_source, apple_purchased_at FROM users WHERE id = ?').get(user.id)
+  const currentAt = current.subscription_source === 'apple' ? current.apple_purchased_at || 0 : 0
+  if (!gone && currentAt > purchasedAt) return
+  // Buying or renewing means it renews; restoring the same purchase again must
+  // not undo a cancellation (that state comes from Apple's notifications).
+  if (active && purchasedAt > currentAt) {
+    db.prepare('UPDATE users SET apple_auto_renew = 1 WHERE id = ?').run(user.id)
+  }
 
   db.prepare(`
     UPDATE users SET subscription_tier = ?, subscription_status = ?, subscription_renews_at = ?,
-      subscription_source = 'apple', apple_original_transaction_id = ?
+      subscription_source = 'apple', apple_original_transaction_id = ?, apple_purchased_at = ?
     WHERE id = ?
-  `).run(product.tier, active ? 'active' : 'inactive', expiresAt || null, String(tx.originalTransactionId), user.id)
+  `).run(product.tier, active ? 'active' : 'inactive', expiresAt || null, String(tx.originalTransactionId), purchasedAt, user.id)
 
   // Never bill twice: an App Store subscription replaces a WayForPay one.
   if (active && user.wayforpay_rec_token) {
@@ -166,6 +176,14 @@ async function handleNotification(signedPayload) {
     revoked: NOTIFICATIONS_REVOKING.has(type),
     endedStatus: type === 'EXPIRED' || type === 'GRACE_PERIOD_EXPIRED' ? 'expired' : 'refunded',
   })
+  // Cancelled (or resumed) in the App Store: access stays until the paid
+  // period ends, only the renewal changes.
+  const signedRenewal = notification.data?.signedRenewalInfo
+  if (signedRenewal) {
+    const renewal = await verifyRenewalInfo(signedRenewal)
+    db.prepare('UPDATE users SET apple_auto_renew = ? WHERE id = ? AND apple_original_transaction_id = ?')
+      .run(renewal.autoRenewStatus === 1 ? 1 : 0, user.id, String(tx.originalTransactionId))
+  }
   console.log(`[apple-iap] ${type}${notification.subtype ? `/${notification.subtype}` : ''} → user ${user.id}, ${tx.productId}`)
 }
 
