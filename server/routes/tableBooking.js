@@ -3,8 +3,15 @@ const jwt = require('jsonwebtoken')
 const db = require('../db')
 const { requireAuth, JWT_SECRET } = require('../middleware/auth')
 const { expireIfPastDue } = require('../subscriptionTiers')
-const { notifyOwnerOfBooking, notifyGuestOfBooking, notifyGuestOfOwnerConfirm, createLinkToken } = require('../telegram')
+const { notifyOwnerOfBooking, notifyGuestOfBooking, notifyGuestOfOwnerConfirm, notifyBookingCancelled, createLinkToken } = require('../telegram')
 const { kyivDateString, kyivMinutesNow } = require('../kyivDate')
+
+// Real calendar date + time, so garbage can't slip past the string comparisons below.
+function isValidSlot(date, time) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date)) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(time))) return false
+  const d = new Date(`${date}T00:00:00Z`)
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === date
+}
 
 function isPastSlot(date, time) {
   if (date !== kyivDateString()) return date < kyivDateString()
@@ -252,8 +259,12 @@ function placeHasBookingAccess(placeId, req) {
   if (!BOOKING_REQUIRES_SUBSCRIPTION) return true
   if (req && isSuperadminRequest(req)) return true
   if (placeHasFreeBookingAccess(placeId)) return true
-  const owner = db.prepare(`SELECT subscription_status, subscription_tier FROM users WHERE place_id = ? AND role = 'venue'`).get(placeId)
-  return owner?.subscription_status === 'active' && owner?.subscription_tier === 'premium'
+  // Any of the venue's accounts may hold the plan, and one that has run out
+  // stops counting even if its owner hasn't opened the cabinet since.
+  return !!db.prepare(`
+    SELECT 1 FROM users WHERE place_id = ? AND role = 'venue' AND subscription_status = 'active' AND subscription_tier = 'premium'
+      AND (subscription_renews_at IS NULL OR subscription_renews_at >= ?)
+  `).get(placeId, Date.now())
 }
 
 // GET /api/table-booking/:placeId/floors — public, lightweight list for floor tabs
@@ -484,6 +495,7 @@ router.post('/:placeId/bookings', (req, res) => {
   if (!looksLikePhone(guestPhone)) {
     return res.status(400).json({ error: 'INVALID_PHONE' })
   }
+  if (!isValidSlot(date, time)) return res.status(400).json({ error: 'INVALID_DATE' })
   const today = kyivDateString()
   if (isPastSlot(date, time)) return res.status(400).json({ error: 'Date is in the past' })
 
@@ -508,6 +520,10 @@ router.post('/:placeId/bookings', (req, res) => {
     throw err
   }
 
+  // Staff can seat more people by hand (an extra chair); a guest can't.
+  const guests = Math.max(1, Math.round(Number(partySize)) || 2)
+  if (table.seats && guests > table.seats) return res.status(400).json({ error: 'PARTY_TOO_LARGE' })
+
   const id = 'bk' + Date.now() + Math.random().toString(36).slice(2, 7)
   const userId = getOptionalGuestUserId(req)
   const cleanedOccasion = cleanOccasion(occasion)
@@ -530,18 +546,18 @@ router.post('/:placeId/bookings', (req, res) => {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed', 'online', ?, ?, ?)
   `).run(
     id, placeId, tableId, date, time, duration, guestName.trim(), guestPhone.trim(),
-    Number(partySize) || 2, cleanedOccasion, note || null, userId, existingChatId || null, Date.now()
+    guests, cleanedOccasion, note || null, userId, existingChatId || null, Date.now()
   )
 
   const created = db.prepare('SELECT * FROM table_bookings WHERE id = ?').get(id)
   notifyOwnerOfBooking(placeId, {
-    id, date, time, partySize: Number(partySize) || 2, tableLabel: table.label,
+    id, date, time, partySize: guests, tableLabel: table.label,
     guestName: guestName.trim(), guestPhone: guestPhone.trim(), occasion: cleanedOccasion, note,
   })
   if (existingChatId) {
     const place = db.prepare('SELECT name FROM places WHERE id = ?').get(placeId)
     notifyGuestOfBooking(existingChatId, {
-      date, time, partySize: Number(partySize) || 2, tableLabel: table.label,
+      date, time, partySize: guests, tableLabel: table.label,
     }, place?.name || '')
   }
   res.status(201).json({
@@ -591,6 +607,7 @@ router.post('/:placeId/bookings/manual', requireAuth, (req, res) => {
   if (guestPhone?.trim() && !looksLikePhone(guestPhone)) {
     return res.status(400).json({ error: 'INVALID_PHONE' })
   }
+  if (!isValidSlot(date, time)) return res.status(400).json({ error: 'INVALID_DATE' })
   if (isPastSlot(date, time)) return res.status(400).json({ error: 'Date is in the past' })
 
   let duration, table
@@ -664,7 +681,9 @@ router.delete('/bookings/:id', requireAuth, (req, res) => {
   const isOwnBooking = req.user.role === 'user' && booking.user_id === req.user.id
   if (!isOwnBooking && !assertOwnerOrSuperadmin(req, res, booking.place_id)) return
 
-  db.prepare("UPDATE table_bookings SET status = 'cancelled' WHERE id = ?").run(req.params.id)
+  // Already cancelled (a double tap, or from Telegram) — don't notify twice.
+  const { changes } = db.prepare("UPDATE table_bookings SET status = 'cancelled' WHERE id = ? AND status != 'cancelled'").run(req.params.id)
+  if (changes) notifyBookingCancelled(req.params.id, isOwnBooking ? 'guest' : 'venue')
   res.json({ ok: true })
 })
 

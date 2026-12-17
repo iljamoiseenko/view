@@ -385,6 +385,15 @@ if (!usersCols.includes('apple_auto_renew')) {
   db.prepare('ALTER TABLE users ADD COLUMN apple_purchased_at INTEGER').run()
   console.log('[db] Migration: added `apple_auto_renew`/`apple_purchased_at` columns to users')
 }
+// Plan given by a superadmin (subscription_source = 'admin'): when it was given,
+// so an App Store purchase made before that can't overwrite it.
+if (!usersCols.includes('plan_granted_at')) {
+  db.prepare('ALTER TABLE users ADD COLUMN plan_granted_at INTEGER').run()
+  console.log('[db] Migration: added `plan_granted_at` column to users')
+}
+// A negative balance used to count as "has credits" and would also swallow the
+// next paid or granted one.
+db.prepare('UPDATE users SET event_credits = 0 WHERE event_credits < 0').run()
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_apple_token ON users (apple_account_token) WHERE apple_account_token IS NOT NULL')
 
 // Events submitted by organizers (guest accounts, "+ Додати івент" in the app)

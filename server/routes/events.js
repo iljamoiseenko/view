@@ -133,7 +133,7 @@ router.post('/', requireAuth, (req, res) => {
     if (owner?.subscription_status !== 'active') {
       // No subscription — fall back to a one-time event-publish credit
       // bought via /subscriptions/checkout-event, if they have one.
-      if (!owner?.event_credits) return res.status(403).json({ error: 'SUBSCRIPTION_REQUIRED' })
+      if (!(owner?.event_credits > 0)) return res.status(403).json({ error: 'SUBSCRIPTION_REQUIRED' })
       spendEventCredit = true
     }
   }

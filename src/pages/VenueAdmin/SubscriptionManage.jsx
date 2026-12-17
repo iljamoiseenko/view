@@ -28,13 +28,22 @@ export default function SubscriptionManage() {
 
   useEffect(() => { checkStore() }, [checkStore, currentUser?.subscriptionRenewsAt])
 
-  // Plans switched on by an admin have no payment behind them to cancel.
   if (!active || !source) return null
 
   const renews = storeRenews ?? currentUser.subscriptionAutoRenew
   const until = currentUser.subscriptionRenewsAt
     ? new Date(currentUser.subscriptionRenewsAt).toLocaleDateString(lang === 'uk' ? 'uk-UA' : 'en-US', { day: '2-digit', month: '2-digit', year: 'numeric' })
     : null
+
+  // Given by a superadmin: there is no payment behind it to cancel.
+  if (source === 'admin') {
+    return (
+      <div className="sub-manage">
+        <b className="sub-manage__plan">{t('appPlans.currentPlan', t(`subscriptionTiers.${currentUser.subscriptionTier}`))}</b>
+        <span className="sub-manage__date">{until ? t('appPlans.givenUntil', until) : t('appPlans.givenForever')}</span>
+      </div>
+    )
+  }
 
   const openApple = async () => {
     setBusy(true)

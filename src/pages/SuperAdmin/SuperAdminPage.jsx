@@ -42,7 +42,7 @@ const EMPTY_CURATED = {
 function Modal({ title, onClose, children, size }) {
   return (
     <div className="sa-overlay" onClick={onClose}>
-      <div className={`sa-modal ${size === 'sm' ? 'sa-modal--sm' : ''}`} onClick={e => e.stopPropagation()}>
+      <div className={`sa-modal ${size ? `sa-modal--${size}` : ''}`} onClick={e => e.stopPropagation()}>
         <div className="sa-modal__head">
           <h2>{title}</h2>
           <button className="sa-modal__close" onClick={onClose}>✕</button>
@@ -676,6 +676,103 @@ function AccountForm({ places, onSave, onClose }) {
   )
 }
 
+// ── Plan & one-time events given by the superadmin ────────────────────────────
+const GRANT_MONTHS = [1, 3, 6, 12]
+function inMonths(n) {
+  const d = new Date()
+  d.setMonth(d.getMonth() + n)
+  return kyivDateString(d)
+}
+
+function AccessForm({ user, onSaved, onClose }) {
+  const { t, lang } = useLanguage()
+  const active = user.subscriptionStatus === 'active'
+  const [tier, setTier] = useState(active ? user.subscriptionTier : 'premium')
+  const [until, setUntil] = useState(inMonths(1)) // YYYY-MM-DD, '' = no end date
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [saved, setSaved] = useState('')
+  const fmt = (ms) => new Date(ms).toLocaleDateString(lang === 'en' ? 'en-GB' : 'uk-UA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Kyiv' })
+
+  const run = async (action, message) => {
+    setBusy(true); setError(''); setSaved('')
+    try {
+      onSaved(await action())
+      setSaved(message)
+    } catch (err) {
+      setError(err.message === 'PLAN_IS_PAID' ? t('superAdmin.accessPaidNote') : err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const grant = () => run(
+    // The plan works through the whole chosen day.
+    () => api.put(`/users/${user.id}/plan`, { tier, until: until ? new Date(`${until}T23:59:59`).getTime() : null }),
+    t('superAdmin.accessGranted'),
+  )
+  const revoke = () => {
+    if (!window.confirm(t('superAdmin.accessRevokeConfirm', user.name))) return
+    run(() => api.put(`/users/${user.id}/plan`, { tier: 'basic' }), t('superAdmin.accessRevoked'))
+  }
+  const addCredits = (delta) => run(() => api.post(`/users/${user.id}/event-credits`, { delta }), t('superAdmin.accessCreditsSaved'))
+
+  const source = { apple: 'App Store', wayforpay: 'WayForPay', admin: t('superAdmin.accessSourceAdmin') }[user.subscriptionSource]
+  return (
+    <div className="sa-form">
+      <div className="sa-access">
+        <div className={`sa-access__now ${active ? 'is-on' : ''}`}>
+          <b>{active ? t(`subscriptionTiers.${user.subscriptionTier}`) : t('superAdmin.accessNoPlan')}</b>
+          {active && <span>{[user.subscriptionRenewsAt ? t(user.billingActive ? 'superAdmin.accessRenews' : 'superAdmin.accessUntil', fmt(user.subscriptionRenewsAt)) : t('superAdmin.accessForever'), source].filter(Boolean).join(' · ')}</span>}
+        </div>
+
+        {user.billingActive ? <p className="sa-access__note">{t('superAdmin.accessPaidNote')}</p> : (
+          <>
+            <span className="sa-label">{t('superAdmin.accessPlanLabel')}</span>
+            <div className="sa-access__tiers" role="radiogroup">
+              {Object.keys(SUBSCRIPTION_TIERS).map(k => (
+                <button key={k} type="button" role="radio" aria-checked={tier === k} className={`sa-access__tier ${tier === k ? 'is-active' : ''}`} onClick={() => setTier(k)}>
+                  <b>{t(`subscriptionTiers.${k}`)}</b>
+                  <small>{t(`superAdmin.accessTierHint.${k}`)}</small>
+                </button>
+              ))}
+            </div>
+            <span className="sa-label">{t('superAdmin.accessPeriodLabel')}</span>
+            <div className="sa-access__periods">
+              {GRANT_MONTHS.map(n => (
+                <button key={n} type="button" className={`sa-access__chip ${until === inMonths(n) ? 'is-active' : ''}`} onClick={() => setUntil(inMonths(n))}>{t('appPlans.period', n)}</button>
+              ))}
+              <button type="button" className={`sa-access__chip ${until === '' ? 'is-active' : ''}`} onClick={() => setUntil('')}>{t('superAdmin.accessForever')}</button>
+              <input type="date" className="input" min={inMonths(0)} value={until} onChange={e => setUntil(e.target.value)} aria-label={t('superAdmin.accessDate')} />
+            </div>
+            <div className="sa-access__row">
+              <button type="button" className="btn btn-dark" disabled={busy} onClick={grant}>
+                {until ? t('superAdmin.accessGrantBtn', t(`subscriptionTiers.${tier}`), fmt(`${until}T12:00:00`)) : t('superAdmin.accessGrantForeverBtn', t(`subscriptionTiers.${tier}`))}
+              </button>
+              {active && <button type="button" className="btn btn-outline" disabled={busy} onClick={revoke}>{t('superAdmin.accessRevokeBtn')}</button>}
+            </div>
+          </>
+        )}
+
+        <div className="sa-access__credits">
+          <div>
+            <b>{t('superAdmin.accessCredits')}</b>
+            <small>{t(active ? 'superAdmin.accessCreditsActiveHint' : 'superAdmin.accessCreditsHint')}</small>
+          </div>
+          <div className="sa-access__step">
+            <button type="button" disabled={busy || !user.eventCredits} onClick={() => addCredits(-1)} aria-label={t('superAdmin.accessCreditsRemove')}>−</button>
+            <output>{user.eventCredits}</output>
+            <button type="button" disabled={busy} onClick={() => addCredits(1)} aria-label={t('superAdmin.accessCreditsAdd')}>+</button>
+          </div>
+        </div>
+        <p className={`sa-access__status ${error ? 'is-error' : ''}`} role="status">{error || saved}</p>
+      </div>
+      <div className="sa-modal__foot">
+        <button type="button" className="btn btn-outline" onClick={onClose}>{t('superAdmin.accessDone')}</button>
+      </div>
+    </div>
+  )
+}
+
 // ── Banner Form ───────────────────────────────────────────────────────────────
 function BannerForm({ initial, onSave, onClose }) {
   const { t } = useLanguage()
@@ -895,7 +992,7 @@ export default function SuperAdminPage() {
   const [adminBotError, setAdminBotError] = useState(null)
 
   useEffect(() => {
-    api.get('/users').then(users => setVenueUsers(users.filter(u => u.role === 'venue'))).catch(() => {})
+    api.get('/users').then(users => setVenueUsers(users.filter(u => u.role !== 'superadmin'))).catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -1080,8 +1177,9 @@ export default function SuperAdminPage() {
 
   const handleSaveAccount = async (data) => {
     const created = await api.post('/users', data)
-    setVenueUsers(prev => [...prev, created])
-    setModal(null)
+    setVenueUsers(prev => [created, ...prev])
+    // Straight on to the plan — a new account starts without one.
+    setModal({ type: 'access', id: created.id })
   }
 
   const handleSaveBanner = async (data) => {
@@ -1109,10 +1207,7 @@ export default function SuperAdminPage() {
     setVenueUsers(prev => prev.map(x => x.id === u.id ? updated : x))
   }
 
-  const handleChangeTier = async (u, tier) => {
-    const updated = await api.put(`/users/${u.id}`, { subscriptionTier: tier })
-    setVenueUsers(prev => prev.map(x => x.id === u.id ? updated : x))
-  }
+  const replaceUser = (updated) => setVenueUsers(prev => prev.map(x => x.id === updated.id ? updated : x))
 
   const handleToggleBanner = async (b) => {
     await updateBanner(b.id, { active: !b.active })
@@ -1173,7 +1268,7 @@ export default function SuperAdminPage() {
     .sort((a, b) => b.date.localeCompare(a.date) || (b.time || '').localeCompare(a.time || ''))
   const weekAhead = kyivDateString(new Date(Date.now() + 7 * 864e5))
   const thisWeek = upcomingEvents.filter(ev => ev.date <= weekAhead)
-  const paidAccounts = venueUsers.filter(u => u.subscriptionTier && u.subscriptionTier !== 'basic')
+  const paidAccounts = venueUsers.filter(u => u.subscriptionStatus === 'active')
 
   const NAV = [
     { items: [
@@ -1261,8 +1356,14 @@ export default function SuperAdminPage() {
     .filter(ev => matches(query, ev.title, getPlaceName(ev.placeId), ev.address, getEventTypeLabel(ev, t)))
   const shownPlaces = places.filter(p => matches(query, p.name, p.address, p.city, getPlaceTypeLabel(p, t)))
   const shownAccounts = venueUsers
-    .filter(u => tierFilter === 'all' || (tierFilter === 'basic' ? (!u.subscriptionTier || u.subscriptionTier === 'basic') : u.subscriptionTier === tierFilter))
+    .filter(u => {
+      if (tierFilter === 'all') return true
+      if (tierFilter === 'venue' || tierFilter === 'user') return u.role === tierFilter
+      const hasPlan = u.subscriptionStatus === 'active'
+      return tierFilter === 'basic' ? !hasPlan : hasPlan && u.subscriptionTier === tierFilter
+    })
     .filter(u => matches(query, u.name, u.username, u.email, getPlaceName(u.placeId)))
+  const accessUser = modal?.type === 'access' ? venueUsers.find(u => u.id === modal.id) : null
   const activeNav = NAV.flatMap(g => g.items).find(i => i.v === tab)
 
   return (
@@ -1453,7 +1554,9 @@ export default function SuperAdminPage() {
                 query={query} onQuery={setQuery} placeholder={t('superAdmin.searchAccounts')}
                 filters={[
                   { v: 'all', l: t('superAdmin.filterAll'), c: venueUsers.length },
-                  { v: 'basic', l: t('superAdmin.noTierOption') },
+                  { v: 'venue', l: t('superAdmin.filterVenues') },
+                  { v: 'user', l: t('superAdmin.filterGuests') },
+                  { v: 'basic', l: t('superAdmin.filterNoPlan') },
                   ...Object.keys(SUBSCRIPTION_TIERS).map(tier => ({ v: tier, l: t(`subscriptionTiers.${tier}`) })),
                 ]}
                 filter={tierFilter} onFilter={setTierFilter}
@@ -1473,7 +1576,7 @@ export default function SuperAdminPage() {
                             <span className="sa-avatar">{(u.name || login || '?').trim().charAt(0).toUpperCase()}</span>
                             <span className="sa-item__text">
                               <span className="sa-item__title">{u.name}</span>
-                              <span className="sa-item__meta"><SaIcon name="places" size={13} />{getPlaceName(u.placeId)}</span>
+                              <span className="sa-item__meta"><SaIcon name={u.role === 'venue' ? 'places' : 'accounts'} size={13} />{u.role === 'venue' ? getPlaceName(u.placeId) : t('superAdmin.roleGuest')}</span>
                               <span className="sa-cred">
                                 <button type="button" className="sa-cred__chip" onClick={() => copyText(`l${u.id}`, login)} title={t('superAdmin.copy')}>
                                   <code>{login}</code><SaIcon name={copied === `l${u.id}` ? 'check' : 'copy'} size={13} />
@@ -1489,12 +1592,13 @@ export default function SuperAdminPage() {
                             </span>
                           </div>
                           <div className="sa-item__side">
-                            <select className="input sa-tier-select" value={u.subscriptionTier || 'basic'} onChange={e => handleChangeTier(u, e.target.value)} aria-label={t('superAdmin.thAccTier')}>
-                              <option value="basic">{t('superAdmin.noTierOption')}</option>
-                              {Object.keys(SUBSCRIPTION_TIERS).map(tier => (
-                                <option key={tier} value={tier}>{t(`subscriptionTiers.${tier}`)}</option>
-                              ))}
-                            </select>
+                            <button type="button" className={`sa-plan ${u.subscriptionStatus === 'active' ? 'is-on' : ''}`} onClick={() => setModal({ type: 'access', id: u.id })} title={t('superAdmin.accessTitle')}>
+                              <b>{u.subscriptionStatus === 'active' ? t(`subscriptionTiers.${u.subscriptionTier}`) : t('superAdmin.accessGive')}</b>
+                              <small>{[
+                                u.subscriptionStatus === 'active' && (u.subscriptionRenewsAt ? t('superAdmin.accessUntil', new Date(u.subscriptionRenewsAt).toLocaleDateString(lang === 'en' ? 'en-GB' : 'uk-UA', { day: '2-digit', month: '2-digit', year: '2-digit', timeZone: 'Europe/Kyiv' })) : t('superAdmin.accessForever')),
+                                u.eventCredits > 0 && t('superAdmin.accessCreditsShort', u.eventCredits),
+                              ].filter(Boolean).join(' · ') || t('superAdmin.accessNoPlan')}</small>
+                            </button>
                             <SaSwitch on={u.isActive} onChange={() => handleToggleActive(u)} label={u.isActive ? t('superAdmin.active') : t('superAdmin.inactive')} />
                             <SaMenu items={[
                               { icon: 'trash', label: t('common.delete'), danger: true, onClick: () => setConfirm({ type: 'account', id: u.id, name: u.name }) },
@@ -1812,6 +1916,11 @@ export default function SuperAdminPage() {
       {modal?.type === 'account' && (
         <Modal title={t('superAdmin.modalNewAccount')} onClose={() => setModal(null)}>
           <AccountForm places={places} onSave={handleSaveAccount} onClose={() => setModal(null)} />
+        </Modal>
+      )}
+      {modal?.type === 'access' && accessUser && (
+        <Modal title={`${t('superAdmin.accessTitle')}: ${accessUser.name}`} onClose={() => setModal(null)} size="access">
+          <AccessForm user={accessUser} onSaved={replaceUser} onClose={() => setModal(null)} />
         </Modal>
       )}
       {confirm && (

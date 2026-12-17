@@ -163,10 +163,16 @@ function ownerNotificationKeyboard(bookingId) {
   }
 }
 
+// Messages are sent as HTML, so a "<" typed by a guest (say, "<3" in the
+// comment) would make Telegram reject the whole notification.
+function esc(text) {
+  return String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
 function formatBookingSummary(booking, placeName) {
   return (
-    `<b>${placeName}</b>\n` +
-    `${booking.date} о ${booking.time}, стіл «${booking.tableLabel || ''}»\n` +
+    `<b>${esc(placeName)}</b>\n` +
+    `${booking.date} о ${booking.time}, стіл «${esc(booking.tableLabel)}»\n` +
     `Гостей: ${booking.partySize}`
   )
 }
@@ -183,14 +189,14 @@ const OCCASION_LABELS = {
 }
 
 function formatOwnerNotification(booking, placeName) {
-  const guestLine = [booking.guestName, booking.guestPhone].filter(Boolean).join(', ')
+  const guestLine = esc([booking.guestName, booking.guestPhone].filter(Boolean).join(', '))
   return (
-    `🔔 <b>Нове бронювання — ${placeName}</b>\n` +
-    `${booking.date} о ${booking.time}, столик ${booking.tableLabel || '—'}\n` +
+    `🔔 <b>Нове бронювання — ${esc(placeName)}</b>\n` +
+    `${booking.date} о ${booking.time}, столик ${esc(booking.tableLabel || '—')}\n` +
     (guestLine ? `${guestLine}\n` : '') +
     `Гостей: ${booking.partySize}` +
     (booking.occasion && OCCASION_LABELS[booking.occasion] ? `\nПривід: ${OCCASION_LABELS[booking.occasion]}` : '') +
-    (booking.note ? `\nКоментар: ${booking.note}` : '')
+    (booking.note ? `\nКоментар: ${esc(booking.note)}` : '')
   )
 }
 
@@ -201,7 +207,7 @@ async function notifyOwnerOfBooking(placeId, booking) {
     const row = db.prepare(`
       SELECT u.telegram_chat_id, p.name AS place_name
       FROM users u JOIN places p ON p.id = u.place_id
-      WHERE u.place_id = ? AND u.role = 'venue'
+      WHERE u.place_id = ? AND u.role = 'venue' AND u.telegram_chat_id IS NOT NULL
     `).get(placeId)
     if (!row?.telegram_chat_id) return
     await sendMessage(row.telegram_chat_id, formatOwnerNotification(booking, row.place_name), ownerNotificationKeyboard(booking.id))
@@ -340,6 +346,38 @@ async function handleForwardedPoster(chatId, msg) {
   }
 }
 
+// Is this chat the connected Telegram of any account of this venue?
+function isVenueChat(placeId, chatId) {
+  return db.prepare(`SELECT telegram_chat_id FROM users WHERE place_id = ? AND role = 'venue' AND telegram_chat_id IS NOT NULL`)
+    .all(placeId).some(u => String(u.telegram_chat_id) === String(chatId))
+}
+
+// Tell the other side a booking was cancelled — shared by the Telegram button
+// and the site/app (server/routes/tableBooking.js). `by` is who cancelled.
+function notifyBookingCancelled(bookingId, by) {
+  if (!enabled) return
+  const booking = db.prepare(`
+    SELECT b.*, o.label AS table_label, p.name AS place_name
+    FROM table_bookings b
+    JOIN table_objects o ON o.id = b.table_id
+    JOIN places p ON p.id = b.place_id
+    WHERE b.id = ?
+  `).get(bookingId)
+  if (!booking) return
+  const summary = `Столик «${esc(booking.table_label)}» о ${booking.time}, ${booking.date}`
+  const send = (chatId, text) => sendMessage(chatId, text)
+    .catch(err => console.error('[telegram] Failed to send cancellation notice:', err.message))
+  if (by === 'guest') {
+    const owner = db.prepare(`SELECT telegram_chat_id FROM users WHERE place_id = ? AND role = 'venue' AND telegram_chat_id IS NOT NULL`).get(booking.place_id)
+    const guest = esc([booking.guest_name, booking.guest_phone].filter(Boolean).join(', '))
+    if (owner) send(owner.telegram_chat_id, `❌ <b>Гість скасував бронювання</b>\n${summary}\n${guest}`)
+    return
+  }
+  const guestChatId = booking.telegram_chat_id ||
+    (booking.user_id && db.prepare('SELECT telegram_chat_id FROM users WHERE id = ?').get(booking.user_id)?.telegram_chat_id)
+  if (guestChatId) send(guestChatId, `❌ <b>Заклад скасував ваше бронювання</b>\n${esc(booking.place_name)}\n${summary}`)
+}
+
 // A tap on the "❌ Скасувати бронювання" inline button — authorized if the
 // tapping chat is either the guest who linked this exact booking, or the
 // venue's connected owner account. Cancels and best-effort notifies whichever
@@ -355,20 +393,14 @@ async function handleCancelCallback(chatId, bookingId) {
   if (!booking) return { text: 'Бронювання не знайдено.', alert: true }
   if (booking.status === 'cancelled') return { text: 'Це бронювання вже скасовано.', alert: true }
 
-  const owner = db.prepare(`SELECT telegram_chat_id FROM users WHERE place_id = ? AND role = 'venue'`).get(booking.place_id)
+  const isOwner = isVenueChat(booking.place_id, chatId)
   const isGuest = booking.telegram_chat_id && String(booking.telegram_chat_id) === String(chatId)
-  const isOwner = owner?.telegram_chat_id && String(owner.telegram_chat_id) === String(chatId)
   if (!isGuest && !isOwner) return { text: 'Ви не можете скасувати це бронювання.', alert: true }
 
   db.prepare("UPDATE table_bookings SET status = 'cancelled' WHERE id = ?").run(bookingId)
 
-  const summary = `Столик «${booking.table_label}» о ${booking.time}, ${booking.date}`
-  if (isGuest && owner?.telegram_chat_id) {
-    sendMessage(owner.telegram_chat_id, `❌ <b>Гість скасував бронювання</b>\n${summary}\n${booking.guest_name}, ${booking.guest_phone}`)
-  }
-  if (isOwner && booking.telegram_chat_id) {
-    sendMessage(booking.telegram_chat_id, `❌ <b>Заклад скасував ваше бронювання</b>\n${summary}`)
-  }
+  if (isGuest) notifyBookingCancelled(bookingId, 'guest')
+  if (isOwner) notifyBookingCancelled(bookingId, 'venue')
 
   return { text: '✅ Бронювання скасовано.' }
 }
@@ -406,8 +438,8 @@ async function handleOwnerConfirm(chatId, bookingId) {
   if (!booking) return { text: 'Бронювання не знайдено.', alert: true }
   if (booking.status === 'cancelled') return { text: 'Це бронювання вже скасовано.', alert: true }
 
-  const owner = db.prepare(`SELECT telegram_chat_id FROM users WHERE place_id = ? AND role = 'venue'`).get(booking.place_id)
-  if (!owner?.telegram_chat_id || String(owner.telegram_chat_id) !== String(chatId)) {
+  const isOwner = isVenueChat(booking.place_id, chatId)
+  if (!isOwner) {
     return { text: 'Недоступно.', alert: true }
   }
 
@@ -464,7 +496,7 @@ function formatBookingsList(bookings, moreButton) {
   }
   const lines = bookings.map(b => {
     const status = b.owner_confirmed_at ? '✅ підтверджено закладом' : '⏳ очікує підтвердження закладу'
-    return `• <b>${b.place_name}</b> — ${b.date} о ${b.time}, стіл «${b.table_label}»\n  ${status}`
+    return `• <b>${esc(b.place_name)}</b> — ${b.date} о ${b.time}, стіл «${esc(b.table_label)}»\n  ${status}`
   })
   return {
     text: `Ваші бронювання:\n\n${lines.join('\n')}`,
@@ -538,8 +570,8 @@ const REMINDER_CHECK_INTERVAL_MS = 5 * 60 * 1000
 function formatReminderMessage(booking, placeName) {
   return (
     `⏰ <b>Нагадування про бронювання</b>\n` +
-    `Через 2 години у вас бронь у закладі «${placeName}»\n` +
-    `${booking.date} о ${booking.time}, стіл «${booking.tableLabel || ''}»`
+    `Через 2 години у вас бронь у закладі «${esc(placeName)}»\n` +
+    `${booking.date} о ${booking.time}, стіл «${esc(booking.tableLabel)}»`
   )
 }
 
@@ -738,4 +770,4 @@ function startPolling() {
   console.log('[telegram] Bot polling started')
 }
 
-module.exports = { enabled, createLinkToken, notifyOwnerOfBooking, notifyGuestOfBooking, notifyGuestOfOwnerConfirm, startPolling }
+module.exports = { enabled, createLinkToken, notifyOwnerOfBooking, notifyGuestOfBooking, notifyGuestOfOwnerConfirm, notifyBookingCancelled, startPolling }

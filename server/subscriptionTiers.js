@@ -1,5 +1,5 @@
-// Subscription plans. Payment processing is not wired up yet —
-// for now a superadmin sets `subscription_tier` on a venue account manually.
+// Subscription plans: bought via WayForPay (routes/subscriptions.js) or the App
+// Store (appleIap.js), or given for free by a superadmin (routes/users.js).
 const SUBSCRIPTION_TIERS = {
   standard: { price: 9.99, boostsPerMonth: 0, eventsPerMonth: 4 },
   pro: { price: 19.99, boostsPerMonth: 12, eventsPerMonth: 10 },

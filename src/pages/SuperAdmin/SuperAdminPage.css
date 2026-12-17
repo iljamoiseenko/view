@@ -189,7 +189,6 @@
 .sa-toggle--active { border-color: #BBF7D0; background: #F0FDF4; color: #166534; }
 .sa-toggle--inactive { border-color: #FECACA; background: #FFF1F2; color: #991B1B; }
 
-.sa-tier-select { width: auto; min-width: 110px; padding: 6px 10px; font-size: 13px; }
 
 /* Modal */
 .sa-overlay {
@@ -1033,7 +1032,6 @@ button.sa-item__main:hover { background: var(--bg-2); }
 .sa-cred__chip code { font-size: 12.5px; color: var(--text); }
 .sa-cred__chip button { display: flex; color: var(--text-3); }
 .sa-cred__chip button:hover, button.sa-cred__chip:hover { color: var(--text); }
-.sa-item--acc .sa-tier-select { width: 150px; height: 36px; padding: 0 10px; font-size: 13px; }
 
 /* Empty */
 .sa-empty2 { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 44px 20px; text-align: center; color: var(--text-2); font-size: 14px; }
@@ -1113,9 +1111,46 @@ button.sa-item__main:hover { background: var(--bg-2); }
   .sa-item__date { width: 36px; }
   .sa-item__img { width: 46px; height: 46px; }
   .sa-item__meta { white-space: normal; }
-  .sa-item--acc .sa-tier-select { flex: 1; width: auto; }
   .sa-rcards { grid-template-columns: 1fr; }
   .sa-hello .sa-quick { width: 100%; }
   .sa-hello .sa-quick .btn { flex: 1; justify-content: center; }
   .sa-card { border-radius: 16px; }
+}
+
+/* ── Plan & one-time events dialog ── */
+.sa-modal--access { max-width: 560px; }
+.sa-plan { display: flex; flex-direction: column; align-items: flex-start; min-width: 150px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 10px; text-align: left; line-height: 1.3; }
+.sa-plan:hover { background: var(--bg-2); }
+.sa-plan b { font-size: 13px; color: var(--text); }
+.sa-plan small { font-size: 11.5px; color: var(--text-2); }
+.sa-plan.is-on { border-color: rgba(34,160,90,.45); background: rgba(34,160,90,.08); }
+.sa-access { display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; }
+.sa-access .sa-label { margin: 4px 0 -4px; }
+.sa-access__now { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px; background: var(--bg-2); font-size: 13px; color: var(--text-2); }
+.sa-access__now b { font-size: 15px; color: var(--text); }
+.sa-access__now.is-on { background: rgba(34,160,90,.1); }
+.sa-access__note { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-2); }
+.sa-access__tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sa-access__tier { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; text-align: left; }
+.sa-access__tier b { font-size: 14px; color: var(--text); }
+.sa-access__tier small { font-size: 11.5px; line-height: 1.35; color: var(--text-2); }
+.sa-access__tier.is-active { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+.sa-access__periods { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sa-access__chip { height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.sa-access__chip.is-active { border-color: var(--text); background: var(--text); color: var(--bg); }
+.sa-access__periods .input { width: 150px; height: 36px; padding: 0 10px; font-size: 13px; }
+.sa-access__row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.sa-access__credits { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 8px; padding-top: 18px; border-top: 1px solid var(--border); }
+.sa-access__credits b { display: block; font-size: 14px; color: var(--text); }
+.sa-access__credits small { font-size: 12px; line-height: 1.4; color: var(--text-2); }
+.sa-access__step { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.sa-access__step button { width: 40px; height: 40px; border: 1px solid var(--border); border-radius: 10px; font-size: 20px; line-height: 1; color: var(--text); }
+.sa-access__step button:disabled { opacity: .35; }
+.sa-access__step output { min-width: 36px; text-align: center; font-size: 17px; font-weight: 700; color: var(--text); }
+.sa-access__status { min-height: 18px; margin: 0; font-size: 13px; color: #1f8a4f; }
+.sa-access__status.is-error { color: var(--error); }
+@media (max-width: 640px) {
+  .sa-access__tiers { grid-template-columns: 1fr; }
+  .sa-access__row .btn { width: 100%; justify-content: center; }
+  .sa-item--acc .sa-plan { flex: 1; min-width: 0; }
 }

@@ -66,14 +66,19 @@ export default function TableBookingPage() {
       .finally(() => setLoading(false))
   }, [activeFloorId])
 
+  const [availVersion, setAvailVersion] = useState(0) // bump to refetch
   useEffect(() => {
-    if (!placeId || !layout) return
+    if (!placeId || !layout || !date) return
+    // Switching dates quickly: a slow answer for the previous day must not
+    // overwrite the current one.
+    let stale = false
     setAvailLoading(true)
     api.get(`/table-booking/${placeId}/availability?date=${encodeURIComponent(date)}`)
-      .then(({ bookings: rows }) => setBookings(rows || []))
-      .catch(() => setBookings([]))
-      .finally(() => setAvailLoading(false))
-  }, [placeId, layout, date])
+      .then(({ bookings: rows }) => { if (!stale) setBookings(rows || []) })
+      .catch(() => { if (!stale) setBookings([]) })
+      .finally(() => { if (!stale) setAvailLoading(false) })
+    return () => { stale = true }
+  }, [placeId, layout, date, availVersion])
 
   const bookingsByTable = useMemo(() => {
     const m = {}
@@ -95,7 +100,8 @@ export default function TableBookingPage() {
     if ((freeSlotsByTable[obj.id] || []).length === 0) return
     setSelectedTable(obj)
     setSelectedTime(null)
-    setForm(isGuestAccount ? { ...EMPTY_FORM, guestName: currentUser.name || '', guestPhone: currentUser.phone || '' } : EMPTY_FORM)
+    const partySize = Math.min(EMPTY_FORM.partySize, obj.seats || EMPTY_FORM.partySize)
+    setForm(isGuestAccount ? { ...EMPTY_FORM, partySize, guestName: currentUser.name || '', guestPhone: currentUser.phone || '' } : { ...EMPTY_FORM, partySize })
     setSubmitError('')
     setSuccessBooking(null)
   }
@@ -125,6 +131,9 @@ export default function TableBookingPage() {
       if (err.message === 'TABLE_ALREADY_BOOKED') {
         setSubmitError(t('tableBooking.errorTaken'))
         setSelectedTime(null)
+        setAvailVersion(v => v + 1) // drop the taken slot from the list
+      } else if (err.message === 'PARTY_TOO_LARGE') {
+        setSubmitError(t('tableBooking.errorPartyTooLarge', selectedTable.seats))
       } else if (err.message === 'RATE_LIMITED') {
         setSubmitError(t('tableBooking.errorRateLimited'))
       } else if (err.message === 'PHONE_BOOKING_LIMIT') {
@@ -220,7 +229,7 @@ export default function TableBookingPage() {
             <div className="tbk-controls">
               <label className="tbk-date">
                 <span>{t('tableBooking.pickDate')}</span>
-                <input type="date" className="input" value={date} min={today()} onChange={e => setDate(e.target.value)} />
+                <input type="date" className="input" value={date} min={today()} onChange={e => setDate(e.target.value || today())} />
               </label>
               <div className="tbk-legend">
                 <span className="tbk-legend__item"><i className="tbk-swatch tbk-swatch--free" />{t('tableBooking.legendFree')}</span>
@@ -283,7 +292,7 @@ export default function TableBookingPage() {
               <div className="tbk-success">
                 <div className="tbk-success__icon">✓</div>
                 <h3>{t('tableBooking.successTitle')}</h3>
-                <p>{t('tableBooking.successText', selectedTable.label, `${date} ${selectedTime}`)}</p>
+                <p>{t('tableBooking.successText', selectedTable.label, `${date.split('-').reverse().join('.')} ${selectedTime}`)}</p>
                 {successBooking.telegramAlreadyLinked ? (
                   <p className="tbk-success__telegram-linked">✅ {t('tableBooking.telegramAlreadyLinked')}</p>
                 ) : successBooking.telegramLink && (

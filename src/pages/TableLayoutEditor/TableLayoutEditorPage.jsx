@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/LanguageContext'
 import { api } from '../../api/client'
+import { computeFreeSlots } from '../../utils/tableSlots'
 import { unionOutline, zoneCentroid } from '../../utils/mergedZoneShape'
 import './TableLayoutEditorPage.css'
 
@@ -58,6 +59,31 @@ function objectsTouch(a, b) {
   return objectRects(a).some(ra => objectRects(b).some(rb => rectsTouch(ra, rb)))
 }
 
+// The smallest room that still holds every object: shrinking it past them
+// would leave tables outside the plan, where nobody can see or move them.
+function minRoomSize(objects, axis) {
+  const [pos, size] = axis === 'x' ? ['x', 'width'] : ['y', 'height']
+  return Math.max(300, ...objects.map(o => o[pos] + o[size] + EDGE_MARGIN))
+}
+
+// Where a new object appears: the first place on the grid, row by row, that
+// doesn't touch anything. A full room falls back to its top-left corner.
+function freeSpot(objects, size, layout) {
+  const step = GRID_SIZE * 2
+  for (let y = step; y + size.height + EDGE_MARGIN <= layout.height; y += step) {
+    for (let x = step; x + size.width + EDGE_MARGIN <= layout.width; x += step) {
+      const rect = { x, y, ...size }
+      if (!objects.some(o => objectRects(o).some(r => rectsTouch(rect, r, GRID_SIZE / 2)))) return { x, y }
+    }
+  }
+  return { x: GRID_SIZE, y: GRID_SIZE }
+}
+
+// Guests get at least one slot only if the hours fit one whole booking.
+function hasNoSlots(o) {
+  return computeFreeSlots(o, []).length === 0
+}
+
 // Matches the faint grid line spacing drawn on the canvas — Alt/Option while
 // dragging or resizing temporarily turns snapping off for free placement.
 const GRID_SIZE = 20
@@ -104,7 +130,6 @@ export default function TableLayoutEditorPage() {
 
   const reloadFloors = useCallback((selectId) => {
     if (!placeId) return
-    setFloorsLoading(true)
     return api.get(`/table-booking/${placeId}/floors`)
       .then(list => {
         setFloors(list)
@@ -200,14 +225,13 @@ export default function TableLayoutEditorPage() {
     const size = SIZE_BY_KIND[kindKey]
     const isLabel = kindKey === 'label'
     const shape = kindKey === 'table_round' ? 'round' : 'rect'
-    const count = objects.length
-    const offset = (count % 6) * GRID_SIZE * 2
+    const spot = freeSpot(objects, size, layout)
     const obj = {
       id: newId(),
       kind: isLabel ? 'label' : 'table',
       shape,
-      x: clamp(40 + offset, EDGE_MARGIN, Math.max(EDGE_MARGIN, layout.width - size.width - EDGE_MARGIN)),
-      y: clamp(40 + offset, EDGE_MARGIN, Math.max(EDGE_MARGIN, layout.height - size.height - EDGE_MARGIN)),
+      x: spot.x,
+      y: spot.y,
       width: size.width,
       height: size.height,
       label: isLabel ? t('tableEditor.defaultZoneLabel') : t('tableEditor.defaultTableLabel', nextTableNumber(objects)),
@@ -255,8 +279,8 @@ export default function TableLayoutEditorPage() {
     markDirty()
   }
 
-  // Listeners are attached synchronously inside the mousedown handler itself
-  // (not via a useEffect keyed on state) so the very first mousemove right
+  // Listeners are attached synchronously inside the pointerdown handler itself
+  // (not via a useEffect keyed on state) so the very first pointermove right
   // after pressing down is never missed while React schedules a re-render.
   const startInteraction = (mode, obj, e) => {
     e.stopPropagation()
@@ -312,8 +336,9 @@ export default function TableLayoutEditorPage() {
       }))
     }
     const onUp = () => {
-      window.removeEventListener('mousemove', onMove)
-      window.removeEventListener('mouseup', onUp)
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
       setDirty(true)
       // Only labels/zones (not tables) get the merge offer — touching tables
       // are a normal, intentional layout, not two halves of one object.
@@ -322,8 +347,9 @@ export default function TableLayoutEditorPage() {
         if (candidate) setMergePrompt({ aId: obj.id, bId: candidate.id })
       }
     }
-    window.addEventListener('mousemove', onMove)
-    window.addEventListener('mouseup', onUp)
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
   }
 
   // Memoized (not just a plain per-render computation) so its identity only
@@ -396,9 +422,9 @@ export default function TableLayoutEditorPage() {
 
   const dismissMerge = () => setMergePrompt(null)
 
-  const onObjectMouseDown = (e, obj) => startInteraction('move', obj, e)
-  const onResizeBRMouseDown = (e, obj) => startInteraction('resize-br', obj, e)
-  const onResizeTLMouseDown = (e, obj) => startInteraction('resize-tl', obj, e)
+  const onObjectPointerDown = (e, obj) => startInteraction('move', obj, e)
+  const onResizeBRPointerDown = (e, obj) => startInteraction('resize-br', obj, e)
+  const onResizeTLPointerDown = (e, obj) => startInteraction('resize-tl', obj, e)
 
   const handleSave = useCallback(async () => {
     if (!activeFloorId) return
@@ -572,11 +598,11 @@ export default function TableLayoutEditorPage() {
                   // impossible to ever clear the digits. Falls back to the
                   // minimum on blur if left empty.
                   onChange={e => { const v = e.target.value; setLayout(l => ({ ...l, width: v === '' ? '' : Number(v) })); markDirty() }}
-                  onBlur={() => setLayout(l => ({ ...l, width: Number(l.width) || 300 }))} />
+                  onBlur={() => setLayout(l => ({ ...l, width: Math.max(Number(l.width) || 0, minRoomSize(objects, 'x')) }))} />
                 <label>{t('tableEditor.heightLabel')}</label>
                 <input type="number" min="300" step="10" value={layout.height}
                   onChange={e => { const v = e.target.value; setLayout(l => ({ ...l, height: v === '' ? '' : Number(v) })); markDirty() }}
-                  onBlur={() => setLayout(l => ({ ...l, height: Number(l.height) || 300 }))} />
+                  onBlur={() => setLayout(l => ({ ...l, height: Math.max(Number(l.height) || 0, minRoomSize(objects, 'y')) }))} />
               </div>
             </div>
 
@@ -585,7 +611,7 @@ export default function TableLayoutEditorPage() {
                 <div
                   className="tle-canvas"
                   style={{ width: layout.width, height: layout.height, backgroundColor: layout.background }}
-                  onMouseDown={() => setSelectedId(null)}
+                  onPointerDown={() => setSelectedId(null)}
                 >
                   {objects.length === 0 && <p className="tle-canvas__empty">{t('tableEditor.emptyHint')}</p>}
                   {objects.map(o => {
@@ -604,7 +630,7 @@ export default function TableLayoutEditorPage() {
                         key={o.id}
                         className={`tle-obj tle-obj--${o.kind} tle-obj--${o.shape} ${isMerged ? 'is-merged' : ''} ${selectedId === o.id ? 'is-selected' : ''}`}
                         style={{ left: o.x, top: o.y, width: o.width, height: o.height, backgroundColor: isMerged ? undefined : o.color || undefined }}
-                        onMouseDown={e => onObjectMouseDown(e, o)}
+                        onPointerDown={e => onObjectPointerDown(e, o)}
                       >
                         {isMerged && (
                           <svg className="tle-obj__outline" viewBox={`0 0 ${o.width} ${o.height}`} preserveAspectRatio="none">
@@ -617,8 +643,8 @@ export default function TableLayoutEditorPage() {
                         {o.kind === 'table' && o.seats != null && <span className="tle-obj__seats">{o.seats}</span>}
                         {selectedId === o.id && !isMerged && (
                           <>
-                            <span className="tle-obj__resize tle-obj__resize--tl" onMouseDown={e => onResizeTLMouseDown(e, o)} />
-                            <span className="tle-obj__resize tle-obj__resize--br" onMouseDown={e => onResizeBRMouseDown(e, o)} />
+                            <span className="tle-obj__resize tle-obj__resize--tl" onPointerDown={e => onResizeTLPointerDown(e, o)} />
+                            <span className="tle-obj__resize tle-obj__resize--br" onPointerDown={e => onResizeBRPointerDown(e, o)} />
                           </>
                         )}
                       </div>
@@ -629,7 +655,7 @@ export default function TableLayoutEditorPage() {
                       ref={mergePromptRef}
                       className="tle-merge-prompt"
                       style={{ left: mergePromptPos.left, top: mergePromptPos.top }}
-                      onMouseDown={e => e.stopPropagation()}
+                      onPointerDown={e => e.stopPropagation()}
                     >
                       <span>{t('tableEditor.mergeHint')}</span>
                       <button type="button" className="btn btn-dark btn-sm" onClick={confirmMerge}>{t('tableEditor.mergeConfirm')}</button>
@@ -701,6 +727,7 @@ export default function TableLayoutEditorPage() {
                             <option value={180}>180 {t('tableEditor.minutesShort')}</option>
                           </select>
                         </label>
+                        {selected.isBookable && hasNoSlots(selected) && <p className="tle-props__warning">{t('tableEditor.noSlotsWarning')}</p>}
                       </>
                     )}
                     <div className="tle-props__actions">

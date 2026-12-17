@@ -100,8 +100,8 @@ export default function AppPlans() {
   const active = currentUser?.subscriptionStatus === 'active'
   const viaApple = currentUser?.subscriptionSource === 'apple'
   // A plan paid outside the App Store is shown as-is; buying another one here
-  // would charge twice.
-  const lockedElsewhere = active && !viaApple
+  // would charge twice. A plan given by a superadmin isn't paid for, so it doesn't lock.
+  const lockedElsewhere = active && !viaApple && currentUser.subscriptionSource !== 'admin'
   const until = currentUser?.subscriptionRenewsAt
     ? new Date(currentUser.subscriptionRenewsAt).toLocaleDateString(lang === 'uk' ? 'uk-UA' : 'en-US', { day: '2-digit', month: '2-digit', year: 'numeric' })
     : null

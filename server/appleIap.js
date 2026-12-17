@@ -131,7 +131,13 @@ function applyTransaction(user, tx, { revoked = false, endedStatus = 'refunded' 
   // by purchase date, not expiry: upgrading from a 6-month plan to a monthly
   // one gives a newer transaction that expires sooner.
   const purchasedAt = Number(tx.purchaseDate) || 0
-  const current = db.prepare('SELECT subscription_source, apple_purchased_at FROM users WHERE id = ?').get(user.id)
+  const current = db.prepare('SELECT subscription_source, subscription_status, subscription_renews_at, apple_purchased_at, plan_granted_at FROM users WHERE id = ?').get(user.id)
+  // A plan given by a superadmin stays until its own end date: an older App
+  // Store subscription ending (or being restored) must not take it away. A new
+  // purchase made after the grant does replace it.
+  const grantActive = current.subscription_source === 'admin' && current.subscription_status === 'active' &&
+    (!current.subscription_renews_at || current.subscription_renews_at > Date.now())
+  if (grantActive && (!active || purchasedAt <= (current.plan_granted_at || 0))) return
   const currentAt = current.subscription_source === 'apple' ? current.apple_purchased_at || 0 : 0
   if (!gone && currentAt > purchasedAt) return
   // Buying or renewing means it renews; restoring the same purchase again must

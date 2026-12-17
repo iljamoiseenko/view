@@ -1918,7 +1918,14 @@ export default function VenueAdminPage() {
               {hasActiveSub && currentUser?.subscriptionSource === 'apple' && (
                 <p className="va-plans-notice">{t('venueAdmin.appleManagedNote')}</p>
               )}
-              {hasActiveSub && currentUser?.subscriptionRenewsAt && (
+              {hasActiveSub && currentUser?.subscriptionSource === 'admin' && (
+                <p className="va-plans-renewal">
+                  {currentUser.subscriptionRenewsAt
+                    ? t('appPlans.givenUntil', new Date(currentUser.subscriptionRenewsAt).toLocaleDateString(lang === 'uk' ? 'uk-UA' : 'en-US', { day: '2-digit', month: '2-digit', year: 'numeric' }))
+                    : t('appPlans.givenForever')}
+                </p>
+              )}
+              {hasActiveSub && currentUser?.subscriptionSource !== 'admin' && currentUser?.subscriptionRenewsAt && (
                 <p className="va-plans-renewal">
                   {t(currentUser.subscriptionAutoRenew ? 'venueAdmin.nextRenewalOn' : 'venueAdmin.activeUntilCancelled',
                     new Date(currentUser.subscriptionRenewsAt).toLocaleDateString(lang === 'uk' ? 'uk-UA' : 'en-US', { day: '2-digit', month: '2-digit', year: 'numeric' }))}
