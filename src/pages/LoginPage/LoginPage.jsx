@@ -1,19 +1,25 @@
 import { useState } from 'react'
-import { useNavigate, Navigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams, Navigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/LanguageContext'
+import { isAppShell } from '../../native/platform'
 import './LoginPage.css'
 
 export default function LoginPage() {
   const { login, currentUser } = useAuth()
   const { t } = useLanguage()
   const navigate = useNavigate()
+  // Users and venues have separate accounts; ?as=venue opens the venue side.
+  // The choice only changes the texts and the sign-up link: where to go next
+  // depends on the account that signed in.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const kind = searchParams.get('as') === 'venue' ? 'venue' : 'user'
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const redirectFor = (role) => (role === 'superadmin' ? '/admin' : role === 'user' ? '/my-bookings' : '/venue')
+  const redirectFor = (role) => (role === 'superadmin' ? '/admin' : role === 'user' ? (isAppShell ? '/account' : '/my-bookings') : '/venue')
 
   if (currentUser) {
     return <Navigate to={redirectFor(currentUser.role)} replace />
@@ -38,15 +44,23 @@ export default function LoginPage() {
       <div className="login-box">
         <div className="login-box__logo">VIEW</div>
         <h1 className="login-box__title">{t('login.title')}</h1>
-        <p className="login-box__sub">{t('login.sub')}</p>
+        <div className="login-kind" role="tablist">
+          {['user', 'venue'].map(key => (
+            <button key={key} type="button" role="tab" aria-selected={kind === key} className={kind === key ? 'active' : ''}
+              onClick={() => { setSearchParams(key === 'venue' ? { as: 'venue' } : {}, { replace: true }); setError('') }}>
+              {t(`login.kind_${key}`)}
+            </button>
+          ))}
+        </div>
+        <p className="login-box__sub">{t(`login.sub_${kind}`)}</p>
 
         <form onSubmit={handleSubmit} className="login-form">
           <div className="login-field">
-            <label className="login-label">{t('login.login')}</label>
+            <label className="login-label">{t(kind === 'venue' ? 'login.login' : 'signInPanel.emailOrLogin')}</label>
             <input
               className={`input ${error ? 'input--error' : ''}`}
               type="text"
-              placeholder={t('login.loginPlaceholder')}
+              placeholder={kind === 'venue' ? t('login.loginPlaceholder') : 'you@example.com'}
               value={username}
               onChange={e => { setUsername(e.target.value); setError('') }}
               required
@@ -75,9 +89,11 @@ export default function LoginPage() {
         </form>
 
         <div className="login-footer-links">
-          <a href="/forgot-password" className="login-forgot">{t('login.forgot')}</a>
+          <Link to="/forgot-password" className="login-forgot">{t('login.forgot')}</Link>
           <span className="login-footer-sep">·</span>
-          <a href="/register" className="login-forgot">{t('login.registerVenue')}</a>
+          {kind === 'venue'
+            ? <Link to="/register" className="login-forgot">{t('login.registerVenue')}</Link>
+            : <Link to="/register-guest" className="login-forgot">{t('header.createAccount')}</Link>}
         </div>
       </div>
     </div>

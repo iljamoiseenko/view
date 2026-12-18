@@ -2,7 +2,10 @@ import { useState } from 'react'
 import { useNavigate, Navigate, Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/LanguageContext'
+import { isAppShell } from '../../native/platform'
 import '../LoginPage/LoginPage.css'
+
+const USER_HOME = isAppShell ? '/account' : '/my-bookings'
 
 export default function RegisterGuestPage() {
   const { registerGuest, currentUser } = useAuth()
@@ -17,7 +20,7 @@ export default function RegisterGuestPage() {
   const [loading, setLoading] = useState(false)
 
   if (currentUser) {
-    const redirect = currentUser.role === 'superadmin' ? '/admin' : currentUser.role === 'user' ? '/my-bookings' : '/venue'
+    const redirect = currentUser.role === 'superadmin' ? '/admin' : currentUser.role === 'user' ? USER_HOME : '/venue'
     return <Navigate to={redirect} replace />
   }
 
@@ -30,7 +33,7 @@ export default function RegisterGuestPage() {
     setLoading(true)
     try {
       await registerGuest({ email: email.trim(), password, name: name.trim() })
-      navigate('/my-bookings', { replace: true })
+      navigate(USER_HOME, { replace: true })
     } catch (err) {
       setError(err.message || t('registerGuest.errDefault'))
     } finally {

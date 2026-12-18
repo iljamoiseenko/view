@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useApp } from '../../context/AppContext'
@@ -9,13 +9,16 @@ import { useIapProducts } from '../VenueAdmin/AppPlans'
 import { SUBSCRIPTION_TIERS } from '../../data/initialData'
 import { buy, iapAvailable } from '../../native/iap'
 import { kyivDateString } from '../../utils/kyivDate'
+import SignInPanel from '../../components/SignInPanel/SignInPanel'
 import './AddEventPage.css'
 
 // "+ Додати івент" (Account tab in the app): a step-by-step wizard. Organizers
 // (guest accounts) pick a venue on View or give their own address and their
 // event goes to review; a venue owner's event is for their own venue and is
 // published right away. Placing an event needs an active plan or a one-time
-// placement, bought on the last step. The draft survives leaving the page.
+// placement, bought on the last step. Nobody has to sign in to start: a
+// signed-out visitor does it on the last step, without leaving the wizard.
+// The draft survives leaving the page.
 
 const DRAFT_KEY = 'view_event_draft'
 const EMPTY = {
@@ -44,6 +47,19 @@ async function toUploadableJpeg(file) {
   }
 }
 
+const toDataUrl = file => new Promise((resolve, reject) => {
+  const reader = new FileReader()
+  reader.onload = () => resolve(reader.result)
+  reader.onerror = reject
+  reader.readAsDataURL(file)
+})
+// By hand rather than fetch(dataUrl): the app replaces window.fetch.
+function fromDataUrl(url) {
+  const bytes = Uint8Array.from(atob(url.split(',')[1]), c => c.charCodeAt(0))
+  return new File([bytes], 'poster.jpg', { type: url.slice(5, url.indexOf(';')) })
+}
+const isLocalImage = url => url.startsWith('data:')
+
 const STEP_KEY = 'view_event_draft_step'
 const loadStep = () => {
   try { return Number(sessionStorage.getItem(STEP_KEY)) || 0 } catch { return 0 }
@@ -67,12 +83,15 @@ export default function AddEventPage() {
   const [uploading, setUploading] = useState(false)
   const [venueQuery, setVenueQuery] = useState('')
   const [done, setDone] = useState(null)
+  const uploaded = useRef(null) // { local, url } of a poster picked before signing in
 
   const isVenue = currentUser?.role === 'venue'
   const ownPlace = isVenue ? places.find(p => p.id === currentUser.placeId) : null
   // A venue owner's event is always at their own venue — no "where" step.
   const steps = isVenue ? STEPS.filter(s => s !== 'where') : STEPS
-  const current = steps[Math.min(step, steps.length - 1)]
+  // Signing in as a venue on the last step drops "where", so clamp.
+  const index = Math.min(step, steps.length - 1)
+  const current = steps[index]
 
   useEffect(() => {
     try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(form)) } catch { /* private mode */ }
@@ -93,20 +112,6 @@ export default function AddEventPage() {
   const chosenPlace = places.find(p => p.id === form.placeId)
 
   if (loading) return null
-
-  // Signed out: the wizard needs an account (events are tied to their author).
-  if (!currentUser) {
-    return (
-      <div className="aep">
-        <div className="container aep__gate">
-          <span className="aep__gate-icon">🎟️</span>
-          <h1>{t('addEvent.title')}</h1>
-          <p>{t('addEvent.signInFirst')}</p>
-          <Link to="/account" className="btn btn-dark">{t('header.login')}</Link>
-        </div>
-      </div>
-    )
-  }
 
   const validate = () => {
     if (current === 'what') {
@@ -130,21 +135,36 @@ export default function AddEventPage() {
   const next = () => {
     const message = validate()
     setError(message)
-    if (!message) setStep(s => Math.min(s + 1, steps.length - 1))
+    if (!message) setStep(Math.min(index + 1, steps.length - 1))
   }
-  const back = () => { setError(''); step === 0 ? navigate(-1) : setStep(s => s - 1) }
+  const back = () => { setError(''); index === 0 ? navigate(-1) : setStep(index - 1) }
+
+  const upload = async (file) => {
+    const body = new FormData()
+    body.append('image', file)
+    const res = await fetch('/api/upload', { method: 'POST', headers: { Authorization: `Bearer ${getToken()}` }, body })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok || !data.url) throw new Error(`${data.error || t('addEvent.errUpload')} (HTTP ${res.status})`)
+    return data.url
+  }
+
+  // A poster picked before signing in is uploaded once, when the event is sent.
+  const uploadPoster = async () => {
+    if (!isLocalImage(form.image)) return form.image
+    if (uploaded.current?.local !== form.image) {
+      uploaded.current = { local: form.image, url: await upload(fromDataUrl(form.image)) }
+    }
+    return uploaded.current.url
+  }
 
   const handleImage = async (file) => {
     if (!file) return
     setUploading(true)
     setError('')
     try {
-      const body = new FormData()
-      body.append('image', await toUploadableJpeg(file))
-      const res = await fetch('/api/upload', { method: 'POST', headers: { Authorization: `Bearer ${getToken()}` }, body })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok || !data.url) throw new Error(`${data.error || t('addEvent.errUpload')} (HTTP ${res.status})`)
-      set('image', data.url)
+      const jpeg = await toUploadableJpeg(file)
+      // Uploading needs an account: until then the poster stays in the draft.
+      set('image', currentUser ? await upload(jpeg) : await toDataUrl(jpeg))
     } catch (err) {
       setError(err.message || t('addEvent.errUpload'))
     } finally {
@@ -152,12 +172,13 @@ export default function AddEventPage() {
     }
   }
 
-  const hasAccess = currentUser.subscriptionStatus === 'active' || currentUser.eventCredits > 0
+  const hasAccess = currentUser?.subscriptionStatus === 'active' || currentUser?.eventCredits > 0
 
   const submit = async () => {
     setBusy('submit')
     setError('')
     try {
+      const image = await uploadPoster()
       const event = await api.post('/events', {
         title: form.title.trim(),
         type: form.type,
@@ -168,7 +189,7 @@ export default function AddEventPage() {
         endTime: form.endTime || null,
         placeId: isVenue ? currentUser.placeId : (form.where === 'venue' ? form.placeId : null),
         address: !isVenue && form.where === 'address' ? form.address.trim() : null,
-        image: form.image,
+        image,
         price: form.priceMode === 'paid' ? Number(form.price) : 0,
         isDonation: form.priceMode === 'donation',
         donationMinAmount: form.priceMode === 'donation' && form.donationMin ? Number(form.donationMin) : null,
@@ -189,6 +210,7 @@ export default function AddEventPage() {
     setBusy(item)
     setError('')
     try {
+      await uploadPoster() // before paying, so a bad photo can't stop a paid event
       const bought = await buy(item)
       if (!bought) return
       await refreshCurrentUser()
@@ -231,9 +253,9 @@ export default function AddEventPage() {
           <button type="button" className="aep__back" onClick={back} aria-label={t('common.back')}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m15 5-7 7 7 7" /></svg>
           </button>
-          <span className="aep__counter">{t('addEvent.stepOf', step + 1, steps.length)}</span>
+          <span className="aep__counter">{t('addEvent.stepOf', index + 1, steps.length)}</span>
         </div>
-        <div className="aep__progress"><span style={{ width: `${((step + 1) / steps.length) * 100}%` }} /></div>
+        <div className="aep__progress"><span style={{ width: `${((index + 1) / steps.length) * 100}%` }} /></div>
 
         <h1 className="aep__title">{t(`addEvent.step_${current}`)}</h1>
         <p className="aep__hint">{t(`addEvent.hint_${current}`)}</p>
@@ -364,7 +386,9 @@ export default function AddEventPage() {
             </div>
             {!isVenue && <p className="aep__note">{t('addEvent.reviewNote')}</p>}
 
-            {hasAccess ? (
+            {!currentUser ? (
+              <SignInPanel title={t('addEvent.signInTitle')} text={t('addEvent.signInText')} />
+            ) : hasAccess ? (
               <div className="aep__access">
                 <p>{currentUser.subscriptionStatus === 'active'
                   ? t('addEvent.includedInPlan', t(`subscriptionTiers.${currentUser.subscriptionTier}`))

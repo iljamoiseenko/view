@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useApp } from '../../context/AppContext'
 import { useLanguage } from '../../context/LanguageContext'
 import { CITIES } from '../../data/initialData'
+import '../LoginPage/LoginPage.css'
 import './RegisterPage.css'
 
 export default function RegisterPage() {
-  const { registerUser } = useAuth()
+  const { registerUser, currentUser, loading: authLoading, logout } = useAuth()
   const { reload } = useApp()
   const { t } = useLanguage()
   const navigate = useNavigate()
@@ -15,6 +16,27 @@ export default function RegisterPage() {
   const [f, setF] = useState({ username: '', password: '', confirm: '', city: CITIES[0] })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  // Signed in already: a venue goes to its cabinet, a user account can't become
+  // a venue — it has to sign out and register a separate one. `loading` is true
+  // while this form itself is signing up, so its own redirect isn't overtaken.
+  if (authLoading) return null
+  if (currentUser && !loading && currentUser.role === 'venue') return <Navigate to="/venue" replace />
+  if (currentUser && !loading) {
+    return (
+      <div className="login-page">
+        <div className="login-box">
+          <div className="login-box__logo">VIEW</div>
+          <h1 className="login-box__title">{t('register.separateTitle')}</h1>
+          <p className="login-box__sub">{t('register.separateText', currentUser.name)}</p>
+          <button type="button" className="btn btn-dark login-submit" onClick={logout}>{t('register.separateBtn')}</button>
+          <div className="login-footer-links">
+            <Link to="/" className="login-forgot">{t('placeDetail.toHome')}</Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   const perks = [t('register.perk1'), t('register.perk2'), t('register.perk3'), t('register.perk4')]
 
@@ -70,7 +92,7 @@ export default function RegisterPage() {
 
           <p className="rp-hero-footer">
             {t('register.haveAccount')}{' '}
-            <Link to="/login" className="rp-hero-footer__link">{t('register.login')}</Link>
+            <Link to="/login?as=venue" className="rp-hero-footer__link">{t('register.login')}</Link>
           </p>
         </div>
 

@@ -19,10 +19,10 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false))
   }, [])
 
-  // iOS app: a venue's App Store purchase that was paid but never confirmed
+  // iOS app: an App Store purchase (venue or organizer) that was paid but never confirmed
   // with our server (app closed, offline) is delivered on the next launch.
   useEffect(() => {
-    if (!isNative || currentUser?.role !== 'venue') return
+    if (!isNative || !['venue', 'user'].includes(currentUser?.role)) return
     resumeUnfinished().then(() => api.get('/auth/me')).then(res => res?.user && setCurrentUser(res.user)).catch(() => {})
   }, [currentUser?.id])
 
@@ -42,15 +42,6 @@ export function AuthProvider({ children }) {
     setToken(token)
     setCurrentUser(user)
     return user
-  }
-
-  // "+ Додати заклад" from a guest account: the same account becomes a venue
-  // owner (server issues a new token, since the role lives in it).
-  const becomeVenue = async (place) => {
-    const { token, user, place: createdPlace } = await api.post('/auth/become-venue', place || {})
-    setToken(token)
-    setCurrentUser(user)
-    return { user, place: createdPlace }
   }
 
   const logout = () => {
@@ -82,7 +73,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ currentUser, loading, login, loginWithProvider, becomeVenue, logout, registerUser, registerGuest, updateCurrentUser, refreshCurrentUser }}>
+    <AuthContext.Provider value={{ currentUser, loading, login, loginWithProvider, logout, registerUser, registerGuest, updateCurrentUser, refreshCurrentUser }}>
       {children}
     </AuthContext.Provider>
   )

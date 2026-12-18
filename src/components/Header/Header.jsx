@@ -170,7 +170,7 @@ export default function Header() {
                     </span>
                     <span className="header__profile-guest-title">{t('header.manageVenuePage')}</span>
                     <p className="header__profile-guest-desc">{t('header.manageVenueDesc')}</p>
-                    <Link to="/login" className="header__profile-guest-cta" onClick={closeProfile}>
+                    <Link to="/login?as=venue" className="header__profile-guest-cta" onClick={closeProfile}>
                       {t('header.login')}
                     </Link>
                     <span className="header__profile-guest-signup-q">{t('header.firstTime')}</span>
@@ -236,7 +236,7 @@ export default function Header() {
                   {t('header.login')}
                 </Link>
                 <Link to="/register" className="btn btn-outline" style={{width:'100%', textAlign:'center'}} onClick={close}>
-                  {t('login.register')}
+                  {t('login.registerVenue')}
                 </Link>
               </>
             )}

@@ -122,35 +122,11 @@ router.post('/register', (req, res) => {
   })
 })
 
-// POST /api/auth/become-venue — "+ Додати заклад" from a guest account: the
-// same account becomes a venue owner (keeps its login, Sign in with Apple,
-// bookings and saved items) and gets an empty place to fill in onboarding.
+// POST /api/auth/become-venue — used to turn a user account into a venue one.
+// User and venue accounts are separate now; app builds that still have the
+// button get this explanation instead.
 router.post('/become-venue', requireAuth, (req, res) => {
-  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id)
-  if (!user) return res.status(404).json({ error: 'User not found' })
-  if (user.role !== 'user') return res.status(409).json({ error: 'Акаунт уже є акаунтом закладу' })
-
-  const { type, city } = req.body || {}
-  const placeId = 'p' + Date.now()
-  db.transaction(() => {
-    db.prepare(`
-      INSERT INTO places (id, name, type, city, address, description, cuisine, phone, working_hours, website, photos, tags, rating)
-      VALUES (?, ?, ?, ?, ?, '', '', '', '', '', '[]', '[]', NULL)
-    `).run(placeId, 'Мій заклад', type || 'restaurant', city || 'Харків', '')
-    db.prepare("UPDATE users SET role = 'venue', place_id = ? WHERE id = ?").run(placeId, user.id)
-  })()
-
-  sendNewUserNotification({ userName: user.name, userEmail: user.email, placeName: 'Мій заклад', city: city || 'Харків' })
-    .catch(err => console.error('[mailer] Failed to send notification:', err.message))
-
-  const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id)
-  const place = db.prepare('SELECT * FROM places WHERE id = ?').get(placeId)
-  // The role is in the JWT, so the app needs a fresh token.
-  res.json({
-    token: makeToken(updated),
-    user: publicUser(updated),
-    place: { ...place, photos: JSON.parse(place.photos), tags: JSON.parse(place.tags), workingHours: place.working_hours },
-  })
+  res.status(403).json({ error: 'Для закладу потрібен окремий акаунт. Вийдіть і зареєструйте заклад.' })
 })
 
 // POST /api/auth/register-guest — a lightweight account for people booking
