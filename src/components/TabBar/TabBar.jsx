@@ -4,6 +4,7 @@ import { Haptics, ImpactStyle } from '@capacitor/haptics'
 import { useLanguage } from '../../context/LanguageContext'
 import { TABS, getCurrentTab, pressTab, recordLocation, subscribe } from '../../native/tabNav'
 import { onReminderTap } from '../../native/reminders'
+import { onPushTap } from '../../native/push'
 import './TabBar.css'
 
 // Bottom tab bar of the iOS app (rendered only in the app shell, see App.jsx).
@@ -49,6 +50,7 @@ export default function TabBar() {
 
   // Tapping an event reminder notification opens that event.
   useEffect(() => onReminderTap(path => navigate(path)), [navigate])
+  useEffect(() => onPushTap(path => navigate(path)), [navigate])
 
   useEffect(() => {
     recordLocation(location.pathname + location.search, location.pathname, navigationType)

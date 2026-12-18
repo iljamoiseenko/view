@@ -39,6 +39,9 @@ import SavedPage from './pages/SavedPage/SavedPage'
 import AddEventPage from './pages/AddEventPage/AddEventPage'
 import SettingsPage from './pages/SettingsPage/SettingsPage'
 import TelegramAdminApp from './pages/TelegramAdminApp/TelegramAdminApp'
+import InvitePage from './pages/Plans/InvitePage'
+import PlanPage from './pages/Plans/PlanPage'
+import PlansPage from './pages/Plans/PlansPage'
 import { isAppShell } from './native/platform'
 
 export default function App() {
@@ -61,6 +64,9 @@ export default function App() {
                 <Route path="/" element={<HomePage />} />
                 <Route path="/place/:id" element={<PlaceDetailPage />} />
                 <Route path="/event/:id" element={<EventDetailPage />} />
+                <Route path="/invite/:eventId" element={<InvitePage />} />
+                <Route path="/p/:id" element={<PlanPage />} />
+                <Route path="/plans" element={<PlansPage />} />
                 <Route path="/events" element={<EventsPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />

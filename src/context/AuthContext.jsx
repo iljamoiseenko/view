@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect } from 'react'
 import { api, setToken } from '../api/client'
 import { signInWith } from '../native/socialLogin'
 import { resumeUnfinished } from '../native/iap'
+import { enablePush, disablePush } from '../native/push'
 import { isNative } from '../native/platform'
 
 const AuthContext = createContext(null)
@@ -26,6 +27,11 @@ export function AuthProvider({ children }) {
     resumeUnfinished().then(() => api.get('/auth/me')).then(res => res?.user && setCurrentUser(res.user)).catch(() => {})
   }, [currentUser?.id])
 
+  // iOS app: keep this phone's push token tied to the signed-in account.
+  useEffect(() => {
+    if (currentUser) enablePush()
+  }, [currentUser?.id])
+
   const login = async (username, password) => {
     const { token, user } = await api.post('/auth/login', { username, password })
     setToken(token)
@@ -45,6 +51,7 @@ export function AuthProvider({ children }) {
   }
 
   const logout = () => {
+    disablePush()
     setToken(null)
     setCurrentUser(null)
   }

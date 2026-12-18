@@ -219,6 +219,24 @@ module.exports = function seoPagesRouter(distPath) {
     res.send(html)
   })
 
+  // Invitation link ("Йдемо?"): the preview in a chat shows who invites, to what
+  // and the event's poster. Private, so never indexed.
+  router.get('/p/:id', (req, res) => {
+    res.set('X-Robots-Tag', 'noindex')
+    const plan = db.prepare(`
+      SELECT p.*, u.name AS owner_name, e.title, e.image, pl.name AS place_name FROM plans p
+      JOIN users u ON u.id = p.owner_id JOIN events e ON e.id = p.event_id LEFT JOIN places pl ON pl.id = e.place_id
+      WHERE p.id = ? AND p.cancelled = 0 AND e.status = 'published'
+    `).get(req.params.id)
+    if (!plan) return sendDefault(res)
+    res.send(renderPageHtml(distPath, {
+      title: `Йдемо? ${plan.owner_name} кличе тебе: ${plan.title}`,
+      description: [`${formatDateUk(plan.date)}, зустріч о ${plan.meet_time}`, plan.place_name].filter(Boolean).join(' · '),
+      image: plan.image,
+      url: `${APP_URL}/p/${plan.id}`,
+    }))
+  })
+
   router.get('/curated/:id', (req, res) => {
     const list = db.prepare('SELECT * FROM curated_lists WHERE id = ? AND active = 1').get(req.params.id)
     if (!list) return sendDefault(res)

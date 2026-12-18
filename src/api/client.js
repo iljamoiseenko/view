@@ -9,8 +9,8 @@ export function setToken(token) {
   else localStorage.removeItem('view_token')
 }
 
-async function request(method, path, body) {
-  const headers = { 'Content-Type': 'application/json' }
+async function request(method, path, body, extraHeaders) {
+  const headers = { 'Content-Type': 'application/json', ...extraHeaders }
   const token = getToken()
   if (token) headers['Authorization'] = `Bearer ${token}`
 
@@ -26,8 +26,8 @@ async function request(method, path, body) {
 }
 
 export const api = {
-  get: (path) => request('GET', path),
-  post: (path, body) => request('POST', path, body),
+  get: (path, headers) => request('GET', path, undefined, headers),
+  post: (path, body, headers) => request('POST', path, body, headers),
   put: (path, body) => request('PUT', path, body),
   delete: (path) => request('DELETE', path),
 }

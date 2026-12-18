@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams, Navigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/LanguageContext'
 import { isAppShell } from '../../native/platform'
+import { getReturnTo } from '../../utils/returnTo'
 import './LoginPage.css'
 
 export default function LoginPage() {
@@ -19,7 +20,7 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const redirectFor = (role) => (role === 'superadmin' ? '/admin' : role === 'user' ? (isAppShell ? '/account' : '/my-bookings') : '/venue')
+  const redirectFor = (role) => getReturnTo() || (role === 'superadmin' ? '/admin' : role === 'user' ? (isAppShell ? '/account' : '/my-bookings') : '/venue')
 
   if (currentUser) {
     return <Navigate to={redirectFor(currentUser.role)} replace />

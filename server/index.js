@@ -38,12 +38,24 @@ app.use('/api/curated-lists', require('./routes/curatedLists'))
 app.use('/api/subscriptions', require('./routes/subscriptions'))
 app.use('/api/feedback', require('./routes/feedback'))
 app.use('/api/favorites', require('./routes/favorites'))
+app.use('/api/plans', require('./routes/plans'))
+app.use('/api/push', require('./routes/push'))
 app.use('/api/iap', require('./routes/iap'))
 app.use('/api/table-booking', require('./routes/tableBooking'))
 app.use('/api/telegram', require('./routes/telegramLink'))
 app.use('/api/adminbot', require('./routes/adminBotWebApp'))
 app.use('/api/instagram', require('./routes/instagram'))
 app.use('/api/threads', require('./routes/threads'))
+
+// Universal links: iOS opens these site links straight in the app when it's installed.
+app.get('/.well-known/apple-app-site-association', (_, res) => res.json({
+  applinks: {
+    details: [{
+      appIDs: ['7SSW8MR8ZG.site.viewtoday.app'],
+      components: [{ '/': '/p/*' }, { '/': '/event/*' }, { '/': '/place/*' }],
+    }],
+  },
+}))
 
 app.get('/api/health', (_, res) => res.json({ ok: true }))
 

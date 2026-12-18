@@ -5,9 +5,9 @@ import './Footer.css'
 
 // "Help us make View better" feedback form — opened from the site footer and
 // from the Account tab in the iOS app.
-export default function FeedbackModal({ onClose }) {
+export default function FeedbackModal({ onClose, initialText = '' }) {
   const { t } = useLanguage()
-  const [feedbackText, setFeedbackText] = useState('')
+  const [feedbackText, setFeedbackText] = useState(initialText)
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
 

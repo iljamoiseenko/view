@@ -6,6 +6,7 @@ import { useFavorites } from '../../context/FavoritesContext'
 import { api } from '../../api/client'
 import { isAppShell } from '../../native/platform'
 import SocialTiles from '../../components/SocialTiles/SocialTiles'
+import { getReturnTo } from '../../utils/returnTo'
 import { kyivDateString } from '../../utils/kyivDate'
 import './AccountPage.css'
 
@@ -37,6 +38,7 @@ export const RowIcon = ({ d }) => (
 )
 export const ICONS = {
   saved: 'M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.6 3.9 4 7.4 4c2 0 3.5 1.1 4.6 2.6C13.1 5.1 14.6 4 16.6 4c3.5 0 5.8 3.6 4.6 7.1-1.7 4.8-9.2 9.4-9.2 9.4z',
+  plans: 'M9.500 11.700a3.700 3.700 0 1 0 0-7.400 3.700 3.700 0 0 0 0 7.400zM2.500 20c.600-3.700 3.400-5.800 7-5.800s6.400 2.100 7 5.800M19 7v6M16 10h6',
   bookings: 'M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5zM4 9h16M8 2.5v3M16 2.5v3M8 13h3',
   venue: 'M4 9.5V20h16V9.5M2.5 9.5 5 4h14l2.5 5.5M9.5 20v-5.5h5V20',
   settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
@@ -78,6 +80,12 @@ export default function AccountPage() {
   const { saved } = useFavorites()
   const navigate = useNavigate()
   const [signInError, setSignInError] = useState('')
+
+  // Came here to sign in from another screen (inviting friends): go on from there.
+  useEffect(() => {
+    const path = currentUser && getReturnTo()
+    if (path) navigate(path)
+  }, [currentUser?.id])
 
   const role = currentUser?.role
   const handleLogout = () => {
@@ -155,6 +163,7 @@ export default function AccountPage() {
         {currentUser && (
           <div className="acc-group">
             <Row to="/saved" icon={<RowIcon d={ICONS.saved} />} label={t('saved.title')} value={savedCount ? String(savedCount) : ''} />
+            <Row to="/plans" icon={<RowIcon d={ICONS.plans} />} label={t('plans.title')} />
             {role === 'user' && <Row to="/my-bookings" icon={<RowIcon d={ICONS.bookings} />} label={t('header.myBookings')} />}
             {role === 'venue' && <Row to="/venue" icon={<RowIcon d={ICONS.venue} />} label={t('header.myVenue')} />}
             {role === 'superadmin' && <Row to="/admin" icon={<RowIcon d={ICONS.venue} />} label={t('header.admin')} />}

@@ -418,6 +418,56 @@ db.exec(`
   );
 `)
 
+// "Йдемо?": a plan to go to an event together (server/routes/plans.js). The id
+// is the secret in the shared link. Members without an account are recognised
+// by the hash of a key kept in their browser.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS plans (
+    id TEXT PRIMARY KEY,
+    event_id TEXT NOT NULL,
+    owner_id TEXT NOT NULL,
+    date TEXT NOT NULL,
+    meet_time TEXT NOT NULL,
+    spot TEXT NOT NULL DEFAULT '',
+    booking_id TEXT,
+    cancelled INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+  CREATE TABLE IF NOT EXISTS plan_members (
+    id TEXT PRIMARY KEY,
+    plan_id TEXT NOT NULL,
+    user_id TEXT,
+    guest_key TEXT,
+    name TEXT NOT NULL,
+    answer TEXT NOT NULL CHECK (answer IN ('invited', 'yes', 'maybe', 'no')),
+    note TEXT,
+    removed INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    UNIQUE (plan_id, user_id),
+    FOREIGN KEY (plan_id) REFERENCES plans(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_plan_members_user ON plan_members (user_id);
+  CREATE TABLE IF NOT EXISTS user_blocks (
+    user_id TEXT NOT NULL,
+    blocked_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, blocked_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (blocked_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+  CREATE TABLE IF NOT EXISTS push_tokens (
+    token TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    lang TEXT NOT NULL DEFAULT 'uk',
+    environment TEXT,
+    updated_at INTEGER NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+`)
+
 // Telegram deep-link tokens: a guest tapping "confirm via Telegram" on a
 // booking, or an owner connecting notifications from their account tab, both
 // go through a short-lived one-time token embedded in a t.me/<bot>?start=

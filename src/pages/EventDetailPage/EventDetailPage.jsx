@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
 import { useLanguage } from '../../context/LanguageContext'
@@ -9,11 +9,14 @@ import { parseAddresses } from '../../utils/address'
 import { buildEventTimes, addToDeviceCalendar } from '../../utils/calendar'
 import ShareButton from '../../components/ShareButton/ShareButton'
 import AppDetailChrome from '../../components/AppDetailChrome/AppDetailChrome'
+import { useAuth } from '../../context/AuthContext'
+import { kyivDateString } from '../../utils/kyivDate'
 import { isAppShell } from '../../native/platform'
 import { getPlaceTypeLabel } from '../../utils/placeType'
 import { getEventTypeLabel } from '../../utils/eventType'
 import { formatEventTimeRange, formatEventDateRange, eventEndDate } from '../../utils/eventTime'
 import { eventPriceLabel, isEventFreeDisplay } from '../../utils/eventPrice'
+import '../Plans/Plans.css'
 import './EventDetailPage.css'
 
 export default function EventDetailPage() {
@@ -35,6 +38,17 @@ export default function EventDetailPage() {
     sessionStorage.setItem(key, '1')
     api.post(`/events/${id}/view`, {}).catch(() => {})
   }, [id])
+
+  // My plan for this event, if friends were already called.
+  const { currentUser } = useAuth()
+  const [plan, setPlan] = useState(null)
+  useEffect(() => {
+    setPlan(null)
+    if (!id || !currentUser) return
+    let stale = false
+    api.get(`/plans/for-event/${id}`).then(res => { if (!stale) setPlan(res.plan || null) }).catch(() => {})
+    return () => { stale = true }
+  }, [id, currentUser?.id])
 
   if (!event) {
     return (
@@ -116,6 +130,11 @@ export default function EventDetailPage() {
           </div>
 
           <div className="edetail__actions">
+            {eventEndDate(event) >= kyivDateString() && (
+              <Link to={plan ? `/p/${plan.id}` : `/invite/${event.id}`} className="btn edetail__invite">
+                {plan ? t('plans.openPlan', plan.members.filter(m => m.answer === 'yes').length) : t('plans.callFriendsBtn')}
+              </Link>
+            )}
             <button className="btn btn-dark" onClick={handleAddToCalendar}>
               {t('eventDetail.addToCalendar')}
             </button>

@@ -28,6 +28,13 @@
     },
     "NativePurchases": {
       "autoFinishTransactions": false
+    },
+    "PushNotifications": {
+      "presentationOptions": [
+        "sound",
+        "banner",
+        "list"
+      ]
     }
   }
 }

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, useSearchParams, Link } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
 import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/LanguageContext'
@@ -19,6 +19,9 @@ function today() {
 
 export default function TableBookingPage() {
   const { placeId } = useParams()
+  // Opened from a plan ("Йдемо?"): day, time and number of people are known.
+  const [params] = useSearchParams()
+  const planId = params.get('plan')
   const { places } = useApp()
   const { currentUser } = useAuth()
   const { t } = useLanguage()
@@ -33,7 +36,10 @@ export default function TableBookingPage() {
   const [loading, setLoading] = useState(false)
   const [layout, setLayout] = useState(null)
   const [objects, setObjects] = useState([])
-  const [date, setDate] = useState(today())
+  const [date, setDate] = useState(() => {
+    const wanted = params.get('date') || ''
+    return /^\d{4}-\d{2}-\d{2}$/.test(wanted) && wanted >= today() ? wanted : today()
+  })
   const [bookings, setBookings] = useState([])
   const [availLoading, setAvailLoading] = useState(false)
 
@@ -99,8 +105,10 @@ export default function TableBookingPage() {
     if (obj.kind !== 'table' || !obj.isBookable) return
     if ((freeSlotsByTable[obj.id] || []).length === 0) return
     setSelectedTable(obj)
-    setSelectedTime(null)
-    const partySize = Math.min(EMPTY_FORM.partySize, obj.seats || EMPTY_FORM.partySize)
+    const wantedTime = params.get('time')
+    setSelectedTime((freeSlotsByTable[obj.id] || []).includes(wantedTime) ? wantedTime : null)
+    const wantedGuests = Number(params.get('guests')) || EMPTY_FORM.partySize
+    const partySize = Math.min(wantedGuests, obj.seats || wantedGuests)
     setForm(isGuestAccount ? { ...EMPTY_FORM, partySize, guestName: currentUser.name || '', guestPhone: currentUser.phone || '' } : { ...EMPTY_FORM, partySize })
     setSubmitError('')
     setSuccessBooking(null)
@@ -126,6 +134,8 @@ export default function TableBookingPage() {
         website: form.website, // honeypot — real guests never see or fill this
       })
       setSuccessBooking(created)
+      // Shows the booked table to everyone in the plan.
+      if (planId) api.post(`/plans/${planId}/booking`, { bookingId: created.id }).catch(() => {})
       setBookings(prev => [...prev, { tableId: selectedTable.id, time: selectedTime, durationMinutes: selectedTable.slotMinutes || 90 }])
     } catch (err) {
       if (err.message === 'TABLE_ALREADY_BOOKED') {
@@ -163,7 +173,7 @@ export default function TableBookingPage() {
     <div className="tbk-page">
       <div className="tbk-hero">
         <div className="container tbk-hero__inner">
-          <Link to={`/place/${place.id}`} className="tbk-back">← {t('tableBooking.backToVenue')}</Link>
+          <Link to={planId ? `/p/${planId}` : `/place/${place.id}`} className="tbk-back">← {t(planId ? 'plans.backToPlan' : 'tableBooking.backToVenue')}</Link>
           <div className="tbk-hero__main">
             {place.photos?.[0] && (
               <div className="tbk-hero__photo-col">
