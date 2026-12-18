@@ -1,0 +1,14 @@
+/* While pulling an event or place page down to close it: the page becomes a
+   screen-sized card with rounded corners, and the floating buttons fade out. */
+.is-pulling-close body {
+  background: #26262b;
+}
+.is-pulling-close .main-content {
+  position: relative;
+  background: var(--bg);
+  will-change: transform;
+  clip-path: inset(0 0 calc(100% - 100vh) 0 round 28px);
+}
+.is-pulling-close .adc {
+  opacity: calc(1 - var(--pull-progress, 0) * 2);
+}

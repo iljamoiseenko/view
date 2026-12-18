@@ -36,7 +36,7 @@ export default function SwipeBack() {
     }
 
     const onStart = (e) => {
-      if (e.touches.length !== 1 || screen) return
+      if (e.touches.length !== 1 || screen || root.classList.contains('is-pulling-close')) return
       const touch = e.touches[0]
       if (touch.clientX > EDGE || !canGoBackInTab()) return
       start = { x: touch.clientX, y: touch.clientY }

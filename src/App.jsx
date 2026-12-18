@@ -33,6 +33,7 @@ import ScrollToTop from './components/ScrollToTop'
 import TabBar from './components/TabBar/TabBar'
 import LaunchAnimation from './components/LaunchAnimation/LaunchAnimation'
 import SwipeBack from './components/SwipeBack/SwipeBack'
+import PullToClose from './components/PullToClose/PullToClose'
 import AccountPage from './pages/AccountPage/AccountPage'
 import SavedPage from './pages/SavedPage/SavedPage'
 import AddEventPage from './pages/AddEventPage/AddEventPage'
@@ -120,6 +121,7 @@ export default function App() {
             {!isTelegramMiniApp && (isAppShell ? <TabBar /> : <Footer />)}
             {isAppShell && <LaunchAnimation />}
             {isAppShell && <SwipeBack />}
+            {isAppShell && <PullToClose />}
           </div>
         </FavoritesProvider>
         </AppProvider>
