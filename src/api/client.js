@@ -20,6 +20,10 @@ async function request(method, path, body, extraHeaders) {
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
 
+  // A web page instead of data (the server doesn't know this request) is a
+  // failure, even with status 200 — never treat it as an empty answer.
+  if (res.ok && (res.headers.get('content-type') || '').includes('text/html')) throw new Error('BAD_RESPONSE')
+
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
   return data

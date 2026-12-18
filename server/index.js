@@ -59,6 +59,9 @@ app.get('/.well-known/apple-app-site-association', (_, res) => res.json({
 
 app.get('/api/health', (_, res) => res.json({ ok: true }))
 
+// Unknown API address: an error, not the site's page from the catch-all below.
+app.use('/api', (_, res) => res.status(404).json({ error: 'NOT_FOUND' }))
+
 // В продакшні роздаємо зібраний фронтенд
 if (isProd) {
   const distPath = path.join(__dirname, '../dist')
