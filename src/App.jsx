@@ -37,7 +37,6 @@ import PullToClose from './components/PullToClose/PullToClose'
 import AccountPage from './pages/AccountPage/AccountPage'
 import SavedPage from './pages/SavedPage/SavedPage'
 import AddEventPage from './pages/AddEventPage/AddEventPage'
-import MyEventsPage from './pages/MyEventsPage/MyEventsPage'
 import SettingsPage from './pages/SettingsPage/SettingsPage'
 import TelegramAdminApp from './pages/TelegramAdminApp/TelegramAdminApp'
 import { isAppShell } from './native/platform'
@@ -72,8 +71,6 @@ export default function App() {
                 <Route path="/pricing" element={<PricingPage />} />
                 <Route path="/account" element={<AccountPage />} />
                 <Route path="/saved" element={<SavedPage />} />
-                <Route path="/add-event" element={<AddEventPage />} />
-                <Route path="/my-events" element={<MyEventsPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/collections" element={<CollectionsPage />} />
                 <Route path="/collections/:slug" element={<CollectionDetailPage />} />
@@ -103,6 +100,11 @@ export default function App() {
                 <Route path="/venue" element={
                   <ProtectedRoute role="venue">
                     <VenueAdminPage />
+                  </ProtectedRoute>
+                } />
+                <Route path="/add-event" element={
+                  <ProtectedRoute role="venue">
+                    <AddEventPage />
                   </ProtectedRoute>
                 } />
                 <Route path="/venue/tables" element={

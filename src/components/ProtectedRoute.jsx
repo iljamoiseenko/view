@@ -18,7 +18,7 @@ export default function ProtectedRoute({ role, allowSuperadmin, children }) {
   const { currentUser, loading } = useAuth()
 
   if (loading) return null
-  if (!currentUser) return <Navigate to="/login" replace />
+  if (!currentUser) return <Navigate to={role === 'venue' ? '/login?as=venue' : '/login'} replace />
   if (role && currentUser.role !== role && !(allowSuperadmin && currentUser.role === 'superadmin')) {
     return <Navigate to={homeFor(currentUser.role)} replace />
   }

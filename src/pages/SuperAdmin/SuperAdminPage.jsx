@@ -1592,13 +1592,14 @@ export default function SuperAdminPage() {
                             </span>
                           </div>
                           <div className="sa-item__side">
-                            <button type="button" className={`sa-plan ${u.subscriptionStatus === 'active' ? 'is-on' : ''}`} onClick={() => setModal({ type: 'access', id: u.id })} title={t('superAdmin.accessTitle')}>
+                            {/* Plans and one-time events are for venues only. */}
+                            {u.role === 'venue' && <button type="button" className={`sa-plan ${u.subscriptionStatus === 'active' ? 'is-on' : ''}`} onClick={() => setModal({ type: 'access', id: u.id })} title={t('superAdmin.accessTitle')}>
                               <b>{u.subscriptionStatus === 'active' ? t(`subscriptionTiers.${u.subscriptionTier}`) : t('superAdmin.accessGive')}</b>
                               <small>{[
                                 u.subscriptionStatus === 'active' && (u.subscriptionRenewsAt ? t('superAdmin.accessUntil', new Date(u.subscriptionRenewsAt).toLocaleDateString(lang === 'en' ? 'en-GB' : 'uk-UA', { day: '2-digit', month: '2-digit', year: '2-digit', timeZone: 'Europe/Kyiv' })) : t('superAdmin.accessForever')),
                                 u.eventCredits > 0 && t('superAdmin.accessCreditsShort', u.eventCredits),
                               ].filter(Boolean).join(' · ') || t('superAdmin.accessNoPlan')}</small>
-                            </button>
+                            </button>}
                             <SaSwitch on={u.isActive} onChange={() => handleToggleActive(u)} label={u.isActive ? t('superAdmin.active') : t('superAdmin.inactive')} />
                             <SaMenu items={[
                               { icon: 'trash', label: t('common.delete'), danger: true, onClick: () => setConfirm({ type: 'account', id: u.id, name: u.name }) },

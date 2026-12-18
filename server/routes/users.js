@@ -131,7 +131,7 @@ router.put('/:id', requireAuth, (req, res) => {
 router.put('/:id/plan', requireAuth, requireRole('superadmin'), (req, res) => {
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.params.id)
   if (!user) return res.status(404).json({ error: 'User not found' })
-  if (user.role === 'superadmin') return res.status(400).json({ error: 'Цьому акаунту тариф не потрібен' })
+  if (user.role !== 'venue') return res.status(400).json({ error: 'Тариф можна дати лише акаунту закладу' })
   const { tier, until } = req.body || {}
   try {
     setPlan(user, tier, until === null || until === undefined ? null : Number(until))
@@ -148,7 +148,7 @@ router.put('/:id/plan', requireAuth, requireRole('superadmin'), (req, res) => {
 router.post('/:id/event-credits', requireAuth, requireRole('superadmin'), (req, res) => {
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.params.id)
   if (!user) return res.status(404).json({ error: 'User not found' })
-  if (user.role === 'superadmin') return res.status(400).json({ error: 'Цьому акаунту публікації не потрібні' })
+  if (user.role !== 'venue') return res.status(400).json({ error: 'Публікації можна дати лише акаунту закладу' })
   const delta = Number(req.body?.delta)
   if (!Number.isInteger(delta) || delta === 0 || Math.abs(delta) > 100) return res.status(400).json({ error: 'Некоректна кількість' })
   db.prepare('UPDATE users SET event_credits = MAX(event_credits + ?, 0) WHERE id = ?').run(delta, user.id)

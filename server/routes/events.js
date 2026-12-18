@@ -3,7 +3,6 @@ const jwt = require('jsonwebtoken')
 const db = require('../db')
 const { requireAuth, requireRole, JWT_SECRET } = require('../middleware/auth')
 const { expireIfPastDue } = require('../subscriptionTiers')
-const { sendEventReviewNotification } = require('../mailer')
 
 const router = express.Router()
 
@@ -111,15 +110,10 @@ router.post('/', requireAuth, (req, res) => {
   }
 
   const user = req.user
-  // Organizers (guest accounts) can submit an event at any listed venue, or
-  // at their own address — it goes to superadmin review instead of straight
-  // to the public listing.
-  const isOrganizer = user.role === 'user'
-  if (isOrganizer) {
-    if (placeId && !db.prepare('SELECT id FROM places WHERE id = ?').get(placeId)) {
-      return res.status(400).json({ error: 'Unknown venue' })
-    }
-    if (!placeId && !address?.trim()) return res.status(400).json({ error: 'address required' })
+  // Events belong to venues; user accounts (and older app builds that still
+  // show them the button) can't add any.
+  if (user.role === 'user') {
+    return res.status(403).json({ error: 'Івенти можуть додавати лише акаунти закладів.' })
   } else if (!placeId) {
     if (user.role !== 'superadmin') return res.status(403).json({ error: 'Forbidden' })
   } else if (user.role !== 'superadmin' && user.placeId !== placeId) {
@@ -127,7 +121,7 @@ router.post('/', requireAuth, (req, res) => {
   }
 
   let spendEventCredit = false
-  if (user.role === 'venue' || isOrganizer) {
+  if (user.role === 'venue') {
     expireIfPastDue(db, user.id)
     const owner = db.prepare('SELECT subscription_status, event_credits FROM users WHERE id = ?').get(user.id)
     if (owner?.subscription_status !== 'active') {
@@ -140,26 +134,19 @@ router.post('/', requireAuth, (req, res) => {
 
   const id = 'e' + Date.now()
   db.prepare(`
-    INSERT INTO events (id, place_id, title, description, date, time, type, price, image, custom_type, registration_url, featured_on_home, address, end_date, end_time, is_donation, donation_min_amount, status, organizer_id)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO events (id, place_id, title, description, date, time, type, price, image, custom_type, registration_url, featured_on_home, address, end_date, end_time, is_donation, donation_min_amount)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     id, placeId || null, title, description ?? '', date, time, type, Number(price) || 0, image ?? '', customType ?? null, registrationUrl || null,
     // Only superadmin can pin an event to the homepage slider.
     user.role === 'superadmin' && featuredOnHome ? 1 : 0,
     placeId ? null : (address?.trim() || null),
     endDate || null, endTime || null,
-    isDonation ? 1 : 0, isDonation && donationMinAmount ? Number(donationMinAmount) : null,
-    isOrganizer ? 'pending' : 'published', isOrganizer ? user.id : null
+    isDonation ? 1 : 0, isDonation && donationMinAmount ? Number(donationMinAmount) : null
   )
 
   if (spendEventCredit) {
     db.prepare('UPDATE users SET event_credits = event_credits - 1 WHERE id = ?').run(user.id)
-  }
-
-  if (isOrganizer) {
-    const organizer = db.prepare('SELECT name, email FROM users WHERE id = ?').get(user.id)
-    sendEventReviewNotification({ title, date, organizerName: organizer?.name, organizerEmail: organizer?.email })
-      .catch(err => console.error('[mailer] Failed to send event review notification:', err.message))
   }
 
   const created = db.prepare('SELECT * FROM events WHERE id = ?').get(id)

@@ -56,7 +56,7 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit} className="login-form">
           <div className="login-field">
-            <label className="login-label">{t(kind === 'venue' ? 'login.login' : 'signInPanel.emailOrLogin')}</label>
+            <label className="login-label">{t(kind === 'venue' ? 'login.login' : 'login.emailOrLogin')}</label>
             <input
               className={`input ${error ? 'input--error' : ''}`}
               type="text"

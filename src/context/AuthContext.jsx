@@ -19,10 +19,10 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false))
   }, [])
 
-  // iOS app: an App Store purchase (venue or organizer) that was paid but never confirmed
+  // iOS app: a venue's App Store purchase that was paid but never confirmed
   // with our server (app closed, offline) is delivered on the next launch.
   useEffect(() => {
-    if (!isNative || !['venue', 'user'].includes(currentUser?.role)) return
+    if (!isNative || currentUser?.role !== 'venue') return
     resumeUnfinished().then(() => api.get('/auth/me')).then(res => res?.user && setCurrentUser(res.user)).catch(() => {})
   }, [currentUser?.id])
 

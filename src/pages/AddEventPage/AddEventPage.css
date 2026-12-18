@@ -133,57 +133,6 @@
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
 }
 
-.aep__venues {
-  display: flex;
-  flex-direction: column;
-  max-height: 46vh;
-  overflow-y: auto;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-}
-.aep__venue {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border: 0;
-  border-bottom: 0.5px solid var(--border);
-  background: var(--bg);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.aep__venue:last-child {
-  border-bottom: 0;
-}
-.aep__venue.active {
-  background: rgba(252, 24, 248, 0.08);
-}
-.aep__venue img,
-.aep__venue-ph {
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-  object-fit: cover;
-  background: var(--bg-3);
-  flex-shrink: 0;
-}
-.aep__venue-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-}
-.aep__venue-text b {
-  font-size: 15px;
-}
-.aep__venue-text small {
-  font-size: 13px;
-  color: var(--text-3);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
 .aep__check {
   color: var(--vivid);
   font-weight: 900;

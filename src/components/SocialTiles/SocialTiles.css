@@ -1,0 +1,25 @@
+.acc-social-row {
+  display: flex;
+  gap: 12px;
+}
+.acc-social {
+  flex: 1;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 14px;
+  background: #f9f9f9;
+  cursor: pointer;
+}
+.acc-social svg {
+  width: 30px;
+  height: 30px;
+}
+.acc-social--apple {
+  color: #000;
+}
+.acc-social:disabled {
+  opacity: 0.6;
+}

@@ -5,7 +5,7 @@ import { useLanguage } from '../../context/LanguageContext'
 import { useFavorites } from '../../context/FavoritesContext'
 import { api } from '../../api/client'
 import { isAppShell } from '../../native/platform'
-import { SocialTiles } from '../../components/SignInPanel/SignInPanel'
+import SocialTiles from '../../components/SocialTiles/SocialTiles'
 import { kyivDateString } from '../../utils/kyivDate'
 import './AccountPage.css'
 
@@ -40,7 +40,6 @@ export const ICONS = {
   bookings: 'M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5zM4 9h16M8 2.5v3M16 2.5v3M8 13h3',
   venue: 'M4 9.5V20h16V9.5M2.5 9.5 5 4h14l2.5 5.5M9.5 20v-5.5h5V20',
   settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
-  events: 'M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v2a2 2 0 0 0 0 4v2a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 15.5v-2a2 2 0 0 0 0-4zM10 5v13',
 }
 
 // Next upcoming table booking, shown as a card at the top of a guest's account.
@@ -86,8 +85,6 @@ export default function AccountPage() {
     navigate('/account', { replace: true })
   }
 
-  const canAddEvent = role !== 'superadmin'
-
   const savedCount = saved.places.length + saved.events.length
 
   return (
@@ -127,7 +124,8 @@ export default function AccountPage() {
           </>
         )}
 
-        {canAddEvent && (
+        {/* Only venues publish events. */}
+        {role === 'venue' && (
           <div className="acc-actions">
             <button type="button" className="acc-action acc-action--event" onClick={() => navigate('/add-event')}>
               <span className="acc-action__plus">+</span>
@@ -158,7 +156,6 @@ export default function AccountPage() {
           <div className="acc-group">
             <Row to="/saved" icon={<RowIcon d={ICONS.saved} />} label={t('saved.title')} value={savedCount ? String(savedCount) : ''} />
             {role === 'user' && <Row to="/my-bookings" icon={<RowIcon d={ICONS.bookings} />} label={t('header.myBookings')} />}
-            {role === 'user' && <Row to="/my-events" icon={<RowIcon d={ICONS.events} />} label={t('myEvents.title')} />}
             {role === 'venue' && <Row to="/venue" icon={<RowIcon d={ICONS.venue} />} label={t('header.myVenue')} />}
             {role === 'superadmin' && <Row to="/admin" icon={<RowIcon d={ICONS.venue} />} label={t('header.admin')} />}
           </div>
