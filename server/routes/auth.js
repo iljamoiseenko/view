@@ -8,6 +8,9 @@ const { sendNewUserNotification, sendPasswordReset } = require('../mailer')
 const { expireIfPastDue } = require('../subscriptionTiers')
 const { verifyIdToken, exchangeAppleCode, revokeAppleToken } = require('../oauth')
 
+const wfp = require('../wayforpay')
+const { hasBadWords, BAD_WORDS_MESSAGE } = require('../contentFilter')
+
 const router = express.Router()
 
 // Ensure reset token columns exist (migration)
@@ -75,6 +78,7 @@ router.post('/login', (req, res) => {
 // POST /api/auth/register
 router.post('/register', (req, res) => {
   const { username, password, name, place } = req.body
+  if (hasBadWords(name, username)) return res.status(400).json({ error: BAD_WORDS_MESSAGE })
   if (!username || !password) return res.status(400).json({ error: 'Логін і пароль обовʼязкові' })
   if (password.length < 6) return res.status(400).json({ error: 'Пароль має бути мінімум 6 символів' })
 
@@ -100,9 +104,9 @@ router.post('/register', (req, res) => {
     createdPlace = db.prepare('SELECT * FROM places WHERE id = ?').get(placeId)
 
     db.prepare(`
-      INSERT INTO users (id, email, username, password_hash, plain_pass, role, name, place_id, is_active, created_at)
-      VALUES (?, ?, ?, ?, ?, 'venue', ?, ?, 1, ?)
-    `).run(userId, clean, clean, hash, password, displayName, placeId, now)
+      INSERT INTO users (id, email, username, password_hash, role, name, place_id, is_active, created_at)
+      VALUES (?, ?, ?, ?, 'venue', ?, ?, 1, ?)
+    `).run(userId, clean, clean, hash, displayName, placeId, now)
   })
 
   register()
@@ -135,6 +139,7 @@ router.post('/become-venue', requireAuth, (req, res) => {
 // Lets them see/cancel their bookings later without losing a one-off link.
 router.post('/register-guest', (req, res) => {
   const { email, password, name } = req.body
+  if (hasBadWords(name)) return res.status(400).json({ error: BAD_WORDS_MESSAGE })
   if (!email || !password) return res.status(400).json({ error: 'Email і пароль обовʼязкові' })
   if (password.length < 6) return res.status(400).json({ error: 'Пароль має бути мінімум 6 символів' })
 
@@ -150,9 +155,9 @@ router.post('/register-guest', (req, res) => {
   const displayName = name?.trim() || clean.split('@')[0]
 
   db.prepare(`
-    INSERT INTO users (id, email, username, password_hash, plain_pass, role, name, place_id, is_active, created_at)
-    VALUES (?, ?, ?, ?, ?, 'user', ?, NULL, 1, ?)
-  `).run(userId, clean, clean, hash, password, displayName, now)
+    INSERT INTO users (id, email, username, password_hash, role, name, place_id, is_active, created_at)
+    VALUES (?, ?, ?, ?, 'user', ?, NULL, 1, ?)
+  `).run(userId, clean, clean, hash, displayName, now)
 
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId)
   res.status(201).json({ token: makeToken(user), user: publicUser(user) })
@@ -202,8 +207,8 @@ router.post('/oauth', async (req, res) => {
     // hash keeps the NOT NULL column filled without ever matching a login.
     const hash = bcrypt.hashSync(crypto.randomBytes(32).toString('hex'), 10)
     db.prepare(`
-      INSERT INTO users (id, email, username, password_hash, plain_pass, role, name, place_id, is_active, created_at, oauth_provider, oauth_sub)
-      VALUES (?, ?, ?, ?, NULL, 'user', ?, NULL, 1, ?, ?, ?)
+      INSERT INTO users (id, email, username, password_hash, role, name, place_id, is_active, created_at, oauth_provider, oauth_sub)
+      VALUES (?, ?, ?, ?, 'user', ?, NULL, 1, ?, ?, ?)
     `).run(userId, accountEmail, accountEmail, hash, displayName, new Date().toISOString(), provider, sub)
     user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId)
   }
@@ -291,13 +296,23 @@ router.get('/me', requireAuth, (req, res) => {
 // DELETE /api/auth/me — self-service account deletion (required by the App Store
 // for any app that lets people register). Payments cascade with the user,
 // bookings keep their guest name/phone but lose the user link (ON DELETE SET NULL),
-// and the saved WayForPay recurring token goes with the row, so no further charges.
+// and a recurring WayForPay payment is stopped first, so there are no further charges.
+// An App Store subscription can only be cancelled by its owner — the app says so first.
 // Saved places/events cascade too; a Sign in with Apple link is revoked at Apple.
 // A venue's place and events stay — they're managed by the superadmin.
 router.delete('/me', requireAuth, async (req, res) => {
-  const user = db.prepare('SELECT id, role, apple_refresh_token FROM users WHERE id = ?').get(req.user.id)
+  const user = db.prepare('SELECT id, role, apple_refresh_token, wayforpay_rec_token FROM users WHERE id = ?').get(req.user.id)
   if (!user) return res.status(404).json({ error: 'User not found' })
   if (user.role === 'superadmin') return res.status(403).json({ error: 'Superadmin account cannot be deleted' })
+  if (user.wayforpay_rec_token) {
+    try {
+      await wfp.regularRemove(user.wayforpay_rec_token)
+    } catch (err) {
+      // Deleting now would lose the only handle on a payment that keeps charging.
+      console.error('[wayforpay] Failed to stop the regular payment of a deleted account', user.id, err.message)
+      return res.status(502).json({ error: 'Не вдалося зупинити регулярний платіж у WayForPay. Спробуйте ще раз або зверніться в підтримку.' })
+    }
+  }
   // Sign in with Apple accounts: revoke the app's access on Apple's side too.
   if (user.apple_refresh_token) {
     await revokeAppleToken(user.apple_refresh_token).catch(err => console.error('[oauth] Apple revoke failed:', err.message))

@@ -684,6 +684,45 @@ function AccountForm({ places, onSave, onClose }) {
   )
 }
 
+// ── New password for an account ──────────────────────────────────────────────
+// Passwords are stored only as a hash, so a forgotten one is replaced, not shown.
+function PasswordForm({ userId, onClose }) {
+  const { t } = useLanguage()
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const [error, setError] = useState('')
+  const save = async (e) => {
+    e.preventDefault()
+    setBusy(true); setError('')
+    try {
+      await api.put(`/users/${userId}`, { password })
+      setSaved(true)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <form onSubmit={save} className="sa-form">
+      <div className="sa-grid">
+        <div className="sa-col2"><label className="sa-label">{t('superAdmin.fieldPassword')}</label>
+          <input className="input" required minLength={6} autoComplete="off" value={password} disabled={saved} onChange={e => setPassword(e.target.value)} placeholder={t('superAdmin.passwordPh')} />
+          <p role="status" style={{ marginTop: 10, fontSize: 14, lineHeight: 1.5, color: error ? 'var(--error)' : 'var(--text-2)' }}>{error || t(saved ? 'superAdmin.newPasswordSaved' : 'superAdmin.newPasswordHint')}</p></div>
+      </div>
+      <div className="sa-modal__foot">
+        {saved
+          ? <button type="button" className="btn btn-dark" onClick={onClose}>{t('common.close')}</button>
+          : <>
+              <button type="button" className="btn btn-outline" onClick={onClose}>{t('common.cancel')}</button>
+              <button type="submit" className="btn btn-dark" disabled={busy}>{t('common.save')}</button>
+            </>}
+      </div>
+    </form>
+  )
+}
+
 // ── Plan & one-time events given by the superadmin ────────────────────────────
 const GRANT_MONTHS = [1, 3, 6, 12]
 function inMonths(n) {
@@ -961,7 +1000,6 @@ export default function SuperAdminPage() {
   const [query, setQuery] = useState('')
   const [eventFilter, setEventFilter] = useState('upcoming')
   const [tierFilter, setTierFilter] = useState('all')
-  const [revealed, setRevealed] = useState(() => new Set())
   const [copied, setCopied] = useState(null)
   useEffect(() => {
     setQuery('')
@@ -1586,7 +1624,6 @@ export default function SuperAdminPage() {
                   <div className="sa-items">
                     {shownAccounts.map(u => {
                       const login = u.username || u.email
-                      const shown = revealed.has(u.id)
                       return (
                         <div key={u.id} className={`sa-item sa-item--acc ${u.isActive ? '' : 'is-past'}`}>
                           <div className="sa-item__main sa-item__main--static">
@@ -1598,13 +1635,6 @@ export default function SuperAdminPage() {
                                 <button type="button" className="sa-cred__chip" onClick={() => copyText(`l${u.id}`, login)} title={t('superAdmin.copy')}>
                                   <code>{login}</code><SaIcon name={copied === `l${u.id}` ? 'check' : 'copy'} size={13} />
                                 </button>
-                                {u.plainPass && (
-                                  <span className="sa-cred__chip">
-                                    <code>{shown ? u.plainPass : '••••••••'}</code>
-                                    <button type="button" onClick={() => setRevealed(s => { const n = new Set(s); n.has(u.id) ? n.delete(u.id) : n.add(u.id); return n })} title={t('superAdmin.showPassword')}><SaIcon name={shown ? 'x' : 'eye'} size={13} /></button>
-                                    <button type="button" onClick={() => copyText(`p${u.id}`, u.plainPass)} title={t('superAdmin.copy')}><SaIcon name={copied === `p${u.id}` ? 'check' : 'copy'} size={13} /></button>
-                                  </span>
-                                )}
                               </span>
                             </span>
                           </div>
@@ -1619,6 +1649,7 @@ export default function SuperAdminPage() {
                             </button>}
                             <SaSwitch on={u.isActive} onChange={() => handleToggleActive(u)} label={u.isActive ? t('superAdmin.active') : t('superAdmin.inactive')} />
                             <SaMenu items={[
+                              { icon: 'lock', label: t('superAdmin.newPassword'), onClick: () => setModal({ type: 'password', id: u.id, name: u.name }) },
                               { icon: 'trash', label: t('common.delete'), danger: true, onClick: () => setConfirm({ type: 'account', id: u.id, name: u.name }) },
                             ]} />
                           </div>
@@ -1936,6 +1967,11 @@ export default function SuperAdminPage() {
       {modal?.type === 'account' && (
         <Modal title={t('superAdmin.modalNewAccount')} onClose={() => setModal(null)}>
           <AccountForm places={places} onSave={handleSaveAccount} onClose={() => setModal(null)} />
+        </Modal>
+      )}
+      {modal?.type === 'password' && (
+        <Modal title={`${t('superAdmin.newPassword')}: ${modal.name}`} onClose={() => setModal(null)} size="access">
+          <PasswordForm userId={modal.id} onClose={() => setModal(null)} />
         </Modal>
       )}
       {modal?.type === 'access' && accessUser && (

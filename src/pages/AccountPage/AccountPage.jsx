@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import Consent from '../../components/Consent/Consent'
 import { useLanguage } from '../../context/LanguageContext'
 import { useFavorites } from '../../context/FavoritesContext'
 import { api } from '../../api/client'
@@ -127,6 +128,7 @@ export default function AccountPage() {
               <p className="acc-guest__alt">
                 {t('account.haveAccount')} <Link to="/login">{t('header.login')}</Link>
               </p>
+              <Consent className="consent--on-dark" />
             </div>
 
           </>

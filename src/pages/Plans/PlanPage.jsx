@@ -261,7 +261,7 @@ export default function PlanPage() {
       </div>
 
       <div className="plan-toast" role="status">{toast && <span>{toast}</span>}</div>
-      {reporting && <FeedbackModal initialText={`${t('plans.reportText')} ${planLink(plan)}\n`} onClose={() => setReporting(false)} />}
+      {reporting && <FeedbackModal report={`${t('plans.reportText')}: ${planLink(plan)}`} onClose={() => setReporting(false)} />}
     </div>
   )
 }

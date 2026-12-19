@@ -279,7 +279,7 @@ export const translations = {
     privacy: {
       eyebrow: 'Юридична інформація',
       title: 'Політика конфіденційності',
-      updated: 'Востаннє оновлено: 19 листопада 2026',
+      updated: 'Востаннє оновлено: 19 грудня 2026',
       sections: [
         {
           title: '1. Хто обробляє дані',
@@ -287,33 +287,38 @@ export const translations = {
         },
         {
           title: '2. Які дані ми збираємо',
-          text: '• <strong>Акаунт</strong>: ім\'я, email або логін, пароль, фото профілю (якщо ви його завантажили).<br>' +
+          text: '• <strong>Акаунт</strong>: ім\'я, email або логін, пароль (зберігається лише в зашифрованому вигляді), фото профілю (якщо ви його завантажили), збережені заклади та івенти.<br>' +
+            '• <strong>Вхід через Apple або Google</strong>: ім\'я, email та ідентифікатор, які передає Apple чи Google. Вашого пароля ми не отримуємо, а Apple дозволяє приховати справжній email.<br>' +
+            '• <strong>Плани «Йдемо?»</strong>: івент, час і місце зустрічі, імена та відповіді учасників, кого ви заблокували. План бачать лише ті, хто має посилання на нього.<br>' +
+            '• <strong>Push-сповіщення</strong>: якщо ви їх дозволили, ми зберігаємо технічний ідентифікатор вашого iPhone, виданий Apple.<br>' +
             '• <strong>Бронювання столиків</strong>: ім\'я, номер телефону, кількість гостей, дата й час, привід та коментар до броні.<br>' +
             '• <strong>Telegram-сповіщення</strong>: якщо ви підключили бота View, ми зберігаємо ідентифікатор чату Telegram, щоб надсилати сповіщення про броні.<br>' +
             '• <strong>Власники закладів</strong>: інформація та фото закладу, івенти, статус підписки та історія платежів (сума, тариф, статус).<br>' +
-            '• <strong>Відгуки</strong>: текст, який ви надсилаєте через форму «Допоможіть нам зробити View кращим».<br>' +
-            '• <strong>Технічні дані</strong>: IP-адреса — тимчасово, для захисту форми бронювання від зловживань; знеособлена кількість переглядів сторінок закладів та івентів (без прив\'язки до людини).',
+            '• <strong>Відгуки та скарги</strong>: текст, який ви нам надсилаєте.<br>' +
+            '• <strong>Технічні дані</strong>: IP-адреса — тимчасово, для захисту форм бронювання та відповідей від зловживань; знеособлена кількість переглядів сторінок закладів та івентів (без прив\'язки до людини).',
         },
         {
           title: '3. Навіщо ми їх використовуємо',
-          text: 'Щоб створити та обслуговувати ваш акаунт, передати бронювання закладу та надсилати вам сповіщення про нього, надавати власникам закладів кабінет, статистику та підписку, відповідати на звернення та покращувати Сервіс. Ми не продаємо персональні дані і не використовуємо їх для реклами третіх сторін.',
+          text: 'Щоб створити та обслуговувати ваш акаунт, показати друзям ваш план і повідомити про їхні відповіді, розглядати скарги, передати бронювання закладу та надсилати вам сповіщення про нього, надавати власникам закладів кабінет, статистику та підписку, відповідати на звернення та покращувати Сервіс. Ми не продаємо персональні дані і не використовуємо їх для реклами третіх сторін.',
         },
         {
           title: '4. Кому передаються дані',
           text: '• <strong>Заклад</strong>, у якому ви бронюєте столик, отримує ваше ім\'я, телефон і деталі броні.<br>' +
             '• <strong>Railway</strong> — хостинг серверів і бази даних Сервісу.<br>' +
-            '• <strong>WayForPay</strong> — обробка платежів за підписку. Дані банківських карток вводяться на сторінці WayForPay, Сервіс їх не отримує і не зберігає.<br>' +
+            '• <strong>Apple</strong> — покупки в застосунку, вхід через Apple та доставка push-сповіщень. Платіжних даних Apple нам не передає.<br>' +
+            '• <strong>Google</strong> — вхід через Google, якщо ви його обрали.<br>' +
+            '• <strong>WayForPay</strong> — обробка платежів за підписку, оформлену на сайті. Дані банківських карток вводяться на сторінці WayForPay, Сервіс їх не отримує і не зберігає.<br>' +
             '• <strong>Resend</strong> — надсилання листів (відновлення пароля, службові сповіщення, відгуки).<br>' +
             '• <strong>Telegram</strong> — доставка сповіщень, якщо ви підключили бота.<br>' +
-            '• <strong>Google Analytics</strong> — знеособлена статистика відвідувань сайту та застосунку; <strong>Google Maps</strong> — карти на сторінках закладів.',
+            '• <strong>Google Analytics</strong> — знеособлена статистика відвідувань сайту, у застосунку її немає; <strong>Google Maps</strong> — карти на сторінках закладів.',
         },
         {
           title: '5. Скільки ми зберігаємо дані',
-          text: 'Дані акаунта зберігаються, доки акаунт існує. Після видалення акаунта ми видаляємо його разом з історією платежів. Записи про бронювання (ім\'я, телефон, дата) залишаються в історії закладу, але більше не пов\'язані з вашим акаунтом.',
+          text: 'Дані акаунта зберігаються, доки акаунт існує. Після видалення акаунта ми одразу видаляємо його разом зі збереженим, планами, відповідями та історією платежів. Підписку App Store скасовує лише її власник у налаштуваннях Apple ID. Записи про бронювання (ім\'я, телефон, дата) залишаються в історії закладу, але більше не пов\'язані з вашим акаунтом.',
         },
         {
           title: '6. Ваші права та видалення акаунта',
-          text: 'Ви можете переглянути та змінити свої дані в акаунті. Видалити акаунт можна самостійно: у застосунку — вкладка «Акаунт» → «Видалити акаунт»; на сайті — у розділі «Мої бронювання» або в кабінеті закладу. Щоб отримати копію своїх даних, виправити їх чи видалити записи про бронювання, напишіть на <a href="mailto:viewsupportview@gmail.com">viewsupportview@gmail.com</a>.',
+          text: 'Ви можете переглянути та змінити свої дані в акаунті. Видалити акаунт можна самостійно: у застосунку — вкладка «Акаунт» → «Налаштування» → «Видалити акаунт»; на сайті — у розділі «Мої бронювання» або в кабінеті закладу. Щоб отримати копію своїх даних, виправити їх чи видалити записи про бронювання, напишіть на <a href="mailto:viewsupportview@gmail.com">viewsupportview@gmail.com</a>.',
         },
         {
           title: '7. Діти',
@@ -424,7 +429,6 @@ export const translations = {
       confirmPlaceholder: 'Повторіть пароль',
       submitting: 'Створюємо акаунт...',
       submit: 'Створити аккаунт',
-      terms: 'Реєструючись, ви погоджуєтесь з умовами використання сервісу.',
       errLogin: 'Введіть логін',
       errPasswordLen: 'Пароль мінімум 6 символів',
       errPasswordMatch: 'Паролі не співпадають',
@@ -447,6 +451,47 @@ export const translations = {
       errPasswordLen: 'Пароль має бути мінімум 6 символів',
       errPasswordMatch: 'Паролі не співпадають',
       errDefault: 'Не вдалося створити акаунт. Спробуйте ще раз.',
+    },
+    consent: { before: 'Створюючи акаунт, ви погоджуєтесь із', rules: 'правилами користування', and: 'та', privacy: 'політикою конфіденційності' },
+    report: {
+      btn: 'Поскаржитися',
+      title: 'Поскаржитися',
+      prompt: 'Що не так? Ми перевіримо скаргу протягом 24 годин.',
+      placeholder: 'Наприклад: образливий текст, неправдива інформація, чуже фото',
+      sent: 'Дякуємо! Ми отримали скаргу й перевіримо її протягом 24 годин.',
+      failed: 'Не вдалося надіслати. Перевірте інтернет і спробуйте ще раз.',
+    },
+    rules: {
+      eyebrow: 'Юридична інформація',
+      title: 'Правила користування',
+      updated: 'Востаннє оновлено: 19 грудня 2026',
+      sections: [
+        {
+          title: '1. Для кого ці правила',
+          text: 'Вони діють для всіх, хто користується сайтом viewtoday.site та застосунком View. Створюючи акаунт, публікуючи заклад чи івент або відповідаючи на запрошення «Йдемо?», ви погоджуєтесь із ними.',
+        },
+        {
+          title: '2. Що заборонено',
+          text: 'Ми не терпимо образливого контенту та агресивних користувачів. Не можна публікувати:<br>' +
+            '• образи, погрози, цькування та мову ворожнечі;<br>' +
+            '• порнографію, сцени насильства, заклики до шкоди собі чи іншим;<br>' +
+            '• рекламу наркотиків, тютюну та інших незаконних товарів;<br>' +
+            '• неправдиву інформацію, спам і видавання себе за іншу людину чи заклад;<br>' +
+            '• чужі персональні дані, фото й тексти без дозволу їхніх власників.',
+        },
+        {
+          title: '3. Як поскаржитися',
+          text: 'На сторінці закладу, івенту та запрошення є кнопка «Поскаржитися». Людину, яка надсилає вам запрошення, можна заблокувати прямо у плані. Написати нам можна й на <a href="mailto:viewsupportview@gmail.com">viewsupportview@gmail.com</a>.',
+        },
+        {
+          title: '4. Що ми робимо зі скаргами',
+          text: 'Ми розглядаємо скарги протягом 24 годин. Контент, який порушує правила, видаляємо, а акаунт порушника можемо заблокувати.',
+        },
+        {
+          title: '5. Відповідальність за публікації',
+          text: 'За достовірність інформації та права на фото відповідає той, хто їх опублікував. Розклад, ціни та умови відвідування визначає заклад або організатор.',
+        },
+      ],
     },
     city: {
       title: 'Твоє місто',
@@ -717,6 +762,7 @@ export const translations = {
       errors: {
         default: 'Не вийшло. Спробуй ще раз.',
         NAME_REQUIRED: 'Напиши ім’я, щоб друзі знали, хто відповів',
+        BAD_WORDS: 'Прибери, будь ласка, образливі слова',
         PLAN_CLOSED: 'Цей план уже закрито',
         PLAN_FULL: 'У цьому плані вже забагато людей',
         REMOVED: 'Тебе прибрали з цього плану',
@@ -730,6 +776,10 @@ export const translations = {
       text: 'Акаунт і всі пов\'язані з ним дані буде видалено назавжди. Цю дію не можна скасувати.',
       btn: 'Видалити акаунт',
       confirm: 'Точно видалити акаунт? Цю дію не можна скасувати.',
+      appleTitle: 'У вас активна підписка App Store',
+      appleText: 'Видалення акаунта її не скасовує: Apple і далі списуватиме оплату. Спочатку скасуйте підписку, потім видаліть акаунт. Видалений акаунт не можна відновити.',
+      appleManage: 'Керувати підпискою',
+      appleDelete: 'Усе одно видалити акаунт',
       error: 'Не вдалося видалити акаунт. Спробуйте ще раз.',
     },
     myBookings: {
@@ -819,6 +869,9 @@ export const translations = {
       statAccounts: (n) => `${n} акаунтів`,
       tabVenues: 'Заклади',
       tabCities: 'Міста',
+      newPassword: 'Новий пароль',
+      newPasswordHint: 'Старий пароль перестане працювати. Паролі зберігаються зашифрованими, тому переглянути їх не можна.',
+      newPasswordSaved: 'Збережено. Передайте новий пароль власнику акаунта: після закриття вікна його вже не побачити.',
       allCities: 'Усі міста',
       citiesHint: 'Відкрите місто одразу зʼявляється у виборі міст у застосунку та на сайті. Поки місто закрите, його заклади та івенти не видно у списках, тож можна спокійно їх додавати.',
       cityNamePh: 'Назва, наприклад Вінниця',
@@ -1698,7 +1751,7 @@ export const translations = {
     privacy: {
       eyebrow: 'Legal information',
       title: 'Privacy Policy',
-      updated: 'Last updated: November 19, 2026',
+      updated: 'Last updated: December 19, 2026',
       sections: [
         {
           title: '1. Who processes your data',
@@ -1706,33 +1759,38 @@ export const translations = {
         },
         {
           title: '2. What we collect',
-          text: '• <strong>Account</strong>: name, email or username, password, profile photo (if you upload one).<br>' +
+          text: '• <strong>Account</strong>: name, email or username, password (stored only in encrypted form), profile photo (if you upload one), saved venues and events.<br>' +
+            '• <strong>Sign in with Apple or Google</strong>: the name, email and identifier that Apple or Google passes on. We never receive your password, and Apple lets you hide your real email.<br>' +
+            '• <strong>Plans to go out together</strong>: the event, meeting time and place, names and answers of those invited, and whom you blocked. Only people with the link can see a plan.<br>' +
+            '• <strong>Push notifications</strong>: if you allow them, we store the technical identifier Apple issues for your iPhone.<br>' +
             '• <strong>Table bookings</strong>: name, phone number, party size, date and time, occasion and booking note.<br>' +
             '• <strong>Telegram notifications</strong>: if you connect the View bot, we store your Telegram chat ID to send booking notifications.<br>' +
             '• <strong>Venue owners</strong>: venue details and photos, events, subscription status and payment history (amount, plan, status).<br>' +
-            '• <strong>Feedback</strong>: the text you send through the "Help us make View better" form.<br>' +
-            '• <strong>Technical data</strong>: IP address — temporarily, to protect the booking form from abuse; anonymous view counts for venue and event pages (not linked to a person).',
+            '• <strong>Feedback and reports</strong>: the text you send us.<br>' +
+            '• <strong>Technical data</strong>: IP address — temporarily, to protect the booking and answer forms from abuse; anonymous view counts for venue and event pages (not linked to a person).',
         },
         {
           title: '3. Why we use it',
-          text: 'To create and run your account, pass your booking to the venue and notify you about it, give venue owners their dashboard, statistics and subscription, answer your requests and improve the Service. We do not sell personal data or use it for third-party advertising.',
+          text: 'To create and run your account, show your plan to friends and tell you about their answers, review reports, pass your booking to the venue and notify you about it, give venue owners their dashboard, statistics and subscription, answer your requests and improve the Service. We do not sell personal data or use it for third-party advertising.',
         },
         {
           title: '4. Who we share it with',
           text: '• <strong>The venue</strong> you book a table at receives your name, phone and booking details.<br>' +
             '• <strong>Railway</strong> — hosting for the Service\'s servers and database.<br>' +
-            '• <strong>WayForPay</strong> — subscription payment processing. Card details are entered on the WayForPay page; the Service never receives or stores them.<br>' +
+            '• <strong>Apple</strong> — in-app purchases, Sign in with Apple and delivery of push notifications. Apple does not share your payment details with us.<br>' +
+            '• <strong>Google</strong> — Sign in with Google, if you choose it.<br>' +
+            '• <strong>WayForPay</strong> — payment processing for subscriptions bought on the website. Card details are entered on the WayForPay page; the Service never receives or stores them.<br>' +
             '• <strong>Resend</strong> — sending emails (password reset, service notifications, feedback).<br>' +
             '• <strong>Telegram</strong> — delivering notifications if you connected the bot.<br>' +
-            '• <strong>Google Analytics</strong> — anonymous usage statistics for the website and app; <strong>Google Maps</strong> — maps on venue pages.',
+            '• <strong>Google Analytics</strong> — anonymous usage statistics for the website, not used in the app; <strong>Google Maps</strong> — maps on venue pages.',
         },
         {
           title: '5. How long we keep it',
-          text: 'Account data is kept while the account exists. When you delete your account, we delete it together with its payment history. Booking records (name, phone, date) stay in the venue\'s booking history but are no longer linked to your account.',
+          text: 'Account data is kept while the account exists. When you delete your account, we immediately delete it together with saved items, plans, answers and payment history. An App Store subscription can only be cancelled by its owner in Apple ID settings. Booking records (name, phone, date) stay in the venue\'s booking history but are no longer linked to your account.',
         },
         {
           title: '6. Your rights and account deletion',
-          text: 'You can view and update your data in your account. You can delete your account yourself: in the app — Account tab → "Delete account"; on the website — in "My bookings" or in the venue dashboard. To get a copy of your data, correct it or remove booking records, email <a href="mailto:viewsupportview@gmail.com">viewsupportview@gmail.com</a>.',
+          text: 'You can view and update your data in your account. You can delete your account yourself: in the app — Account tab → "Settings" → "Delete account"; on the website — in "My bookings" or in the venue dashboard. To get a copy of your data, correct it or remove booking records, email <a href="mailto:viewsupportview@gmail.com">viewsupportview@gmail.com</a>.',
         },
         {
           title: '7. Children',
@@ -1843,7 +1901,6 @@ export const translations = {
       confirmPlaceholder: 'Repeat password',
       submitting: 'Creating account...',
       submit: 'Create account',
-      terms: 'By registering, you agree to the terms of service.',
       errLogin: 'Enter a login',
       errPasswordLen: 'Password must be at least 6 characters',
       errPasswordMatch: 'Passwords do not match',
@@ -1866,6 +1923,47 @@ export const translations = {
       errPasswordLen: 'Password must be at least 6 characters',
       errPasswordMatch: 'Passwords do not match',
       errDefault: 'Failed to create account. Please try again.',
+    },
+    consent: { before: 'By creating an account you agree to the', rules: 'rules of use', and: 'and', privacy: 'privacy policy' },
+    report: {
+      btn: 'Report',
+      title: 'Report',
+      prompt: 'What is wrong? We will review your report within 24 hours.',
+      placeholder: 'For example: offensive text, false information, someone else\'s photo',
+      sent: 'Thank you! We received your report and will review it within 24 hours.',
+      failed: 'Could not send it. Check your connection and try again.',
+    },
+    rules: {
+      eyebrow: 'Legal information',
+      title: 'Rules of use',
+      updated: 'Last updated: December 19, 2026',
+      sections: [
+        {
+          title: '1. Who these rules are for',
+          text: 'They apply to everyone who uses the viewtoday.site website and the View app. By creating an account, publishing a venue or an event, or answering an invitation to go out together, you agree to them.',
+        },
+        {
+          title: '2. What is not allowed',
+          text: 'We have no tolerance for objectionable content or abusive users. You may not publish:<br>' +
+            '• insults, threats, harassment or hate speech;<br>' +
+            '• pornography, scenes of violence, or encouragement to harm yourself or others;<br>' +
+            '• promotion of drugs, tobacco or other illegal goods;<br>' +
+            '• false information, spam, or posing as another person or venue;<br>' +
+            '• other people\'s personal data, photos or texts without their permission.',
+        },
+        {
+          title: '3. How to report',
+          text: 'Venue, event and invitation pages have a "Report" button. You can block a person who sends you invitations right in the plan. You can also write to us at <a href="mailto:viewsupportview@gmail.com">viewsupportview@gmail.com</a>.',
+        },
+        {
+          title: '4. What we do with reports',
+          text: 'We review reports within 24 hours. We remove content that breaks the rules and may block the account behind it.',
+        },
+        {
+          title: '5. Responsibility for what is published',
+          text: 'Whoever publishes information and photos is responsible for their accuracy and for having the rights to them. Schedules, prices and entry conditions are set by the venue or the organizer.',
+        },
+      ],
     },
     city: {
       title: 'Your city',
@@ -2136,6 +2234,7 @@ export const translations = {
       errors: {
         default: "That didn't work. Please try again.",
         NAME_REQUIRED: 'Add your name so friends know who answered',
+        BAD_WORDS: 'Please remove the offensive words',
         PLAN_CLOSED: 'This plan is closed',
         PLAN_FULL: 'This plan already has too many people',
         REMOVED: 'You were removed from this plan',
@@ -2149,6 +2248,10 @@ export const translations = {
       text: 'Your account and all associated data will be permanently deleted. This cannot be undone.',
       btn: 'Delete account',
       confirm: 'Delete your account? This cannot be undone.',
+      appleTitle: 'You have an active App Store subscription',
+      appleText: 'Deleting your account does not cancel it: Apple will keep charging you. Cancel the subscription first, then delete the account. A deleted account cannot be restored.',
+      appleManage: 'Manage subscription',
+      appleDelete: 'Delete account anyway',
       error: 'Could not delete the account. Please try again.',
     },
     myBookings: {
@@ -2238,6 +2341,9 @@ export const translations = {
       statAccounts: (n) => `${n} accounts`,
       tabVenues: 'Venues',
       tabCities: 'Cities',
+      newPassword: 'New password',
+      newPasswordHint: 'The old password will stop working. Passwords are stored encrypted, so they can\'t be viewed.',
+      newPasswordSaved: 'Saved. Pass the new password to the account owner: it can\'t be seen after this window closes.',
       allCities: 'All cities',
       citiesHint: 'An open city appears in the city list in the app and on the website right away. While a city is closed, its venues and events are not shown in the lists, so you can add them in peace.',
       cityNamePh: 'Name in Ukrainian, e.g. Вінниця',

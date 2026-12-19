@@ -26,13 +26,18 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- Non-blocking: a slow/unreachable Google Fonts must never hold up the first render (the iOS app hung on it). -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800;900&display=swap" media="print" onload="this.media='all'">
-    <!-- Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-WYLB9B987J"></script>
+    <!-- Google Analytics: the website only. The iOS app (capacitor://) has no analytics. -->
     <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-WYLB9B987J');
+      if (location.protocol === 'https:') {
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-WYLB9B987J');
+        var ga = document.createElement('script');
+        ga.async = true;
+        ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-WYLB9B987J';
+        document.head.appendChild(ga);
+      }
     </script>
   </head>
   <body>

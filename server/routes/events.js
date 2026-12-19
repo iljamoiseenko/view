@@ -4,6 +4,8 @@ const db = require('../db')
 const { requireAuth, requireRole, JWT_SECRET } = require('../middleware/auth')
 const { expireIfPastDue } = require('../subscriptionTiers')
 
+const { hasBadWords, BAD_WORDS_MESSAGE } = require('../contentFilter')
+
 const router = express.Router()
 
 function parseEvent(row) {
@@ -120,6 +122,8 @@ router.post('/', requireAuth, (req, res) => {
     return res.status(403).json({ error: 'Forbidden' })
   }
 
+  if (user.role !== 'superadmin' && hasBadWords(title, description, customType)) return res.status(400).json({ error: BAD_WORDS_MESSAGE })
+
   let spendEventCredit = false
   if (user.role === 'venue') {
     expireIfPastDue(db, user.id)
@@ -165,6 +169,8 @@ router.put('/:id', requireAuth, (req, res) => {
   }
 
   const { placeId, title, description, date, time, type, price, image, customType, registrationUrl, featuredOnHome, address, city, endDate, endTime, isDonation, donationMinAmount } = req.body
+
+  if (user.role !== 'superadmin' && hasBadWords(title, description, customType)) return res.status(400).json({ error: BAD_WORDS_MESSAGE })
 
   // A partial update (e.g. just toggling featuredOnHome) omits `placeId`
   // entirely — that must leave the venue untouched, not clear it. Only an

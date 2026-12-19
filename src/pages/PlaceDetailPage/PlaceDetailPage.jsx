@@ -10,6 +10,7 @@ import { mapsUrl } from '../../utils/maps'
 import { parseAddresses } from '../../utils/address'
 import { getPlaceTypeLabel } from '../../utils/placeType'
 import { isEventUpcoming, isEventPast } from '../../utils/eventTime'
+import ReportButton from '../../components/ReportButton/ReportButton'
 import AppDetailChrome from '../../components/AppDetailChrome/AppDetailChrome'
 import { isAppShell } from '../../native/platform'
 import './PlaceDetailPage.css'
@@ -286,6 +287,8 @@ export default function PlaceDetailPage() {
           )}
 
           <PlaceMap lat={place.lat} lng={place.lng} name={place.name} address={place.address} />
+
+          <ReportButton name={place.name} path={`/place/${place.id}`} />
         </div>
       </div>
 

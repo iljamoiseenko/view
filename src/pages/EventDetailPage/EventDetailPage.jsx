@@ -8,6 +8,7 @@ import { mapsUrl } from '../../utils/maps'
 import { parseAddresses } from '../../utils/address'
 import { buildEventTimes, addToDeviceCalendar } from '../../utils/calendar'
 import ShareButton from '../../components/ShareButton/ShareButton'
+import ReportButton from '../../components/ReportButton/ReportButton'
 import AppDetailChrome from '../../components/AppDetailChrome/AppDetailChrome'
 import { useAuth } from '../../context/AuthContext'
 import { kyivDateString } from '../../utils/kyivDate'
@@ -235,6 +236,8 @@ export default function EventDetailPage() {
           {place && (
             <PlaceMap lat={place.lat} lng={place.lng} name={place.name} address={place.address} />
           )}
+
+          <ReportButton name={event.title} path={`/event/${event.id}`} />
 
         </div>
       </div>

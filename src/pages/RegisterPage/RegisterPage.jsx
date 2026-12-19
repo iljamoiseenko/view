@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useApp } from '../../context/AppContext'
+import Consent from '../../components/Consent/Consent'
 import { useLanguage } from '../../context/LanguageContext'
 import { FALLBACK_CITIES } from '../../data/initialData'
 import '../LoginPage/LoginPage.css'
@@ -169,9 +170,7 @@ export default function RegisterPage() {
                 }
               </button>
 
-              <p className="rp-terms">
-                {t('register.terms')}
-              </p>
+              <Consent />
             </form>
           </div>
         </div>

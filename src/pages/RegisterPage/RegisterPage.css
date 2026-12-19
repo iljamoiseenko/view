@@ -210,13 +210,6 @@
 }
 @keyframes rp-spin { to { transform: rotate(360deg); } }
 
-.rp-terms {
-  font-size: 11px;
-  color: var(--text-3);
-  text-align: center;
-  line-height: 1.5;
-}
-
 /* ── Responsive ── */
 @media (max-width: 860px) {
   .rp-layout { grid-template-columns: 1fr; }

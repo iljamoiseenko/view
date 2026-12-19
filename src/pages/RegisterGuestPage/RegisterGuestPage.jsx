@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, Navigate, Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import Consent from '../../components/Consent/Consent'
 import { useLanguage } from '../../context/LanguageContext'
 import { isAppShell } from '../../native/platform'
 import { getReturnTo } from '../../utils/returnTo'
@@ -106,6 +107,7 @@ export default function RegisterGuestPage() {
           <button type="submit" className="btn btn-dark login-submit" disabled={loading}>
             {loading ? t('registerGuest.submitting') : t('registerGuest.submit')}
           </button>
+          <Consent />
         </form>
 
         <div className="login-footer-links">

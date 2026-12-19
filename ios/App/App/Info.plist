@@ -26,6 +26,8 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>View використовує камеру, щоб ви могли сфотографувати заклад або афішу івенту й одразу додати фото.</string>
 	<key>NSCalendarsUsageDescription</key>
 	<string>View додає вибрані події до вашого календаря.</string>
 	<key>UIApplicationSceneManifest</key>

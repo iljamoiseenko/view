@@ -692,9 +692,9 @@ function seedAdminIfEmpty() {
 
   const hash = bcrypt.hashSync('Admin2024', 10)
   db.prepare(`
-    INSERT INTO users (id, email, username, password_hash, plain_pass, role, name, place_id, is_active, created_at)
-    VALUES (?, ?, ?, ?, ?, 'superadmin', ?, NULL, 1, ?)
-  `).run('u1', 'admin', 'admin', hash, 'Admin2024', 'Адміністратор', new Date().toISOString())
+    INSERT INTO users (id, email, username, password_hash, role, name, place_id, is_active, created_at)
+    VALUES (?, ?, ?, ?, 'superadmin', ?, NULL, 1, ?)
+  `).run('u1', 'admin', 'admin', hash, 'Адміністратор', new Date().toISOString())
 
   console.log('[db] Seeded superadmin account (login: admin / Admin2024)')
 }

@@ -1,0 +1,3 @@
+.consent { margin-top: 14px; font-size: 13px; line-height: 1.5; text-align: center; color: var(--text-2); }
+.consent a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.consent--on-dark { color: rgba(255, 255, 255, 0.75); }

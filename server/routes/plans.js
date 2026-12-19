@@ -6,6 +6,7 @@ const { JWT_SECRET } = require('../middleware/auth')
 const { kyivDateString } = require('../kyivDate')
 const { formatDateUk } = require('../seo')
 const { pushToUser } = require('../push')
+const { hasBadWords } = require('../contentFilter')
 
 // "Йдемо?" — going to an event together. Somebody with an account makes a plan
 // (where and when to meet) and sends its link; friends answer on that page
@@ -141,7 +142,8 @@ function readMeeting(body, event) {
   const meetTime = String(body.meetTime || '')
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < event.date || date > lastDay(event) || date < kyivDateString()) return { error: 'INVALID_DATE' }
   if (!isTime(meetTime)) return { error: 'INVALID_TIME' }
-  return { date, meetTime, spot: clean(body.spot, 80) }
+  const spot = clean(body.spot, 80)
+  return hasBadWords(spot) ? { error: 'BAD_WORDS' } : { date, meetTime, spot }
 }
 
 // ── Routes ───────────────────────────────────────────────────────────────
@@ -248,6 +250,7 @@ router.post('/:id/answer', openOnly, (req, res) => {
   if (me?.removed) return res.status(403).json({ error: 'REMOVED' })
   const name = account ? account.name : clean(req.body.name, 40) || me?.name
   if (!name) return res.status(400).json({ error: 'NAME_REQUIRED' })
+  if (!account && hasBadWords(name)) return res.status(400).json({ error: 'BAD_WORDS' })
 
   let guestKey
   const now = Date.now()

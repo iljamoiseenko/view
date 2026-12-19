@@ -4,6 +4,8 @@ const { requireAuth, requireRole } = require('../middleware/auth')
 const { geocodeAddress } = require('../geocode')
 const { BOOST_DURATION_MS, boostsPerMonth, expireIfPastDue } = require('../subscriptionTiers')
 
+const { hasBadWords, BAD_WORDS_MESSAGE } = require('../contentFilter')
+
 const router = express.Router()
 
 function startOfMonth() {
@@ -120,6 +122,8 @@ router.put('/:id', requireAuth, async (req, res) => {
   if (!existing) return res.status(404).json({ error: 'Place not found' })
 
   const { name, type, city, address, description, cuisine, phone, workingHours, website, photos, tags, collections, rating, bookingEnabled, bookingPhone, bookingNote, menuUrl, petsFriendly, kidsRoom, ticketsUrl, customType, openingSoon, openingDate, tableBookingPaused, skipPublish } = req.body
+
+  if (user.role !== 'superadmin' && hasBadWords(name, description, customType)) return res.status(400).json({ error: BAD_WORDS_MESSAGE })
 
   // Re-geocode only if the address or city actually changed
   let coords = null

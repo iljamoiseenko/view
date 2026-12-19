@@ -4,6 +4,8 @@ const db = require('../db')
 const { requireAuth, requireRole } = require('../middleware/auth')
 const { SUBSCRIPTION_TIERS, expireIfPastDue } = require('../subscriptionTiers')
 
+const { hasBadWords, BAD_WORDS_MESSAGE } = require('../contentFilter')
+
 const router = express.Router()
 
 function publicUser(u) {
@@ -16,7 +18,6 @@ function publicUser(u) {
     placeId: u.place_id,
     isActive: !!u.is_active,
     createdAt: u.created_at,
-    plainPass: u.plain_pass || null,
     avatarUrl: u.avatar_url || null,
     subscriptionTier: u.subscription_tier || 'basic',
     subscriptionStatus: u.subscription_status || 'inactive',
@@ -74,9 +75,9 @@ router.post('/', requireAuth, requireRole('superadmin'), (req, res) => {
   const id = 'u' + Date.now()
   const hash = bcrypt.hashSync(password, 10)
   db.prepare(`
-    INSERT INTO users (id, email, username, password_hash, plain_pass, role, name, place_id, is_active, created_at)
-    VALUES (?, ?, ?, ?, ?, 'venue', ?, ?, 1, ?)
-  `).run(id, clean, clean, hash, password, name.trim(), placeId || null, new Date().toISOString())
+    INSERT INTO users (id, email, username, password_hash, role, name, place_id, is_active, created_at)
+    VALUES (?, ?, ?, ?, 'venue', ?, ?, 1, ?)
+  `).run(id, clean, clean, hash, name.trim(), placeId || null, new Date().toISOString())
 
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(id)
   res.status(201).json(publicUser(user))
@@ -93,6 +94,8 @@ router.put('/:id', requireAuth, (req, res) => {
   if (!user) return res.status(404).json({ error: 'User not found' })
 
   const { name, password, placeId, isActive, username, currentPassword, avatarUrl } = req.body
+
+  if (!isAdmin && hasBadWords(name)) return res.status(400).json({ error: BAD_WORDS_MESSAGE })
 
   // Self-service login/password changes must confirm the current password first
   if (isSelf && (username || password)) {
@@ -116,7 +119,7 @@ router.put('/:id', requireAuth, (req, res) => {
 
   if (password) {
     if (password.length < 6) return res.status(400).json({ error: 'Password too short' })
-    db.prepare('UPDATE users SET password_hash = ?, plain_pass = ? WHERE id = ?').run(bcrypt.hashSync(password, 10), password, id)
+    db.prepare('UPDATE users SET password_hash = ?, plain_pass = NULL WHERE id = ?').run(bcrypt.hashSync(password, 10), id)
   }
   if (name) db.prepare('UPDATE users SET name = ? WHERE id = ?').run(name.trim(), id)
   if (isAdmin && placeId !== undefined) db.prepare('UPDATE users SET place_id = ? WHERE id = ?').run(placeId || null, id)

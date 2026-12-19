@@ -3,10 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import { App as CapApp } from '@capacitor/app'
 import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/LanguageContext'
-import { api } from '../../api/client'
 import { isAppShell, isNative } from '../../native/platform'
 import { getThemePref, setThemePref } from '../../native/theme'
 import { Haptics, ImpactStyle } from '@capacitor/haptics'
+import { useDeleteAccount } from '../../components/DeleteAccount/useDeleteAccount'
 import FeedbackModal from '../../components/Footer/FeedbackModal'
 import SubscriptionManage from '../VenueAdmin/SubscriptionManage'
 import { Row } from '../AccountPage/AccountPage'
@@ -23,12 +23,12 @@ const THEMES = [
 // account screen — language, feedback, about / legal pages, deleting the
 // account — grouped the way iOS Settings screens are.
 export default function SettingsPage() {
-  const { currentUser, logout } = useAuth()
+  const { currentUser } = useAuth()
   const { lang, setLang, t } = useLanguage()
   const navigate = useNavigate()
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [version, setVersion] = useState('')
-  const [deleting, setDeleting] = useState(false)
+  const { start: startDelete, deleting, error: deleteError, dialog: deleteDialog } = useDeleteAccount(() => navigate('/account', { replace: true }))
   const [theme, setTheme] = useState(getThemePref)
 
   const chooseTheme = (value) => {
@@ -42,20 +42,6 @@ export default function SettingsPage() {
     if (!isNative) return
     CapApp.getInfo().then(info => setVersion(`${info.version} (${info.build})`)).catch(() => {})
   }, [])
-
-  // Required by the App Store for apps with sign-up; still behind a confirm.
-  const handleDelete = async () => {
-    if (!window.confirm(t('deleteAccount.confirm'))) return
-    setDeleting(true)
-    try {
-      await api.delete('/auth/me')
-      logout()
-      navigate('/account', { replace: true })
-    } catch (err) {
-      alert(err.message || t('deleteAccount.error'))
-      setDeleting(false)
-    }
-  }
 
   return (
     <div className="acc-page">
@@ -112,6 +98,7 @@ export default function SettingsPage() {
 
         <p className="set-caption">{t('settings.legal')}</p>
         <div className="acc-group">
+          <Row to="/rules" label={t('rules.title')} />
           <Row to="/privacy" label={t('footer.privacy')} />
           {/* The public offer / refund policy describe website (WayForPay)
               payments — in the app purchases go through Apple. */}
@@ -122,9 +109,11 @@ export default function SettingsPage() {
         {currentUser && currentUser.role !== 'superadmin' && (
           <>
             <div className="acc-group">
-              <Row onClick={deleting ? undefined : handleDelete} label={deleting ? '…' : t('settings.deleteAccount')} danger />
+              <Row onClick={deleting ? undefined : startDelete} label={deleting ? '…' : t('settings.deleteAccount')} danger />
             </div>
+            {deleteError && <p className="delete-account__error" role="alert">{deleteError}</p>}
             <p className="set-footnote">{t('settings.deleteHint')}</p>
+            {deleteDialog}
           </>
         )}
 

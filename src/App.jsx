@@ -22,6 +22,7 @@ import CuratedListDetailPage from './pages/CuratedListDetailPage/CuratedListDeta
 import TermsPage from './pages/LegalPages/TermsPage'
 import RefundPolicyPage from './pages/LegalPages/RefundPolicyPage'
 import PrivacyPage from './pages/LegalPages/PrivacyPage'
+import RulesPage from './pages/LegalPages/RulesPage'
 import ContactsPage from './pages/LegalPages/ContactsPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage/ForgotPasswordPage'
 import ResetPasswordPage from './pages/ResetPasswordPage/ResetPasswordPage'
@@ -83,6 +84,7 @@ export default function App() {
                 <Route path="/curated/:id" element={<CuratedListDetailPage />} />
                 <Route path="/terms" element={<TermsPage />} />
                 <Route path="/refund-policy" element={<RefundPolicyPage />} />
+                <Route path="/rules" element={<RulesPage />} />
                 <Route path="/privacy" element={<PrivacyPage />} />
                 <Route path="/contacts" element={<ContactsPage />} />
                 <Route path="/book/:placeId" element={<TableBookingPage />} />
