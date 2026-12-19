@@ -46,7 +46,7 @@
   /* ── Vivid accent — swap in one line ──────────────
      acid green: #AAFF00   hot pink: #FF2D6B          */
   --vivid: #fc18f8;
-  --vivid-text: #0A0A0A;   /* text on vivid bg */
+  --vivid-text: #FFFFFF;   /* text on vivid bg */
 }
 
 @font-face {

@@ -86,7 +86,7 @@ export async function drawStory(plan, lines) {
 
   ctx.fillStyle = '#fc18f8'
   ctx.fillRect(0, 0, W, H)
-  ctx.fillStyle = '#0A0A0A'
+  ctx.fillStyle = '#FFFFFF'
   ctx.font = '60px Matemasie'
   ctx.fillText('VIEW', 80, 210)
   let size = 250

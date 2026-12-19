@@ -216,7 +216,6 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  opacity: 0.7;
 }
 .acc-booking__place {
   font-size: 18px;
@@ -289,7 +288,6 @@
 }
 .acc-action__text small {
   font-size: 13px;
-  opacity: 0.75;
 }
 .acc-venue__actions .btn {
   justify-content: center;

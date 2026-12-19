@@ -48,7 +48,7 @@
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--vivid-text, #0A0A0A);
+  color: var(--vivid-text);
   background: var(--vivid);
   padding: 4px 10px;
   border-radius: var(--radius-pill);

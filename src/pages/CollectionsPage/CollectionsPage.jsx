@@ -27,7 +27,7 @@ export default function CollectionsPage() {
 
 function WebCollectionsPage() {
   const { t } = useLanguage()
-  const { filteredPlaces, curatedLists } = useApp()
+  const { filteredPlaces, cityCuratedLists: curatedLists } = useApp()
   const activeCuratedLists = curatedLists.filter(c => c.active)
   const hasCurated = activeCuratedLists.length > 0
   const [activeTab, setActiveTab] = useState('categories')

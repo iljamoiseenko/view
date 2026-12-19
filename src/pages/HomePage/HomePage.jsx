@@ -33,7 +33,7 @@ function isHappeningNow(time) {
 }
 
 export default function HomePage() {
-  const { filteredPlaces, events, banners } = useApp()
+  const { filteredPlaces, cityEvents: events, cityBanners: banners } = useApp()
   const { t } = useLanguage()
   const tickerFull = [...t('home.ticker'), ...t('home.ticker')]
 

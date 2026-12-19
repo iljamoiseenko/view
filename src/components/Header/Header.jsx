@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/LanguageContext'
 import { api } from '../../api/client'
+import CityPicker from '../CityPicker/CityPicker'
 import HeaderSnow, { isSnowSeason } from '../HeaderSnow/HeaderSnow'
 import { isAppShell } from '../../native/platform'
 import './Header.css'
@@ -96,6 +97,7 @@ export default function Header() {
       <div className="container header__inner">
 
         <Link to="/" className="header__logo" onClick={close}>VIEW</Link>
+        <CityPicker />
 
         {/* Desktop nav */}
         <nav className="header__nav">

@@ -108,12 +108,12 @@ function trackScroll() {
   update()
 }
 
-// Colour of the status bar text (time, battery): 'dark' on the white/pink
-// header, 'light' over photos on detail pages.
+// Colour of the status bar text (time, battery): 'dark' on the white
+// header, 'light' on pink and over photos.
 // Status bar text colour. Screens that draw their own top (a photo, the
 // reels feed, the pink bar of a detail page) set 'light' or 'dark'; 'auto'
-// hands it back to the header: dark text on white or pink, light on the dark
-// theme's header until it turns pink on scroll.
+// hands it back to the header: dark text on white, light on pink and on
+// the dark theme's header.
 let statusOverride = null
 let statusApplied = null
 export function setStatusBarText(color) {
@@ -123,7 +123,7 @@ export function setStatusBarText(color) {
 function refreshStatusBar() {
   if (!isNative) return
   const scrolled = document.documentElement.classList.contains('is-scrolled')
-  const color = statusOverride ?? (isDarkTheme() && !scrolled ? 'light' : 'dark')
+  const color = statusOverride ?? (isDarkTheme() || scrolled ? 'light' : 'dark')
   if (color === statusApplied) return
   statusApplied = color
   StatusBar.setStyle({ style: color === 'light' ? Style.Dark : Style.Light }).catch(() => {})

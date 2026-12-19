@@ -13,7 +13,7 @@ export const storyLines = (plan, t) => ({
   where: plan.event.placeName || plan.event.address,
 })
 
-const AVATAR = [['#fc18f8', '#0A0A0A'], ['#0A0A0A', '#FFFFFF'], ['#D8B4FE', '#0A0A0A'], ['#5B5B64', '#FFFFFF'], ['#FDE68A', '#0A0A0A'], ['#BAE6FD', '#0A0A0A']]
+const AVATAR = [['#fc18f8', '#FFFFFF'], ['#0A0A0A', '#FFFFFF'], ['#D8B4FE', '#0A0A0A'], ['#5B5B64', '#FFFFFF'], ['#FDE68A', '#0A0A0A'], ['#BAE6FD', '#0A0A0A']]
 export function avatarStyle(key) {
   let sum = 0
   for (const ch of String(key)) sum = (sum * 31 + ch.codePointAt(0)) % 99991

@@ -489,6 +489,37 @@ if (!curatedListsCols.includes('author_avatar_position')) {
   console.log('[db] Migration: added `author_avatar_position` column to curated_lists')
 }
 
+// Cities the app works in. is_open = 0 keeps a city out of the visitors' list
+// while its venues are still being added.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS cities (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE,
+    name_en TEXT NOT NULL DEFAULT '',
+    is_open INTEGER NOT NULL DEFAULT 0,
+    sort_order INTEGER NOT NULL DEFAULT 0
+  );
+`)
+if (!db.prepare('SELECT 1 FROM cities LIMIT 1').get()) {
+  const addCity = db.prepare('INSERT OR IGNORE INTO cities (name, name_en, is_open, sort_order) VALUES (?, ?, ?, ?)')
+  const known = [['Харків', 'Kharkiv'], ['Київ', 'Kyiv'], ['Одеса', 'Odesa'], ['Львів', 'Lviv'], ['Дніпро', 'Dnipro'], ['Полтава', 'Poltava'], ['Запоріжжя', 'Zaporizhzhia']]
+  known.forEach(([name, nameEn], i) => addCity.run(name, nameEn, i === 0 ? 1 : 0, i))
+  // Any other city existing venues are in.
+  db.prepare('SELECT DISTINCT city FROM places').all().forEach(({ city }, i) => { if (city) addCity.run(city, '', 0, known.length + i) })
+  console.log('[db] Migration: created `cities`')
+}
+// An event without a venue has its own city; a banner's city is optional
+// (none = shown everywhere).
+if (!db.prepare('PRAGMA table_info(events)').all().some(c => c.name === 'city')) {
+  db.prepare('ALTER TABLE events ADD COLUMN city TEXT').run()
+  db.prepare("UPDATE events SET city = 'Харків' WHERE place_id IS NULL").run()
+  console.log('[db] Migration: added `city` column to events')
+}
+if (!db.prepare('PRAGMA table_info(banners)').all().some(c => c.name === 'city')) {
+  db.prepare('ALTER TABLE banners ADD COLUMN city TEXT').run()
+  console.log('[db] Migration: added `city` column to banners')
+}
+
 const tableObjectsCols = db.prepare('PRAGMA table_info(table_objects)').all().map(c => c.name)
 if (!tableObjectsCols.includes('available_from')) {
   db.prepare("ALTER TABLE table_objects ADD COLUMN available_from TEXT NOT NULL DEFAULT '10:00'").run()

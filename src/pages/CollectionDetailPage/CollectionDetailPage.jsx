@@ -4,6 +4,8 @@ import { useApp } from '../../context/AppContext'
 import { useLanguage } from '../../context/LanguageContext'
 import { COLLECTIONS } from '../../data/initialData'
 import PlaceCard from '../../components/PlaceCard/PlaceCard'
+import AppCollectionScreen from '../../components/AppCollectionScreen/AppCollectionScreen'
+import { isAppShell } from '../../native/platform'
 import Pagination from '../../components/Pagination/Pagination'
 import { isAllDay } from '../../utils/eventTime'
 import { kyivDateString } from '../../utils/kyivDate'
@@ -24,7 +26,7 @@ function isHappeningNow(time) {
 
 export default function CollectionDetailPage() {
   const { slug } = useParams()
-  const { filteredPlaces, events } = useApp()
+  const { filteredPlaces, events, loading } = useApp()
   const { t } = useLanguage()
   const [page, setPage] = useState(1)
 
@@ -55,6 +57,18 @@ export default function CollectionDetailPage() {
         <h2>{t('collections.notFoundTitle')}</h2>
         <Link to="/collections" className="btn btn-dark">{t('placeDetail.toHome')}</Link>
       </div>
+    )
+  }
+
+  if (isAppShell) {
+    return (
+      <AppCollectionScreen
+        title={collectionLabel}
+        cover={places.find(p => !p.openingSoon && p.photos?.[0])?.photos[0]}
+        places={places}
+        sharePath={`/collections/${slug}`}
+        emptyText={loading ? '' : t('collections.emptyText')}
+      />
     )
   }
 

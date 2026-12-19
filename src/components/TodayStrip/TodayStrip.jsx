@@ -35,7 +35,7 @@ function isHappeningNow(event) {
 }
 
 export default function TodayStrip() {
-  const { events, places } = useApp()
+  const { cityEvents: events, places } = useApp()
   const { t } = useLanguage()
   const [swiperRef, setSwiperRef] = useState(null)
 

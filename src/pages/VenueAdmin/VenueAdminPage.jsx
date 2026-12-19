@@ -8,7 +8,7 @@ import { isNative, isAppShell, publicOrigin } from '../../native/platform'
 import AppPlans, { useIapProducts } from './AppPlans'
 import { buy as buyInApp } from '../../native/iap'
 import DeleteAccount from '../../components/DeleteAccount/DeleteAccount'
-import { PLACE_TYPES, EVENT_TYPES, CITIES, CUISINE_LIST, TICKET_TYPES, COLLECTIONS, SUBSCRIPTION_TIERS } from '../../data/initialData'
+import { PLACE_TYPES, EVENT_TYPES, CUISINE_LIST, TICKET_TYPES, COLLECTIONS, SUBSCRIPTION_TIERS } from '../../data/initialData'
 import { getEventTypeLabel } from '../../utils/eventType'
 import { ALL_DAY_TIME, isAllDay, formatEventTimeRange } from '../../utils/eventTime'
 import { eventPriceLabel } from '../../utils/eventPrice'
@@ -447,7 +447,7 @@ export default function VenueAdminPage() {
   const { currentUser, logout, refreshCurrentUser } = useAuth()
   // App Store products (prices) — only loaded in the iOS app.
   const { products: iapProducts } = useIapProducts()
-  const { places, events, updatePlace, addEvent, updateEvent, deleteEvent } = useApp()
+  const { places, events, allCities, updatePlace, addEvent, updateEvent, deleteEvent } = useApp()
   const { t, lang } = useLanguage()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -1070,7 +1070,7 @@ export default function VenueAdminPage() {
                   <div className="va-field">
                     <label className="va-label">{t('venueAdmin.fieldCity')}</label>
                     <select className="input" value={placeForm.city || ''} onChange={e => setField('city', e.target.value)}>
-                      {CITIES.map(c => <option key={c} value={c}>{c}</option>)}
+                      {allCities.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
                     </select>
                   </div>
                 </div>
@@ -1323,7 +1323,7 @@ export default function VenueAdminPage() {
                     <label className="va-label">{t('venueAdmin.fieldCity')}</label>
                     <select className="input" value={placeForm.city || ''}
                       onChange={e => setField('city', e.target.value)}>
-                      {CITIES.map(c => <option key={c} value={c}>{c}</option>)}
+                      {allCities.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
                     </select>
                   </div>
                   <div className="va-field va-field--full">

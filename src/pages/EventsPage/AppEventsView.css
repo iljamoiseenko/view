@@ -154,6 +154,7 @@
   font-size: 13px;
 }
 .aev-chip--type.active {
+  font-weight: 700;
   background: var(--vivid);
   border-color: var(--vivid);
   color: var(--vivid-text);

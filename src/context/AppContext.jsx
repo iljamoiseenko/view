@@ -1,28 +1,36 @@
 import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react'
 import { api } from '../api/client'
+import { FALLBACK_CITIES } from '../data/initialData'
 
 const AppContext = createContext(null)
+
+const CITY_KEY = 'view_city'
+const readCity = () => { try { return localStorage.getItem(CITY_KEY) } catch { return null } }
 
 export function AppProvider({ children }) {
   const [places, setPlaces] = useState([])
   const [events, setEvents] = useState([])
   const [banners, setBanners] = useState([])
   const [curatedLists, setCuratedLists] = useState([])
-  const [selectedCity, setSelectedCity] = useState('Усі міста')
+  const [allCities, setAllCities] = useState(FALLBACK_CITIES)
+  const [chosenCity, setChosenCity] = useState(readCity)
   const [loading, setLoading] = useState(true)
 
   const loadData = useCallback(async () => {
     try {
-      const [placesData, eventsData, bannersData, curatedListsData] = await Promise.all([
+      const [placesData, eventsData, bannersData, curatedListsData, citiesData] = await Promise.all([
         api.get('/places'),
         api.get('/events'),
         api.get('/banners'),
         api.get('/curated-lists'),
+        // Never a reason to show nothing: without the list there's the built-in one.
+        api.get('/cities').catch(() => null),
       ])
       setPlaces(placesData)
       setEvents(eventsData)
       setBanners(bannersData)
       setCuratedLists(curatedListsData)
+      if (Array.isArray(citiesData) && citiesData.length) setAllCities(citiesData)
     } catch (err) {
       console.error('Failed to load data:', err)
     } finally {
@@ -106,12 +114,41 @@ export function AppProvider({ children }) {
 
   const publishedPlaces = useMemo(() => places.filter(p => p.published), [places])
 
-  const filteredPlaces = useMemo(() =>
-    selectedCity === 'Усі міста'
-      ? publishedPlaces
-      : publishedPlaces.filter(p => p.city === selectedCity),
-    [publishedPlaces, selectedCity]
+  const openCities = useMemo(() => allCities.filter(c => c.open), [allCities])
+  // The visitor's city, or the first open one — also when the saved city has
+  // been closed or renamed since.
+  const selectedCity = openCities.some(c => c.name === chosenCity) ? chosenCity : openCities[0]?.name
+  const setSelectedCity = useCallback((name) => {
+    setChosenCity(name)
+    try { localStorage.setItem(CITY_KEY, name) } catch { /* private mode: for this session only */ }
+  }, [])
+
+  // What the visitor browses: the selected city only. `places`, `events` and
+  // `curatedLists` stay complete — links, saved items and admin pages need them.
+  const filteredPlaces = useMemo(() => publishedPlaces.filter(p => p.city === selectedCity), [publishedPlaces, selectedCity])
+  const cityByPlace = useMemo(() => Object.fromEntries(places.map(p => [p.id, p.city])), [places])
+  const eventCity = useCallback(e => cityByPlace[e.placeId] || e.city || FALLBACK_CITIES[0].name, [cityByPlace])
+  const cityEvents = useMemo(() => events.filter(e => eventCity(e) === selectedCity), [events, eventCity, selectedCity])
+  // A guide belongs to every city it has venues in.
+  const cityCuratedLists = useMemo(() =>
+    curatedLists.filter(c => !c.placeIds.length || c.placeIds.some(id => cityByPlace[id] === selectedCity)),
+    [curatedLists, cityByPlace, selectedCity]
   )
+  const cityBanners = useMemo(() => banners.filter(b => !b.city || b.city === selectedCity), [banners, selectedCity])
+
+  const addCity = async (data) => {
+    const created = await api.post('/cities', data)
+    setAllCities(prev => [...prev, created])
+  }
+  const updateCity = async (id, data) => {
+    const updated = await api.put(`/cities/${id}`, data)
+    setAllCities(prev => prev.map(c => c.id === id ? updated : c))
+    if (data.name) await loadData() // venues and events carry the city's name
+  }
+  const deleteCity = async (id) => {
+    await api.delete(`/cities/${id}`)
+    setAllCities(prev => prev.filter(c => c.id !== id))
+  }
 
   return (
     <AppContext.Provider value={{
@@ -120,8 +157,18 @@ export function AppProvider({ children }) {
       banners,
       curatedLists,
       filteredPlaces,
+      allCities,
+      openCities,
       selectedCity,
       setSelectedCity,
+      cityChosen: openCities.some(c => c.name === chosenCity),
+      eventCity,
+      cityEvents,
+      cityCuratedLists,
+      cityBanners,
+      addCity,
+      updateCity,
+      deleteCity,
       loading,
       reload: loadData,
       addPlace,

@@ -38,10 +38,10 @@ export default function AppDetailChrome({ title, sharePath, favorite }) {
     }
   }, [])
 
-  // White status bar text over the photo, dark on the pink bar.
+  // White status bar text over the photo and on the pink bar.
   useEffect(() => {
-    setStatusBarText(overHero ? 'light' : 'dark')
-  }, [overHero])
+    setStatusBarText('light')
+  }, [])
 
   // Rendered into <body>, outside the page: the swipe-back gesture slides the
   // page with a transform, which would otherwise drag these fixed buttons along.

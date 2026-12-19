@@ -1,4 +1,6 @@
-export const CITIES = ['Харків', 'Київ', 'Одеса', 'Львів', 'Дніпро', 'Полтава', 'Запоріжжя']
+// Cities live on the server (admin → Міста); this is only for when that list
+// can't be loaded.
+export const FALLBACK_CITIES = [{ id: 0, name: 'Харків', nameEn: 'Kharkiv', open: true }]
 
 export const PLACE_TYPES = {
   restaurant: 'Ресторан',

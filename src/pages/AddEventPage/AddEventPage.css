@@ -103,6 +103,7 @@
   cursor: pointer;
 }
 .aep__type.active {
+  font-weight: 700;
   background: var(--vivid);
   border-color: var(--vivid);
   color: var(--vivid-text);

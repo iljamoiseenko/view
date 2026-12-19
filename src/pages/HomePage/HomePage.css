@@ -404,7 +404,7 @@
 }
 .home__section-tab.active .home__section-tab__count {
   background: var(--bg-3);
-  color: var(--vivid-text);
+  color: var(--text);
 }
 
 /* ── Filter divider ──────────────────────────────── */

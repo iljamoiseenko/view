@@ -89,13 +89,14 @@ router.post('/register', (req, res) => {
 
   let placeId = null
   let createdPlace = null
+  const city = db.prepare('SELECT name FROM cities WHERE name = ?').get(String(place?.city || ''))?.name || 'Харків'
 
   const register = db.transaction(() => {
     placeId = 'p' + Date.now()
     db.prepare(`
       INSERT INTO places (id, name, type, city, address, description, cuisine, phone, working_hours, website, photos, tags, rating)
       VALUES (?, ?, ?, ?, ?, '', '', '', '', '', '[]', '[]', NULL)
-    `).run(placeId, 'Мій заклад', place?.type || 'restaurant', place?.city || 'Харків', '')
+    `).run(placeId, 'Мій заклад', place?.type || 'restaurant', city, '')
     createdPlace = db.prepare('SELECT * FROM places WHERE id = ?').get(placeId)
 
     db.prepare(`
@@ -112,7 +113,7 @@ router.post('/register', (req, res) => {
     userName: displayName,
     userEmail: clean,
     placeName: 'Мій заклад',
-    city: place?.city || 'Харків',
+    city,
   }).catch(err => console.error('[mailer] Failed to send notification:', err.message))
 
   res.status(201).json({

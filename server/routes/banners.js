@@ -14,6 +14,7 @@ function parseBanner(row) {
     bgColor: row.bg_color || '#1a1a1a',
     sortOrder: row.sort_order ?? 0,
     active: row.active === 1,
+    city: row.city || null,
   }
 }
 
@@ -25,14 +26,14 @@ router.get('/', (req, res) => {
 
 // POST /api/banners — superadmin only
 router.post('/', requireAuth, requireRole('superadmin'), (req, res) => {
-  const { title, subtitle, image, linkSlug, bgColor, sortOrder } = req.body
+  const { title, subtitle, image, linkSlug, bgColor, sortOrder, city } = req.body
   if (!title || !linkSlug) return res.status(400).json({ error: 'title and linkSlug required' })
 
   const id = 'bn' + Date.now()
   db.prepare(`
-    INSERT INTO banners (id, title, subtitle, image, link_slug, bg_color, sort_order, active)
-    VALUES (?, ?, ?, ?, ?, ?, ?, 1)
-  `).run(id, title.trim(), subtitle || '', image || '', linkSlug, bgColor || '#1a1a1a', sortOrder ?? 0)
+    INSERT INTO banners (id, title, subtitle, image, link_slug, bg_color, sort_order, active, city)
+    VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
+  `).run(id, title.trim(), subtitle || '', image || '', linkSlug, bgColor || '#1a1a1a', sortOrder ?? 0, city || null)
 
   const created = db.prepare('SELECT * FROM banners WHERE id = ?').get(id)
   res.status(201).json(parseBanner(created))
@@ -41,10 +42,10 @@ router.post('/', requireAuth, requireRole('superadmin'), (req, res) => {
 // PUT /api/banners/:id — superadmin only
 router.put('/:id', requireAuth, requireRole('superadmin'), (req, res) => {
   const { id } = req.params
-  const existing = db.prepare('SELECT id FROM banners WHERE id = ?').get(id)
+  const existing = db.prepare('SELECT id, city FROM banners WHERE id = ?').get(id)
   if (!existing) return res.status(404).json({ error: 'Banner not found' })
 
-  const { title, subtitle, image, linkSlug, bgColor, sortOrder, active } = req.body
+  const { title, subtitle, image, linkSlug, bgColor, sortOrder, active, city } = req.body
   db.prepare(`
     UPDATE banners SET
       title      = COALESCE(?, title),
@@ -53,7 +54,8 @@ router.put('/:id', requireAuth, requireRole('superadmin'), (req, res) => {
       link_slug  = COALESCE(?, link_slug),
       bg_color   = COALESCE(?, bg_color),
       sort_order = COALESCE(?, sort_order),
-      active     = COALESCE(?, active)
+      active     = COALESCE(?, active),
+      city       = ?
     WHERE id = ?
   `).run(
     title ?? null,
@@ -63,6 +65,7 @@ router.put('/:id', requireAuth, requireRole('superadmin'), (req, res) => {
     bgColor ?? null,
     sortOrder ?? null,
     active !== undefined ? (active ? 1 : 0) : null,
+    city !== undefined ? (city || null) : existing.city,
     id
   )
 

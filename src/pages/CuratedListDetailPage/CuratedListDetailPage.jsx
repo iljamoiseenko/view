@@ -3,6 +3,8 @@ import { useParams, Link } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
 import { useLanguage } from '../../context/LanguageContext'
 import PlaceCard from '../../components/PlaceCard/PlaceCard'
+import AppCollectionScreen from '../../components/AppCollectionScreen/AppCollectionScreen'
+import { isAppShell } from '../../native/platform'
 import { isAllDay } from '../../utils/eventTime'
 import { kyivDateString } from '../../utils/kyivDate'
 import './CuratedListDetailPage.css'
@@ -21,7 +23,7 @@ function isHappeningNow(time) {
 
 export default function CuratedListDetailPage() {
   const { id } = useParams()
-  const { curatedLists, places, events } = useApp()
+  const { curatedLists, places, events, loading } = useApp()
   const { t } = useLanguage()
 
   const list = curatedLists.find(c => c.id === id)
@@ -45,12 +47,27 @@ export default function CuratedListDetailPage() {
       .filter(Boolean)
   }, [list, places])
 
+  if (!list && loading) return null
+
   if (!list) {
     return (
       <div className="sp-not-found container">
         <h2>{t('curated.notFoundTitle')}</h2>
         <Link to="/collections" className="btn btn-dark">{t('placeDetail.toHome')}</Link>
       </div>
+    )
+  }
+
+  if (isAppShell) {
+    return (
+      <AppCollectionScreen
+        title={list.title}
+        cover={list.coverImage}
+        author={{ name: list.authorName, role: list.authorRole, avatar: list.authorAvatar, avatarPosition: list.authorAvatarPosition }}
+        places={listPlaces}
+        sharePath={`/curated/${list.id}`}
+        emptyText={t('curated.emptyListTitle')}
+      />
     )
   }
 

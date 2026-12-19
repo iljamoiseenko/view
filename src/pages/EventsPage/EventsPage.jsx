@@ -26,7 +26,7 @@ export default function EventsPage() {
 }
 
 function WebEventsPage() {
-  const { events, places } = useApp()
+  const { cityEvents: events, places } = useApp()
   const { t } = useLanguage()
   const [dateFilter, setDateFilter] = useState('all')
   const [typeFilter, setTypeFilter] = useState('all')

@@ -97,7 +97,7 @@ router.post('/:id/view', (req, res) => {
 // place — can only be created by superadmin, since there's no venue owner to
 // scope it to.
 router.post('/', requireAuth, (req, res) => {
-  const { placeId, title, description, date, time, type, price, image, customType, registrationUrl, featuredOnHome, address, endDate, endTime, isDonation, donationMinAmount } = req.body
+  const { placeId, title, description, date, time, type, price, image, customType, registrationUrl, featuredOnHome, address, city, endDate, endTime, isDonation, donationMinAmount } = req.body
   if (!title || !date || !time || !type) {
     return res.status(400).json({ error: 'title, date, time, type required' })
   }
@@ -134,13 +134,14 @@ router.post('/', requireAuth, (req, res) => {
 
   const id = 'e' + Date.now()
   db.prepare(`
-    INSERT INTO events (id, place_id, title, description, date, time, type, price, image, custom_type, registration_url, featured_on_home, address, end_date, end_time, is_donation, donation_min_amount)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO events (id, place_id, title, description, date, time, type, price, image, custom_type, registration_url, featured_on_home, address, city, end_date, end_time, is_donation, donation_min_amount)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     id, placeId || null, title, description ?? '', date, time, type, Number(price) || 0, image ?? '', customType ?? null, registrationUrl || null,
     // Only superadmin can pin an event to the homepage slider.
     user.role === 'superadmin' && featuredOnHome ? 1 : 0,
     placeId ? null : (address?.trim() || null),
+    placeId ? null : (city || 'Харків'),
     endDate || null, endTime || null,
     isDonation ? 1 : 0, isDonation && donationMinAmount ? Number(donationMinAmount) : null
   )
@@ -163,7 +164,7 @@ router.put('/:id', requireAuth, (req, res) => {
     return res.status(403).json({ error: 'Forbidden' })
   }
 
-  const { placeId, title, description, date, time, type, price, image, customType, registrationUrl, featuredOnHome, address, endDate, endTime, isDonation, donationMinAmount } = req.body
+  const { placeId, title, description, date, time, type, price, image, customType, registrationUrl, featuredOnHome, address, city, endDate, endTime, isDonation, donationMinAmount } = req.body
 
   // A partial update (e.g. just toggling featuredOnHome) omits `placeId`
   // entirely — that must leave the venue untouched, not clear it. Only an
@@ -209,6 +210,7 @@ router.put('/:id', requireAuth, (req, res) => {
       registration_url = ?,
       featured_on_home = COALESCE(?, featured_on_home),
       address = ?,
+      city = ?,
       end_date = ?,
       end_time = ?,
       is_donation = ?,
@@ -222,6 +224,7 @@ router.put('/:id', requireAuth, (req, res) => {
     // Only superadmin can change the homepage-slider pin.
     user.role === 'superadmin' && featuredOnHome !== undefined ? (featuredOnHome ? 1 : 0) : null,
     nextPlaceId ? null : (placeIdProvided ? (address || null) : row.address),
+    nextPlaceId ? null : (city || row.city || 'Харків'),
     nextEndDate, nextEndTime,
     nextIsDonation, nextDonationMinAmount,
     req.params.id

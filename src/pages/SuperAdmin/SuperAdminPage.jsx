@@ -4,18 +4,19 @@ import { useAuth } from '../../context/AuthContext'
 import { useApp } from '../../context/AppContext'
 import { useLanguage } from '../../context/LanguageContext'
 import { api } from '../../api/client'
-import { PLACE_TYPES, EVENT_TYPES, CITIES, CUISINE_LIST, TICKET_TYPES, COLLECTIONS, SUBSCRIPTION_TIERS } from '../../data/initialData'
+import { PLACE_TYPES, EVENT_TYPES, FALLBACK_CITIES, CUISINE_LIST, TICKET_TYPES, COLLECTIONS, SUBSCRIPTION_TIERS } from '../../data/initialData'
 import { getPlaceTypeLabel } from '../../utils/placeType'
 import { getEventTypeLabel } from '../../utils/eventType'
 import { ALL_DAY_TIME, isAllDay, formatEventTimeRange, isEventPast } from '../../utils/eventTime'
 import { eventPriceLabel } from '../../utils/eventPrice'
 import { kyivDateString } from '../../utils/kyivDate'
 import SearchableSelect from '../../components/SearchableSelect/SearchableSelect'
+import CitiesSection from './CitiesSection'
 import { SaIcon, SaToolbar, SaSwitch, SaMenu, SaEmpty, matches } from './saUi'
 import './SuperAdminPage.css'
 
 const EMPTY_PLACE = {
-  name: '', type: 'restaurant', city: CITIES[0], address: '',
+  name: '', type: 'restaurant', city: FALLBACK_CITIES[0].name, address: '',
   description: '', cuisine: '', phone: '', workingHours: '',
   website: '', menuUrl: '', photos: [''], tags: '', collections: [], rating: '',
   petsFriendly: false, kidsRoom: false, ticketsUrl: '', customType: '',
@@ -24,14 +25,14 @@ const EMPTY_PLACE = {
 }
 const EMPTY_EVENT = {
   placeId: '', title: '', description: '', date: '',
-  time: '19:00', type: 'live_music', price: 0, image: '', customType: '', registrationUrl: null, address: '',
+  time: '19:00', type: 'live_music', price: 0, image: '', customType: '', registrationUrl: null, address: '', city: '',
   endDate: '', endTime: '',
   isDonation: false, donationMinAmount: '',
 }
 const EMPTY_ACCOUNT = { name: '', username: '', password: '', placeId: '' }
 const EMPTY_BANNER = {
   title: '', subtitle: '', image: '', linkSlug: COLLECTIONS[0]?.slug || '',
-  bgColor: '#1a1a1a', sortOrder: 0,
+  bgColor: '#1a1a1a', sortOrder: 0, city: '',
 }
 const EMPTY_CURATED = {
   title: '', authorName: '', authorRole: '', authorAvatar: '', authorAvatarPosition: '50% 50%',
@@ -377,6 +378,7 @@ function PhotoGridInput({ value, onChange }) {
 // ── Place Form ───────────────────────────────────────────────────────────────
 function PlaceForm({ initial, onSave, onClose }) {
   const { t } = useLanguage()
+  const { allCities } = useApp()
   const [f, setF] = useState({
     ...EMPTY_PLACE,
     ...initial,
@@ -417,7 +419,7 @@ function PlaceForm({ initial, onSave, onClose }) {
         </div>
         <div><label className="sa-label">{t('superAdmin.fieldCity')}</label>
           <select className="input" value={f.city} onChange={e => set('city', e.target.value)}>
-            {CITIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
+            {allCities.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}</select></div>
         <div className="sa-col2">
           <label className="sa-label">{t('superAdmin.fieldAddress')}</label>
           <AddressListInput value={f.address} onChange={v => set('address', v)} />
@@ -538,7 +540,8 @@ function PlaceForm({ initial, onSave, onClose }) {
 // ── Event Form ───────────────────────────────────────────────────────────────
 function EventForm({ initial, places, onSave, onClose }) {
   const { t } = useLanguage()
-  const [f, setF] = useState({ ...EMPTY_EVENT, ...initial })
+  const { allCities } = useApp()
+  const [f, setF] = useState({ ...EMPTY_EVENT, ...initial, city: initial?.city || FALLBACK_CITIES[0].name })
   const set = (k, v) => setF(p => ({ ...p, [k]: v }))
   const venueOptions = [
     { value: '', label: t('superAdmin.noVenueOption') },
@@ -571,6 +574,11 @@ function EventForm({ initial, places, onSave, onClose }) {
               value={f.address || ''}
               onChange={e => set('address', e.target.value)}
             />
+          )}
+          {!f.placeId && (
+            <select className="input" style={{ marginTop: 8 }} value={f.city} onChange={e => set('city', e.target.value)} aria-label={t('superAdmin.fieldCity')}>
+              {allCities.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
+            </select>
           )}
         </div>
         <div className="sa-col2"><label className="sa-label">{t('superAdmin.fieldEventTitle')}</label>
@@ -776,6 +784,7 @@ function AccessForm({ user, onSaved, onClose }) {
 // ── Banner Form ───────────────────────────────────────────────────────────────
 function BannerForm({ initial, onSave, onClose }) {
   const { t } = useLanguage()
+  const { allCities } = useApp()
   const [f, setF] = useState({ ...EMPTY_BANNER, ...initial })
   const set = (k, v) => setF(p => ({ ...p, [k]: v }))
 
@@ -800,6 +809,13 @@ function BannerForm({ initial, onSave, onClose }) {
             {COLLECTIONS.map(m => (
               <option key={m.slug} value={m.slug}>{m.icon} {t(`collectionsList.${m.slug}`)}</option>
             ))}
+          </select>
+        </div>
+        <div>
+          <label className="sa-label">{t('superAdmin.fieldCity')}</label>
+          <select className="input" value={f.city || ''} onChange={e => set('city', e.target.value)}>
+            <option value="">{t('superAdmin.allCities')}</option>
+            {allCities.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
           </select>
         </div>
         <div>
@@ -928,13 +944,13 @@ function CuratedListForm({ initial, places, onSave, onClose }) {
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export default function SuperAdminPage() {
   const { currentUser, logout } = useAuth()
-  const { places, events, banners, curatedLists, addPlace, updatePlace, deletePlace, addEvent, updateEvent, deleteEvent, addBanner, updateBanner, deleteBanner, addCuratedList, updateCuratedList, deleteCuratedList, reload } = useApp()
+  const { places, events, banners, curatedLists, allCities, addPlace, updatePlace, deletePlace, addEvent, updateEvent, deleteEvent, addBanner, updateBanner, deleteBanner, addCuratedList, updateCuratedList, deleteCuratedList, reload } = useApp()
   const { t, lang } = useLanguage()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
 
   // The open section lives in the URL (?tab=…), so reload and back keep it.
-  const SECTIONS = ['overview', 'events', 'review', 'places', 'accounts', 'banners', 'curated', 'instagram', 'threads']
+  const SECTIONS = ['overview', 'events', 'review', 'places', 'cities', 'accounts', 'banners', 'curated', 'instagram', 'threads']
   const urlTab = searchParams.get('tab')
   const tab = SECTIONS.includes(urlTab) ? urlTab : 'overview'
   const setTab = (next) => {
@@ -1278,6 +1294,7 @@ export default function SuperAdminPage() {
       { v: 'events', icon: 'events', l: t('superAdmin.tabEvents'), c: upcomingEvents.length },
       { v: 'review', icon: 'review', l: t('superAdmin.tabReview'), c: pendingEvents.length, alert: pendingEvents.length > 0 },
       { v: 'places', icon: 'places', l: t('superAdmin.tabVenues'), c: places.length },
+      { v: 'cities', icon: 'pin', l: t('superAdmin.tabCities'), c: allCities.length },
       { v: 'curated', icon: 'curated', l: t('superAdmin.tabCurated'), c: curatedLists.length },
       { v: 'banners', icon: 'banners', l: t('superAdmin.tabBanners'), c: banners.length },
     ] },
@@ -1784,6 +1801,8 @@ export default function SuperAdminPage() {
               )}
             </div>
           )}
+
+          {tab === 'cities' && <CitiesSection />}
 
           {/* ── BANNERS ── */}
           {tab === 'banners' && (

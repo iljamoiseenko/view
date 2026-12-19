@@ -53,7 +53,7 @@ const revealChip = (chip) => chip.scrollIntoView({ behavior: 'smooth', inline: '
 const overlaps = (event, from, to) => event.date <= to && eventEndDate(event) >= from
 
 export default function AppEventsView() {
-  const { events, places } = useApp()
+  const { cityEvents: events, places } = useApp()
   const { t } = useLanguage()
   const [dateFilter, setDateFilter] = useState('all')
   const [typeFilter, setTypeFilter] = useState('all')

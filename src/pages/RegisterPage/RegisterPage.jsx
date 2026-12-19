@@ -3,17 +3,17 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useApp } from '../../context/AppContext'
 import { useLanguage } from '../../context/LanguageContext'
-import { CITIES } from '../../data/initialData'
+import { FALLBACK_CITIES } from '../../data/initialData'
 import '../LoginPage/LoginPage.css'
 import './RegisterPage.css'
 
 export default function RegisterPage() {
   const { registerUser, currentUser, loading: authLoading, logout } = useAuth()
-  const { reload } = useApp()
+  const { reload, allCities } = useApp()
   const { t } = useLanguage()
   const navigate = useNavigate()
 
-  const [f, setF] = useState({ username: '', password: '', confirm: '', city: CITIES[0] })
+  const [f, setF] = useState({ username: '', password: '', confirm: '', city: FALLBACK_CITIES[0].name })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -127,7 +127,7 @@ export default function RegisterPage() {
                   value={f.city}
                   onChange={e => set('city', e.target.value)}
                 >
-                  {CITIES.map(c => <option key={c} value={c}>{c}</option>)}
+                  {allCities.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
                 </select>
               </div>
 
