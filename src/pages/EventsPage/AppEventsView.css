@@ -389,13 +389,8 @@
   text-decoration: none;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
 }
-.aev-feat__img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
+/* A square poster sits at the top, clear of the title over the bottom. */
+.aev-feat .poster__img { object-position: top; }
 .aev-feat::after {
   content: '';
   position: absolute;

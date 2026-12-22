@@ -9,6 +9,7 @@ import { getEventTypeLabel } from '../../utils/eventType'
 import { isAllDay, formatEventTimeRange, isEventActiveOn, isEventUpcoming, eventEndDate } from '../../utils/eventTime'
 import { isEventFreeDisplay } from '../../utils/eventPrice'
 import { kyivDateString } from '../../utils/kyivDate'
+import Poster from '../Poster/Poster'
 import './TodayStrip.css'
 
 const TODAY = kyivDateString()
@@ -154,7 +155,7 @@ export default function TodayStrip() {
                     >
                       <div className="ts-card__img-wrap">
                         {ev.image
-                          ? <img className="ts-card__img" src={ev.image} alt={ev.title} loading="lazy" />
+                          ? <Poster src={ev.image} alt={ev.title} />
                           : <div className="ts-card__img ts-card__img--empty" />
                         }
                         <div className="ts-card__img-overlay" />

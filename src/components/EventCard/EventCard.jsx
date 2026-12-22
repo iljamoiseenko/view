@@ -4,6 +4,7 @@ import { useLanguage } from '../../context/LanguageContext'
 import { getEventTypeLabel } from '../../utils/eventType'
 import { formatEventTimeRange, eventEndDate } from '../../utils/eventTime'
 import { eventPriceLabel, isEventFreeDisplay } from '../../utils/eventPrice'
+import Poster from '../Poster/Poster'
 import FavoriteButton from '../FavoriteButton/FavoriteButton'
 import { isAppShell } from '../../native/platform'
 import './EventCard.css'
@@ -26,12 +27,7 @@ export default function EventCard({ event }) {
   return (
     <Link to={`/event/${event.id}`} className="ecard" style={{ display: 'block', textDecoration: 'none', color: 'inherit' }}>
       <div className="ecard__img-wrap">
-        <img
-          src={event.image || 'https://picsum.photos/seed/event_default/800/400'}
-          alt={event.title}
-          className="ecard__img"
-          loading="lazy"
-        />
+        <Poster src={event.image || 'https://picsum.photos/seed/event_default/800/400'} alt={event.title} />
         <div className="ecard__date">
           <span className="ecard__date-day">{dayLabel}</span>
           <span className="ecard__date-month">{t('common.monthsShort')[date.getMonth()]}</span>

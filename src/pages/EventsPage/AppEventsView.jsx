@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
 import { useLanguage } from '../../context/LanguageContext'
+import Poster from '../../components/Poster/Poster'
 import FavoriteButton from '../../components/FavoriteButton/FavoriteButton'
 import { kyivDateString } from '../../utils/kyivDate'
 import { isEventActiveOn, isEventUpcoming, isEventPast, eventDisplayDate, eventEndDate, formatEventTimeRange } from '../../utils/eventTime'
@@ -195,7 +196,7 @@ export default function AppEventsView() {
               const place = placeById[event.placeId]
               return (
                 <Link key={event.id} to={`/event/${event.id}`} className="aev-feat">
-                  <img src={event.image} alt="" className="aev-feat__img" loading="lazy" />
+                  <Poster src={event.image} />
                   <span className="aev-feat__badge">{badgeDay(event)} · {formatEventTimeRange(event, t)}</span>
                   <FavoriteButton type="event" id={event.id} className="aev-feat__fav" />
                   <div className="aev-feat__info">

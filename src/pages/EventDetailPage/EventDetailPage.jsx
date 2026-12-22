@@ -94,8 +94,7 @@ export default function EventDetailPage() {
         {/* LEFT: poster */}
         <div className="edetail__gallery" data-app-hero>
           <div className="edetail__poster">
-            {/* Blurred copy behind the poster — only shown in the iOS app, where the
-                poster is displayed uncropped (see native.css). */}
+            {/* The poster is never cropped: a blurred copy fills the space around it. */}
             <img
               src={event.image || 'https://picsum.photos/seed/event_default/600/800'}
               alt=""

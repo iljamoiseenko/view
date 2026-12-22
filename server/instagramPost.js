@@ -75,13 +75,16 @@ async function fetchPost(url) {
 
   // The image's srcset lists the original and every downscaled copy — the
   // 1080px one is plenty (it's resized to ≤1600px on save anyway) and
-  // several times smaller to download than the original.
+  // several times smaller to download than the original. The same list also
+  // has square crops of a non-square post (stp=c0.136.1136.1136a_…): never
+  // those, they cut the poster's top and bottom off.
   let imageUrl = null
   const imgTag = (/<img[^>]*class="EmbeddedMediaImage"[^>]*>/.exec(html) || [])[0]
   if (imgTag) {
     const srcset = (/srcset="([^"]+)"/.exec(imgTag) || [])[1]
+    const isCrop = u => /[?&]stp=c\d/.test(u)
     const candidates = srcset
-      ? decodeEntities(srcset).split(',').map(s => s.trim().split(/\s+/)).map(([u, w]) => ({ u, w: parseInt(w, 10) || 0 }))
+      ? decodeEntities(srcset).split(',').map(s => s.trim().split(/\s+/)).map(([u, w]) => ({ u, w: parseInt(w, 10) || 0 })).filter(c => !isCrop(c.u))
       : []
     const best = candidates.filter(c => c.w >= 1080).sort((a, b) => a.w - b.w)[0]
       || candidates.sort((a, b) => b.w - a.w)[0]

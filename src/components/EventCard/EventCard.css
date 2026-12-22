@@ -18,15 +18,6 @@
   background: var(--bg-2);
 }
 
-.ecard__img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.4s ease;
-}
-
-.ecard:hover .ecard__img { transform: scale(1.04); }
-
 /* Date badge */
 .ecard__date {
   position: absolute;

@@ -1,0 +1,13 @@
+.poster__bg,
+.poster__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.poster__bg {
+  object-fit: cover;
+  filter: blur(20px) saturate(1.2);
+  transform: scale(1.2);
+}
+.poster__img { object-fit: contain; }
