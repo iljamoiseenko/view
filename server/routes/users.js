@@ -5,6 +5,7 @@ const { requireAuth, requireRole } = require('../middleware/auth')
 const { SUBSCRIPTION_TIERS, expireIfPastDue } = require('../subscriptionTiers')
 
 const { hasBadWords, BAD_WORDS_MESSAGE } = require('../contentFilter')
+const { deleteAvatarFile } = require('../avatars')
 
 const router = express.Router()
 
@@ -93,7 +94,13 @@ router.put('/:id', requireAuth, (req, res) => {
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(id)
   if (!user) return res.status(404).json({ error: 'User not found' })
 
-  const { name, password, placeId, isActive, username, currentPassword, avatarUrl } = req.body
+  const { password, placeId, isActive, username, currentPassword, avatarUrl } = req.body
+  // Friends see the name in plans and notifications: one line, not too long.
+  const name = req.body.name === undefined ? undefined : String(req.body.name ?? '').replace(/\s+/g, ' ').trim().slice(0, isAdmin ? 120 : 40)
+
+  if (isSelf && name === '') return res.status(400).json({ error: "Вкажіть ім'я" })
+  // Only a photo uploaded here: a link to another site would let its owner watch who opens a plan.
+  if (avatarUrl && !/^\/uploads\/[\w.-]+$/.test(avatarUrl)) return res.status(400).json({ error: 'Некоректне фото' })
 
   if (!isAdmin && hasBadWords(name)) return res.status(400).json({ error: BAD_WORDS_MESSAGE })
 
@@ -106,6 +113,7 @@ router.put('/:id', requireAuth, (req, res) => {
 
   if (avatarUrl !== undefined) {
     db.prepare('UPDATE users SET avatar_url = ? WHERE id = ?').run(avatarUrl || null, id)
+    if (user.avatar_url !== (avatarUrl || null)) deleteAvatarFile(id, user.avatar_url)
   }
 
   if (username) {
@@ -121,7 +129,10 @@ router.put('/:id', requireAuth, (req, res) => {
     if (password.length < 6) return res.status(400).json({ error: 'Password too short' })
     db.prepare('UPDATE users SET password_hash = ?, plain_pass = NULL WHERE id = ?').run(bcrypt.hashSync(password, 10), id)
   }
-  if (name) db.prepare('UPDATE users SET name = ? WHERE id = ?').run(name.trim(), id)
+  if (name) {
+    db.prepare('UPDATE users SET name = ? WHERE id = ?').run(name, id)
+    db.prepare('UPDATE plan_members SET name = ? WHERE user_id = ?').run(name, id)
+  }
   if (isAdmin && placeId !== undefined) db.prepare('UPDATE users SET place_id = ? WHERE id = ?').run(placeId || null, id)
   if (isAdmin && isActive !== undefined) db.prepare('UPDATE users SET is_active = ? WHERE id = ?').run(isActive ? 1 : 0, id)
 
@@ -161,8 +172,10 @@ router.post('/:id/event-credits', requireAuth, requireRole('superadmin'), (req, 
 
 // DELETE /api/users/:id  — superadmin only
 router.delete('/:id', requireAuth, requireRole('superadmin'), (req, res) => {
-  const result = db.prepare('DELETE FROM users WHERE id = ?').run(req.params.id)
-  if (result.changes === 0) return res.status(404).json({ error: 'User not found' })
+  const user = db.prepare('SELECT id, avatar_url FROM users WHERE id = ?').get(req.params.id)
+  if (!user) return res.status(404).json({ error: 'User not found' })
+  db.prepare('DELETE FROM users WHERE id = ?').run(user.id)
+  deleteAvatarFile(user.id, user.avatar_url)
   res.json({ ok: true })
 })
 

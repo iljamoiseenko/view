@@ -59,7 +59,10 @@ const getEvent = id => db.prepare(`
   FROM events e LEFT JOIN places p ON p.id = e.place_id WHERE e.id = ? AND e.status = 'published'
 `).get(id)
 const lastDay = event => event.end_date || event.date
-const membersOf = planId => db.prepare('SELECT * FROM plan_members WHERE plan_id = ? AND removed = 0 ORDER BY created_at, rowid').all(planId)
+const membersOf = planId => db.prepare(`
+  SELECT m.*, u.avatar_url FROM plan_members m LEFT JOIN users u ON u.id = m.user_id
+  WHERE m.plan_id = ? AND m.removed = 0 ORDER BY m.created_at, m.rowid
+`).all(planId)
 
 // Who is asking: by account, or by the key this browser got when it answered.
 function findMe(req, plan) {
@@ -97,7 +100,7 @@ function planJson(req, plan) {
     ownerName: db.prepare('SELECT name FROM users WHERE id = ?').get(plan.owner_id)?.name || '',
     isOwner,
     me: me && !me.removed ? { id: me.id, name: me.name, answer: me.answer, note: me.note, hasAccount: !!me.user_id } : null,
-    members: members.map(m => ({ id: m.id, name: m.name, answer: m.answer, note: m.note, isOwner: m.user_id === plan.owner_id, isMe: m.id === me?.id, accountId: isOwner ? m.user_id || undefined : undefined })),
+    members: members.map(m => ({ id: m.id, name: m.name, avatarUrl: m.avatar_url || null, answer: m.answer, note: m.note, isOwner: m.user_id === plan.owner_id, isMe: m.id === me?.id, accountId: isOwner ? m.user_id || undefined : undefined })),
     booking: booking ? { date: booking.date, time: booking.time, partySize: booking.party_size, confirmed: !!booking.owner_confirmed_at } : null,
   }
 }

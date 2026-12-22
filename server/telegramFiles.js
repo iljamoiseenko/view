@@ -22,8 +22,8 @@ async function downloadTelegramFile(apiBase, botToken, fileId) {
 // Mirrors routes/upload.js's processing exactly, so a bot-sourced image
 // behaves identically to any other uploaded photo in the app (same
 // directory, same /uploads/ URL scheme, same size on disk).
-async function saveProcessedImage(buffer) {
-  const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`
+async function saveProcessedImage(buffer, prefix = '') {
+  const filename = `${prefix}${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`
   await sharp(buffer)
     .rotate()
     .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
@@ -32,4 +32,4 @@ async function saveProcessedImage(buffer) {
   return `/uploads/${filename}`
 }
 
-module.exports = { downloadTelegramFile, saveProcessedImage }
+module.exports = { downloadTelegramFile, saveProcessedImage, UPLOADS_DIR }

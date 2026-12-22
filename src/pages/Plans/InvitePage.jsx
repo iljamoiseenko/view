@@ -9,7 +9,8 @@ import { kyivDateString } from '../../utils/kyivDate'
 import { isAllDay } from '../../utils/eventTime'
 import { clearReturnTo, setReturnTo } from '../../utils/returnTo'
 import { planApi } from './planApi'
-import { avatarStyle, initial, planDay, storyLines } from './planText'
+import Avatar from './Avatar'
+import { planDay, storyLines } from './planText'
 import { copyText, planLink, shareLink, shareStory } from './shareInvite'
 import './Plans.css'
 
@@ -176,7 +177,7 @@ export default function InvitePage() {
                 return (
                   <button key={f.id} type="button" aria-pressed={on} disabled={inPlan.has(f.id)} className={on ? 'is-on' : ''}
                     onClick={() => setPicked(list => (on ? list.filter(id => id !== f.id) : [...list, f.id]))}>
-                    <span className="plan-avatar" style={avatarStyle(f.name)} aria-hidden="true">{initial(f.name)}</span>
+                    <Avatar name={f.name} url={f.avatarUrl} />
                     <span className="plan-friends__name">{f.name}</span>
                   </button>
                 )

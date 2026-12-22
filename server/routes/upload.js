@@ -2,6 +2,7 @@ const express = require('express')
 const multer = require('multer')
 const { requireAuth } = require('../middleware/auth')
 const { saveProcessedImage } = require('../telegramFiles')
+const { avatarPrefix } = require('../avatars')
 
 const router = express.Router()
 
@@ -16,7 +17,7 @@ const upload = multer({
   },
 })
 
-// POST /api/upload  — requires auth
+// POST /api/upload  — requires auth; ?avatar=1 marks the file as one's profile photo
 // Every upload (venue photos, event images, avatars) is a photo, never
 // something that needs transparency, so re-encoding everything to JPEG is
 // safe — a phone photo at full resolution/quality is easily 3-8MB; capping
@@ -28,7 +29,7 @@ router.post('/', requireAuth, upload.single('image'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file uploaded' })
 
   try {
-    const url = await saveProcessedImage(req.file.buffer)
+    const url = await saveProcessedImage(req.file.buffer, req.query.avatar ? avatarPrefix(req.user.id) : '')
     res.json({ url })
   } catch (err) {
     console.error('[upload] Failed to process image:', err.message)

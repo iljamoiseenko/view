@@ -10,6 +10,7 @@ const { verifyIdToken, exchangeAppleCode, revokeAppleToken } = require('../oauth
 
 const wfp = require('../wayforpay')
 const { hasBadWords, BAD_WORDS_MESSAGE } = require('../contentFilter')
+const { deleteAvatarFile } = require('../avatars')
 
 const router = express.Router()
 
@@ -301,7 +302,7 @@ router.get('/me', requireAuth, (req, res) => {
 // Saved places/events cascade too; a Sign in with Apple link is revoked at Apple.
 // A venue's place and events stay — they're managed by the superadmin.
 router.delete('/me', requireAuth, async (req, res) => {
-  const user = db.prepare('SELECT id, role, apple_refresh_token, wayforpay_rec_token FROM users WHERE id = ?').get(req.user.id)
+  const user = db.prepare('SELECT id, role, avatar_url, apple_refresh_token, wayforpay_rec_token FROM users WHERE id = ?').get(req.user.id)
   if (!user) return res.status(404).json({ error: 'User not found' })
   if (user.role === 'superadmin') return res.status(403).json({ error: 'Superadmin account cannot be deleted' })
   if (user.wayforpay_rec_token) {
@@ -318,6 +319,7 @@ router.delete('/me', requireAuth, async (req, res) => {
     await revokeAppleToken(user.apple_refresh_token).catch(err => console.error('[oauth] Apple revoke failed:', err.message))
   }
   db.prepare('DELETE FROM users WHERE id = ?').run(user.id)
+  deleteAvatarFile(user.id, user.avatar_url)
   res.json({ ok: true })
 })
 

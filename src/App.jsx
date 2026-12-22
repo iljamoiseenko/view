@@ -22,6 +22,7 @@ import CuratedListDetailPage from './pages/CuratedListDetailPage/CuratedListDeta
 import TermsPage from './pages/LegalPages/TermsPage'
 import RefundPolicyPage from './pages/LegalPages/RefundPolicyPage'
 import PrivacyPage from './pages/LegalPages/PrivacyPage'
+import ProfilePage from './pages/ProfilePage/ProfilePage'
 import RulesPage from './pages/LegalPages/RulesPage'
 import ContactsPage from './pages/LegalPages/ContactsPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage/ForgotPasswordPage'
@@ -78,6 +79,7 @@ export default function App() {
                 <Route path="/pricing" element={<PricingPage />} />
                 <Route path="/account" element={<AccountPage />} />
                 <Route path="/saved" element={<SavedPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/collections" element={<CollectionsPage />} />
                 <Route path="/collections/:slug" element={<CollectionDetailPage />} />

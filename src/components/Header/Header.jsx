@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/LanguageContext'
-import { api } from '../../api/client'
+import { uploadAvatar } from '../../utils/uploadAvatar'
 import CityPicker from '../CityPicker/CityPicker'
 import HeaderSnow, { isSnowSeason } from '../HeaderSnow/HeaderSnow'
 import { isAppShell } from '../../native/platform'
@@ -59,19 +59,7 @@ export default function Header() {
     if (!file) return
     setAvatarUploading(true)
     try {
-      const form = new FormData()
-      form.append('image', file)
-      const token = localStorage.getItem('view_token')
-      const res = await fetch('/api/upload', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: form,
-      })
-      const data = await res.json()
-      if (data.url) {
-        await api.put(`/users/${currentUser.id}`, { avatarUrl: data.url })
-        updateCurrentUser({ avatarUrl: data.url })
-      }
+      updateCurrentUser({ avatarUrl: await uploadAvatar(currentUser.id, file) })
     } catch {
       // silently fail
     } finally {
@@ -151,7 +139,7 @@ export default function Header() {
                   <>
                     <div className="header__profile-menu-head">
                       {avatar('header__avatar header__avatar--menu')}
-                      <span className="header__profile-menu-name">{currentUser.name}</span>
+                      <Link to="/profile" className="header__profile-menu-name" onClick={closeProfile}>{currentUser.name}</Link>
                     </div>
                     <Link to={profilePath} className="header__profile-menu-item" onClick={closeProfile}>
                       {profileLabel}
@@ -228,7 +216,7 @@ export default function Header() {
               <>
                 <div className="header__mobile-user">
                   {avatar('header__avatar header__avatar--mobile')}
-                  <span>{currentUser.name}</span>
+                  <Link to="/profile" onClick={close}>{currentUser.name}</Link>
                 </div>
                 <button className="header__mobile-logout" onClick={handleLogout}>{t('header.logoutAccount')}</button>
               </>

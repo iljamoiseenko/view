@@ -102,7 +102,7 @@ export default function AccountPage() {
         <h1 className="acc-title">{t('tabs.account')}</h1>
 
         {currentUser ? (
-          <div className="acc-profile">
+          <Link to="/profile" className="acc-profile" aria-label={`${currentUser.name}. ${t('profile.edit')}`}>
             <div className="acc-profile__avatar">
               {currentUser.avatarUrl
                 ? <img src={currentUser.avatarUrl} alt="" />
@@ -114,7 +114,8 @@ export default function AccountPage() {
                 {t(`account.role_${role}`)}{currentUser.email && !currentUser.email.endsWith('@users.viewtoday.site') ? ` · ${currentUser.email}` : ''}
               </span>
             </div>
-          </div>
+            <Chevron />
+          </Link>
         ) : (
           <>
             {/* Guests: Google / Apple tiles, or create an account with email */}

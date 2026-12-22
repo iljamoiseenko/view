@@ -289,7 +289,7 @@ export const translations = {
           title: '2. Які дані ми збираємо',
           text: '• <strong>Акаунт</strong>: ім\'я, email або логін, пароль (зберігається лише в зашифрованому вигляді), фото профілю (якщо ви його завантажили), збережені заклади та івенти.<br>' +
             '• <strong>Вхід через Apple або Google</strong>: ім\'я, email та ідентифікатор, які передає Apple чи Google. Вашого пароля ми не отримуємо, а Apple дозволяє приховати справжній email.<br>' +
-            '• <strong>Плани «Йдемо?»</strong>: івент, час і місце зустрічі, імена та відповіді учасників, кого ви заблокували. План бачать лише ті, хто має посилання на нього.<br>' +
+            '• <strong>Плани «Йдемо?»</strong>: івент, час і місце зустрічі, імена, фото профілю та відповіді учасників, кого ви заблокували. План бачать лише ті, хто має посилання на нього.<br>' +
             '• <strong>Push-сповіщення</strong>: якщо ви їх дозволили, ми зберігаємо технічний ідентифікатор вашого iPhone, виданий Apple.<br>' +
             '• <strong>Бронювання столиків</strong>: ім\'я, номер телефону, кількість гостей, дата й час, привід та коментар до броні.<br>' +
             '• <strong>Telegram-сповіщення</strong>: якщо ви підключили бота View, ми зберігаємо ідентифікатор чату Telegram, щоб надсилати сповіщення про броні.<br>' +
@@ -604,6 +604,13 @@ export const translations = {
       saveLong: (p, amount) => `Економія ${p}% — ${amount}`,
       terms: 'Умови використання (EULA)',
       eventCreditBtn: (price) => `Опублікувати один івент за ${price}`,
+    },
+    profile: {
+      title: 'Профіль', edit: 'Редагувати профіль',
+      addPhoto: 'Додати фото', changePhoto: 'Змінити фото', removePhoto: 'Прибрати фото', photoSaving: 'Завантажуємо…',
+      photoError: 'Не вдалося оновити фото. Перевірте інтернет і спробуйте ще раз.',
+      name: 'Ім’я', hint: 'Ім’я та фото бачать друзі у ваших спільних планах.',
+      saving: 'Зберігаємо…', saved: 'Збережено', nameError: 'Не вдалося зберегти. Перевірте інтернет і спробуйте ще раз.',
     },
     settings: {
       title: 'Налаштування',
@@ -1761,7 +1768,7 @@ export const translations = {
           title: '2. What we collect',
           text: '• <strong>Account</strong>: name, email or username, password (stored only in encrypted form), profile photo (if you upload one), saved venues and events.<br>' +
             '• <strong>Sign in with Apple or Google</strong>: the name, email and identifier that Apple or Google passes on. We never receive your password, and Apple lets you hide your real email.<br>' +
-            '• <strong>Plans to go out together</strong>: the event, meeting time and place, names and answers of those invited, and whom you blocked. Only people with the link can see a plan.<br>' +
+            '• <strong>Plans to go out together</strong>: the event, meeting time and place, names, profile photos and answers of those invited, and whom you blocked. Only people with the link can see a plan.<br>' +
             '• <strong>Push notifications</strong>: if you allow them, we store the technical identifier Apple issues for your iPhone.<br>' +
             '• <strong>Table bookings</strong>: name, phone number, party size, date and time, occasion and booking note.<br>' +
             '• <strong>Telegram notifications</strong>: if you connect the View bot, we store your Telegram chat ID to send booking notifications.<br>' +
@@ -2076,6 +2083,13 @@ export const translations = {
       saveLong: (p, amount) => `Save ${p}% — ${amount}`,
       terms: 'Terms of Use (EULA)',
       eventCreditBtn: (price) => `Publish this event once for ${price}`,
+    },
+    profile: {
+      title: 'Profile', edit: 'Edit profile',
+      addPhoto: 'Add photo', changePhoto: 'Change photo', removePhoto: 'Remove photo', photoSaving: 'Uploading…',
+      photoError: 'Could not update the photo. Check your connection and try again.',
+      name: 'Name', hint: 'Friends see your name and photo in the plans you share.',
+      saving: 'Saving…', saved: 'Saved', nameError: 'Could not save. Check your connection and try again.',
     },
     settings: {
       title: 'Settings',

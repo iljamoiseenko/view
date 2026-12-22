@@ -6,7 +6,8 @@ import { api } from '../../api/client'
 import { enablePush } from '../../native/push'
 import FeedbackModal from '../../components/Footer/FeedbackModal'
 import { planApi } from './planApi'
-import { avatarStyle, initial, planDay } from './planText'
+import Avatar from './Avatar'
+import { planDay } from './planText'
 import { planLink } from './shareInvite'
 import './Plans.css'
 
@@ -176,7 +177,7 @@ export default function PlanPage() {
             {going.length > 0 && (
               <p className="plan-going">
                 <span className="plan-stack" aria-hidden="true">
-                  {going.slice(0, 4).map(m => <span key={m.id} className="plan-avatar" style={avatarStyle(m.name)}>{initial(m.name)}</span>)}
+                  {going.slice(0, 4).map(m => <Avatar key={m.id} name={m.name} url={m.avatarUrl} />)}
                 </span>
                 {t('plans.goingNames', going.map(m => m.name))}
               </p>
@@ -205,7 +206,7 @@ export default function PlanPage() {
               <ul>
                 {plan.members.map(m => (
                   <li key={m.id}>
-                    <span className="plan-avatar" style={avatarStyle(m.name)} aria-hidden="true">{initial(m.name)}</span>
+                    <Avatar name={m.name} url={m.avatarUrl} />
                     <span className="plan-people__who">
                       <span>{m.name}{m.isMe ? ` (${t('plans.you')})` : ''}</span>
                       {m.note && <small>{t(`plans.notes.${m.note}`)}</small>}

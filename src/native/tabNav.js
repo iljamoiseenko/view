@@ -17,7 +17,7 @@ export const TABS = [
 
 const ACCOUNT_PATHS = [
   '/account', '/login', '/register', '/register-guest', '/forgot-password', '/reset-password',
-  '/my-bookings', '/saved', '/plans', '/add-event', '/settings', '/venue', '/admin', '/about', '/terms', '/refund-policy', '/privacy', '/rules', '/contacts',
+  '/my-bookings', '/saved', '/plans', '/add-event', '/settings', '/profile', '/venue', '/admin', '/about', '/terms', '/refund-policy', '/privacy', '/rules', '/contacts',
 ]
 
 function sectionFor(pathname) {

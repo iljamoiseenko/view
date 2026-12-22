@@ -22,6 +22,8 @@
 }
 
 .acc-profile {
+  color: inherit;
+  text-decoration: none;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -43,7 +45,7 @@
 }
 .acc-profile__avatar img { width: 100%; height: 100%; object-fit: cover; }
 
-.acc-profile__text { display: flex; flex-direction: column; min-width: 0; }
+.acc-profile__text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .acc-profile__name { font-size: 18px; font-weight: 800; }
 .acc-profile__meta {
   font-size: 13px;
