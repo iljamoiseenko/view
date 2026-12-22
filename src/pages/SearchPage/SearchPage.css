@@ -1,0 +1,35 @@
+/* "Пошук" tab of the iOS app */
+.srch { min-height: 100vh; padding-bottom: 24px; }
+.srch__title { margin: 0; padding-top: 18px; padding-bottom: 4px; font-size: 34px; font-weight: 900; letter-spacing: -0.02em; }
+
+/* The field and the chips stay under the header while the list scrolls */
+.srch__bar { position: sticky; top: calc(56px + env(safe-area-inset-top)); z-index: 90; padding: 8px 0 10px; background: var(--bg); }
+.srch__field { display: flex; align-items: center; gap: 8px; height: 48px; margin: 0 16px 10px; padding: 0 4px 0 14px; border-radius: 14px; background: var(--bg-3); color: var(--text-2); }
+.srch__field > svg { width: 20px; height: 20px; flex-shrink: 0; }
+.srch__field input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; font: inherit; font-size: 17px; color: var(--text); outline: none; -webkit-appearance: none; }
+.srch__field input::placeholder { color: var(--text-2); }
+.srch__field input::-webkit-search-cancel-button { display: none; }
+.srch__field button { width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; border: 0; background: none; color: var(--text-2); }
+.srch__field button svg { width: 18px; height: 18px; }
+
+.srch__chips { display: flex; gap: 8px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+.srch__chips::-webkit-scrollbar { display: none; }
+.srch__chips button { flex: 0 0 auto; height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: var(--bg-3); color: var(--text); font-size: 14px; font-weight: 700; }
+.srch__chips button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+
+.srch__count { margin: 6px 0 4px; font-size: 14px; color: var(--text-2); }
+.srch__list { margin: 0; padding: 0; list-style: none; }
+.srch__list li + li { border-top: 1px solid var(--border); }
+.srch-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; color: var(--text); text-decoration: none; }
+.srch-row__photo { width: 72px; height: 72px; flex-shrink: 0; border-radius: 16px; overflow: hidden; background: var(--bg-3); }
+.srch-row__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.srch-row.is-soon .srch-row__photo img { filter: blur(6px); }
+.srch-row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 1.35; color: var(--text-2); }
+.srch-row__text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srch-row__text strong { font-size: 17px; font-weight: 800; color: var(--text); }
+.srch-row__text em { align-self: flex-start; margin-top: 3px; padding: 2px 9px; border-radius: 10px; background: var(--vivid); color: var(--vivid-text); font-size: 12px; font-style: normal; font-weight: 700; }
+.srch-row__arrow { width: 18px; height: 18px; flex-shrink: 0; color: var(--text-3); }
+
+.srch__empty { padding: 48px 16px; text-align: center; }
+.srch__empty h2 { margin: 0 0 6px; font-size: 20px; font-weight: 800; }
+.srch__empty p { margin: 0 0 18px; font-size: 15px; line-height: 1.45; color: var(--text-2); }

@@ -502,6 +502,13 @@ export const translations = {
       events: 'Івенти',
       collections: 'Добірки',
       account: 'Акаунт',
+      search: 'Пошук',
+    },
+    search: {
+      title: 'Пошук закладів',
+      clear: 'Очистити',
+      count: (n) => `${n} ${pluralUk(n, ['заклад', 'заклади', 'закладів'])}`,
+      emptyText: (city) => `Шукаємо у місті ${city}. Перевірте назву або оберіть інше місто вгорі.`,
     },
     account: {
       guestTitle: 'Увійдіть в акаунт',
@@ -2012,6 +2019,13 @@ export const translations = {
       events: 'Events',
       collections: 'Collections',
       account: 'Account',
+      search: 'Search',
+    },
+    search: {
+      title: 'Find a venue',
+      clear: 'Clear',
+      count: (n) => `${n} ${pluralEn(n, ['venue', 'venues'])}`,
+      emptyText: (city) => `Searching in ${city}. Check the name or choose another city above.`,
     },
     account: {
       guestTitle: 'Sign in to your account',

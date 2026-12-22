@@ -5,7 +5,7 @@
 // recorded in the stack of the tab it was opened in, and back pops that stack.
 //
 // A tab is entered either from the tab bar or by navigating to one of its
-// section paths (/, /events, /collections, /account, /login…). Any other path
+// section paths (/, /events, /collections, /search, /account, /login…). Any other path
 // (/place/:id, /event/:id, /curated/:id…) stays in whatever tab is current.
 
 export const TABS = [
@@ -13,6 +13,7 @@ export const TABS = [
   { key: 'events', root: '/events' },
   { key: 'collections', root: '/collections' },
   { key: 'account', root: '/account' },
+  { key: 'search', root: '/search' },
 ]
 
 const ACCOUNT_PATHS = [
@@ -24,6 +25,7 @@ function sectionFor(pathname) {
   if (pathname === '/') return 'home'
   if (pathname === '/events') return 'events'
   if (pathname === '/collections') return 'collections'
+  if (pathname === '/search') return 'search'
   if (ACCOUNT_PATHS.some(p => pathname === p || pathname.startsWith(p + '/'))) return 'account'
   return null
 }

@@ -11,7 +11,7 @@ import './CityPicker.css'
 // (venues, events, collections) follows this choice — see AppContext.
 // In the app it's always there on the three browsing tabs; on the website it
 // appears once there is more than one city to choose from.
-const BROWSING = ['/', '/events', '/collections']
+const BROWSING = ['/', '/events', '/collections', '/search']
 
 export default function CityPicker() {
   const { openCities, selectedCity, setSelectedCity, cityChosen, places, loading } = useApp()

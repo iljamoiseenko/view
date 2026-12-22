@@ -9,6 +9,7 @@ import Footer from './components/Footer/Footer'
 import HomePage from './pages/HomePage/HomePage'
 import PlaceDetailPage from './pages/PlaceDetailPage/PlaceDetailPage'
 import EventDetailPage from './pages/EventDetailPage/EventDetailPage'
+import SearchPage from './pages/SearchPage/SearchPage'
 import EventsPage from './pages/EventsPage/EventsPage'
 import LoginPage from './pages/LoginPage/LoginPage'
 import SuperAdminPage from './pages/SuperAdmin/SuperAdminPage'
@@ -70,6 +71,8 @@ export default function App() {
                 <Route path="/p/:id" element={<PlanPage />} />
                 <Route path="/plans" element={<PlansPage />} />
                 <Route path="/events" element={<EventsPage />} />
+                {/* A tab of the iOS app; the website searches on the home page. */}
+                <Route path="/search" element={isAppShell ? <SearchPage /> : <Navigate to="/" replace />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/register-guest" element={<RegisterGuestPage />} />

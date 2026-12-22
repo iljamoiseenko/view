@@ -31,6 +31,11 @@ const icons = {
       <path d="M8 6.5v6l2.5-1.6 2.5 1.6v-6" stroke={active ? 'var(--bg)' : 'currentColor'} />
     </svg>
   ),
+  search: (active) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2.8 : 1.8} strokeLinecap="round">
+      <circle cx="10.8" cy="10.8" r="6.8" /><path d="m20.5 20.5-4.8-4.8" />
+    </svg>
+  ),
   account: (active) => (
     <svg viewBox="0 0 24 24" fill={active ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
       <circle cx="12" cy="8" r="4" />
@@ -58,6 +63,8 @@ export default function TabBar() {
 
   const handlePress = (key) => {
     Haptics.impact({ style: ImpactStyle.Light }).catch(() => {})
+    // Search pressed again: start typing.
+    if (key === 'search' && location.pathname === '/search') document.getElementById('search-input')?.focus({ preventScroll: true })
     pressTab(key, navigate)
   }
 

@@ -10,6 +10,7 @@ import HeaderSnow, { isSnowSeason } from '../../components/HeaderSnow/HeaderSnow
 import Pagination from '../../components/Pagination/Pagination'
 import { isAllDay, isEventUpcoming } from '../../utils/eventTime'
 import { kyivDateString } from '../../utils/kyivDate'
+import { isAppShell } from '../../native/platform'
 import './HomePage.css'
 
 const PLACES_PER_PAGE = 16
@@ -279,8 +280,9 @@ export default function HomePage() {
                   {t('home.filtersTitle')}
                   {hasVenueFilters && <span className="home__filter-icon-btn__dot" />}
                 </button>
-                <div className="home__filter-right">
-                  <div className="home__search">
+                {/* In the app search has its own tab. */}
+                {(!isAppShell || hasVenueFilters) && <div className="home__filter-right">
+                  {!isAppShell && <div className="home__search">
                     <svg className="home__search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                       <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
                     </svg>
@@ -292,11 +294,11 @@ export default function HomePage() {
                       onChange={e => setSearch(e.target.value)}
                     />
                     {search && <button className="home__search-clear" onClick={() => setSearch('')}>✕</button>}
-                  </div>
+                  </div>}
                   {hasVenueFilters && (
                     <button className="home__reset" onClick={resetVenues}>{t('common.reset')}</button>
                   )}
-                </div>
+                </div>}
               </div>
 
               {allFilteredPlaces.length > 0 ? (
