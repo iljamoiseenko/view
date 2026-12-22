@@ -1185,6 +1185,60 @@ export default function VenueAdminPage() {
     )
   }
 
+  // Set up once: under the title on the website, behind "Settings" in the app.
+  const bookingSettings = (
+    <>
+      <div className="va-booking-card">
+        <div className="va-booking-card__info">
+          <p className="va-booking-card__count">
+            {t('venueAdmin.bookingFloorsCount', bookingFloors.length)} · {t('venueAdmin.bookingTablesCount', bookingTablesCount)}
+          </p>
+          <label className="va-booking-card__link-label">{t('venueAdmin.bookingPublicLinkLabel')}</label>
+          <div className="va-booking-card__link-row">
+            <input className="input" readOnly value={bookingLink} onClick={e => e.target.select()} />
+            <div className="va-booking-card__copy-wrap">
+              <button
+                type="button"
+                className={`btn btn-outline va-booking-card__copy-btn ${linkCopied ? 'is-copied' : ''}`}
+                onClick={copyBookingLink}
+                title={t('venueAdmin.bookingCopyLink')}
+                aria-label={t('venueAdmin.bookingCopyLink')}
+              >
+                {linkCopied ? (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                )}
+              </button>
+              {linkCopied && <span className="va-booking-card__copy-toast">{t('venueAdmin.bookingLinkCopied')}</span>}
+            </div>
+          </div>
+        </div>
+        <div className="va-booking-card__actions">
+          <button className="btn btn-outline" onClick={() => navigate('/venue/tables')}>
+            {t('venueAdmin.bookingEditLayoutBtn')}
+          </button>
+          {isAppShell
+            ? <Link className="btn btn-outline" to={`/book/${place.id}`}>{t('venueAdmin.bookingViewPublicBtn')}</Link>
+            : <a className="btn btn-outline" href={bookingLink} target="_blank" rel="noopener noreferrer">{t('venueAdmin.bookingViewPublicBtn')}</a>}
+        </div>
+      </div>
+      <div className="va-field va-booking-note">
+        <label className="va-label">{t('venueAdmin.fieldBookingNote')}</label>
+        <textarea
+          className="input textarea"
+          rows={4}
+          value={bookingNoteDraft}
+          onChange={e => setBookingNoteDraft(e.target.value)}
+          placeholder={t('venueAdmin.bookingNotePh')}
+        />
+        <button type="button" className="btn btn-outline btn-sm" disabled={bookingNoteSaving} onClick={saveBookingNote}>
+          {bookingNoteSaved ? '✅' : t('common.save')}
+        </button>
+      </div>
+    </>
+  )
+
   return (
     <div className={`va-page ${isAppShell ? 'va-page--app' : ''}`}>
       {isAppShell && (
@@ -1704,9 +1758,10 @@ export default function VenueAdminPage() {
         {/* Tab: Booking */}
         {tab === 'booking' && (
           <div className="va-section">
-            <div className="va-section__head">
+            {/* In the app the bookings screen has its own title. */}
+            {!(isAppShell && hasBookingAccess && !bookingLoading && bookingFloors.length > 0) && <div className="va-section__head">
               <h2>{t('venueAdmin.bookingTabTitle')}</h2>
-            </div>
+            </div>}
 
             {!hasBookingAccess && (
               <div className="va-sub-required">
@@ -1732,65 +1787,14 @@ export default function VenueAdminPage() {
               </div>
             )}
 
-            {hasBookingAccess && !bookingLoading && bookingFloors.length > 0 && (
-              <div className="va-booking-card">
-                <div className="va-booking-card__info">
-                  <p className="va-booking-card__count">
-                    {t('venueAdmin.bookingFloorsCount', bookingFloors.length)} · {t('venueAdmin.bookingTablesCount', bookingTablesCount)}
-                  </p>
-                  <label className="va-booking-card__link-label">{t('venueAdmin.bookingPublicLinkLabel')}</label>
-                  <div className="va-booking-card__link-row">
-                    <input className="input" readOnly value={bookingLink} onClick={e => e.target.select()} />
-                    <div className="va-booking-card__copy-wrap">
-                      <button
-                        type="button"
-                        className={`btn btn-outline va-booking-card__copy-btn ${linkCopied ? 'is-copied' : ''}`}
-                        onClick={copyBookingLink}
-                        title={t('venueAdmin.bookingCopyLink')}
-                        aria-label={t('venueAdmin.bookingCopyLink')}
-                      >
-                        {linkCopied ? (
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
-                        ) : (
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
-                        )}
-                      </button>
-                      {linkCopied && <span className="va-booking-card__copy-toast">{t('venueAdmin.bookingLinkCopied')}</span>}
-                    </div>
-                  </div>
-                </div>
-                <div className="va-booking-card__actions">
-                  <button className="btn btn-outline" onClick={() => navigate('/venue/tables')}>
-                    {t('venueAdmin.bookingEditLayoutBtn')}
-                  </button>
-                  <a className="btn btn-outline" href={bookingLink} target="_blank" rel="noopener noreferrer">
-                    {t('venueAdmin.bookingViewPublicBtn')}
-                  </a>
-                </div>
-              </div>
-            )}
-
-            {hasBookingAccess && !bookingLoading && bookingFloors.length > 0 && (
-              <div className="va-field va-booking-note">
-                <label className="va-label">{t('venueAdmin.fieldBookingNote')}</label>
-                <textarea
-                  className="input textarea"
-                  rows={4}
-                  value={bookingNoteDraft}
-                  onChange={e => setBookingNoteDraft(e.target.value)}
-                  placeholder={t('venueAdmin.bookingNotePh')}
-                />
-                <button type="button" className="btn btn-outline btn-sm" disabled={bookingNoteSaving} onClick={saveBookingNote}>
-                  {bookingNoteSaved ? '✅' : t('common.save')}
-                </button>
-              </div>
-            )}
+            {hasBookingAccess && !bookingLoading && bookingFloors.length > 0 && !isAppShell && bookingSettings}
 
             {hasBookingAccess && !bookingLoading && bookingFloors.length > 0 && (
               <BookingCalendarView
                 placeId={place.id}
                 tableBookingPaused={place.tableBookingPaused}
                 onTogglePaused={paused => updatePlace(place.id, { tableBookingPaused: paused, skipPublish: true })}
+                settings={bookingSettings}
               />
             )}
           </div>

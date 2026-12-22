@@ -6,6 +6,8 @@ import { computeFreeSlots } from '../../utils/tableSlots'
 import { BOOKING_OCCASIONS } from '../../data/initialData'
 import { kyivDateString, kyivMinutesNow } from '../../utils/kyivDate'
 import { unionOutline, zoneCentroid } from '../../utils/mergedZoneShape'
+import { isAppShell } from '../../native/platform'
+import AppBookings, { BookingCard } from './AppBookings'
 import './BookingCalendarView.css'
 
 function today() {
@@ -17,7 +19,7 @@ const EMPTY_MANUAL_FORM = { floorId: '', tableId: '', date: '', time: null, gues
 // Read-only floor map(s) + booking list for a single day, embedded in the
 // venue's "Бронювання столів" tab once at least one floor exists — lets the
 // owner see who's booked what, on every floor/terrace, without leaving the dashboard.
-export default function BookingCalendarView({ placeId, tableBookingPaused, onTogglePaused }) {
+export default function BookingCalendarView({ placeId, tableBookingPaused, onTogglePaused, settings }) {
   const { t } = useLanguage()
   const [date, setDate] = useState(today())
   const [floors, setFloors] = useState([])
@@ -254,6 +256,263 @@ export default function BookingCalendarView({ placeId, tableBookingPaused, onTog
 
   if (floorsLoading) return <div className="vbk"><p className="vbk__empty">{t('venueAdmin.bookingListLoading')}</p></div>
 
+  const hoursFields = (
+    <>
+      <p className="vbk__hours-hint">{t('venueAdmin.hoursPanelHint')}</p>
+      {hoursError && <p className="tle-error">{hoursError}</p>}
+      <div className="vbk__hours-fields">
+        <label className="tle-props__field">
+          <span>{t('tableEditor.propsAvailableFrom')}</span>
+          <input
+            type="time"
+            className="input"
+            value={hoursForm.availableFrom}
+            onChange={e => setHoursForm(f => ({ ...f, availableFrom: e.target.value }))}
+          />
+        </label>
+        <label className="tle-props__field">
+          <span>{t('tableEditor.propsAvailableTo')}</span>
+          <input
+            type="time"
+            className="input"
+            value={hoursForm.availableTo}
+            onChange={e => setHoursForm(f => ({ ...f, availableTo: e.target.value }))}
+          />
+        </label>
+        <label className="tle-props__field">
+          <span>{t('tableEditor.propsSlotMinutes')}</span>
+          <input
+            type="number"
+            className="input"
+            min="15"
+            max="480"
+            step="15"
+            value={hoursForm.slotMinutes}
+            onChange={e => setHoursForm(f => ({ ...f, slotMinutes: e.target.value }))}
+          />
+        </label>
+      </div>
+      <button type="button" className="btn btn-dark btn-sm" disabled={hoursSaving} onClick={applyHoursToAllTables}>
+        {hoursSaving ? t('venueAdmin.hoursSaving') : hoursSaved ? t('venueAdmin.hoursSaved') : t('venueAdmin.hoursApplyBtn')}
+      </button>
+    </>
+  )
+
+  const renderObject = (o) => {
+    const isTable = o.kind === 'table'
+    const count = isTable ? (bookingCountByTable[o.id] || 0) : 0
+    const clickable = isTable && o.isBookable
+    // A 1-2 grid-cell-wide object (e.g. a "ВХІД" zone rotated to fit
+    // a narrow wall) can't fit a whole syllable per line — cap the
+    // label to about one character wide so it wraps letter by
+    // letter instead of packing 2-3 narrow glyphs onto one line.
+    const isNarrow = o.width <= 40
+    const isMerged = o.parts && o.parts.length > 1
+    const centroid = isMerged ? zoneCentroid(o.parts) : null
+    return (
+      <div
+        key={o.id}
+        className={`vbk-obj vbk-obj--${o.kind} vbk-obj--${o.shape} ${isMerged ? 'is-merged' : ''} ${count > 0 ? 'is-booked' : ''} ${clickable ? 'is-clickable' : ''} ${highlightId && bookingsForDate.find(b => b.id === highlightId)?.tableId === o.id ? 'is-highlight' : ''}`}
+        style={{ left: o.x, top: o.y, width: o.width, height: o.height, backgroundColor: isMerged || count > 0 ? undefined : o.color || undefined }}
+        onClick={() => { if (clickable) openManualModal(o.id) }}
+      >
+        {isMerged && (
+          <svg className="vbk-obj__outline" viewBox={`0 0 ${o.width} ${o.height}`} preserveAspectRatio="none">
+            {unionOutline(o.parts).map((loop, i) => (
+              <polygon key={i} points={loop.map(([px, py]) => `${px - o.x},${py - o.y}`).join(' ')} fill={o.color || '#DCE4F5'} />
+            ))}
+          </svg>
+        )}
+        <span
+          className={`vbk-obj__label ${isMerged ? 'vbk-obj__label--merged' : isNarrow ? 'vbk-obj__label--narrow' : ''}`}
+          style={centroid ? { left: centroid.x - o.x, top: centroid.y - o.y } : undefined}
+        >
+          {o.label}
+        </span>
+        {count > 0 && <span className="vbk-obj__count" title={t('venueAdmin.bookingCountHint', count)}>{count}</span>}
+      </div>
+    )
+  }
+
+  const manualModal = showManualModal && (
+    <div className="va-modal-overlay" onClick={() => setShowManualModal(false)}>
+      <div className="va-modal va-modal--sm" onClick={e => e.stopPropagation()}>
+        <div className="va-modal__head">
+          <h2>{manualLockedTable ? t('venueAdmin.bookingPopupTitle', manualModalTableLabel) : t('venueAdmin.bookingManualTitle')}</h2>
+          <button type="button" className="va-modal__close" onClick={() => setShowManualModal(false)}>✕</button>
+        </div>
+        <form onSubmit={submitManualBooking} className="va-modal__form">
+          <div className="va-modal-body">
+            {bookingsForModalTable.length > 0 ? (
+              <div className="vbk-popup vbk-popup--in-modal">
+                {bookingsForModalTable.map(b => isAppShell ? (
+                  <BookingCard key={b.id} booking={b} confirming={confirmingId === b.id} cancelling={cancellingId === b.id} onConfirm={() => confirmBooking(b)} onCancel={() => cancelBooking(b)} />
+                ) : (
+                  <div key={b.id} className={`vbk-popup__row ${b.ownerConfirmedAt ? 'vbk__row--confirmed' : ''}`}>
+                    <div className="vbk-popup__time">{b.time || '—'}</div>
+                    <div className="vbk-popup__info">
+                      <div className="vbk-popup__guest">
+                        {!b.ownerConfirmedAt && <span className="vbk__new-badge">{t('venueAdmin.bookingNewBadge')}</span>}
+                        {b.guestName || '—'}
+                        {b.source === 'phone' && <span className="vbk__source-badge" title={t('venueAdmin.bookingSourcePhone')}>📞</span>}
+                      </div>
+                      {b.guestPhone && <a href={`tel:${b.guestPhone}`} className="vbk__phone">{b.guestPhone}</a>}
+                      <div className="vbk-popup__meta">
+                        {t('venueAdmin.bookingPopupGuests', b.partySize)}
+                        {b.occasion && <span> · {t(`tableBooking.occasions.${b.occasion}`)}</span>}
+                        {b.note && <span> · {b.note}</span>}
+                      </div>
+                    </div>
+                    <div className="va-actions">
+                      {!b.ownerConfirmedAt && (
+                        <button
+                          type="button"
+                          className="btn btn-dark btn-sm vbk__confirm"
+                          disabled={confirmingId === b.id}
+                          onClick={() => confirmBooking(b)}
+                        >
+                          {confirmingId === b.id ? t('venueAdmin.bookingConfirming') : t('venueAdmin.bookingConfirmBtn')}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm vbk__cancel"
+                        disabled={cancellingId === b.id}
+                        onClick={() => cancelBooking(b)}
+                      >
+                        {cancellingId === b.id ? t('venueAdmin.bookingCancelling') : t('venueAdmin.bookingCancelBtn')}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="vbk__empty" style={{ padding: '0 0 12px' }}>{t('venueAdmin.tablePopupNoBookings')}</p>
+            )}
+            {manualError && <p className="tle-error">{manualError}</p>}
+            {!manualLockedTable && floors.length > 1 && (
+              <label className="tle-props__field">
+                <span>{t('venueAdmin.bookingManualFloor')}</span>
+                <select
+                  className="input"
+                  value={manualForm.floorId}
+                  onChange={e => {
+                    const floorId = e.target.value
+                    const firstTable = (floorObjectsById[floorId] || []).find(o => o.kind === 'table' && o.isBookable)
+                    setManualForm(f => ({ ...f, floorId, tableId: firstTable?.id || '', time: null }))
+                  }}
+                >
+                  {floors.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+                </select>
+              </label>
+            )}
+            {!manualLockedTable && (
+              <label className="tle-props__field">
+                <span>{t('venueAdmin.bookingManualTable')}</span>
+                <select
+                  className="input"
+                  value={manualForm.tableId}
+                  onChange={e => setManualForm(f => ({ ...f, tableId: e.target.value, time: null }))}
+                >
+                  {manualTables.length === 0 && <option value="">{t('venueAdmin.bookingManualNoTables')}</option>}
+                  {manualTables.map(tbl => (
+                    <option key={tbl.id} value={tbl.id}>{tbl.label} ({t('venueAdmin.bookingPopupGuests', tbl.seats || 1)})</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label className="tle-props__field">
+              <span>{t('venueAdmin.bookingDateLabel')}</span>
+              <input
+                type="date"
+                className="input"
+                min={today()}
+                value={manualForm.date}
+                onChange={e => setManualForm(f => ({ ...f, date: e.target.value, time: null }))}
+              />
+            </label>
+            {manualTable && (
+              <div className="tle-props__field">
+                <span>{t('venueAdmin.bookingManualTime')}</span>
+                {manualFreeSlots.length === 0 ? (
+                  <p className="vbk__empty" style={{ padding: '8px 0' }}>{t('venueAdmin.bookingManualNoSlots')}</p>
+                ) : (
+                  <div className="tbk-slots">
+                    {manualFreeSlots.map(slot => (
+                      <button
+                        key={slot}
+                        type="button"
+                        className={`tbk-slot ${manualForm.time === slot ? 'is-active' : ''}`}
+                        onClick={() => setManualForm(f => ({ ...f, time: slot }))}
+                      >
+                        {slot}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            {manualForm.time && (
+              <>
+                <label className="tle-props__field">
+                  <span>{t('venueAdmin.bookingManualGuestName')}</span>
+                  <input className="input" value={manualForm.guestName} onChange={e => setManualForm(f => ({ ...f, guestName: e.target.value }))} />
+                </label>
+                <label className="tle-props__field">
+                  <span>{t('venueAdmin.bookingManualGuestPhone')}</span>
+                  <PhoneInput value={manualForm.guestPhone} onChange={v => setManualForm(f => ({ ...f, guestPhone: v }))} />
+                </label>
+                <label className="tle-props__field">
+                  <span>{t('tableBooking.fieldPartySize')}</span>
+                  <input className="input" type="number" min="1" max={manualTable?.seats || 20} value={manualForm.partySize} onChange={e => setManualForm(f => ({ ...f, partySize: e.target.value }))} />
+                </label>
+                <label className="tle-props__field">
+                  <span>{t('tableBooking.fieldOccasion')}</span>
+                  <select className="input" value={manualForm.occasion} onChange={e => setManualForm(f => ({ ...f, occasion: e.target.value }))}>
+                    <option value="">{t('tableBooking.occasionPlaceholder')}</option>
+                    {BOOKING_OCCASIONS.map(key => (
+                      <option key={key} value={key}>{t(`tableBooking.occasions.${key}`)}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="tle-props__field">
+                  <span>{t('tableBooking.fieldNote')}</span>
+                  <textarea className="input" rows={2} placeholder={t('tableBooking.notePh')} value={manualForm.note} onChange={e => setManualForm(f => ({ ...f, note: e.target.value }))} />
+                </label>
+              </>
+            )}
+          </div>
+          <div className="va-modal__foot">
+            <button type="button" className="btn btn-outline" onClick={() => setShowManualModal(false)}>{t('common.cancel')}</button>
+            <button type="submit" className="btn btn-dark" disabled={manualSubmitting || !manualForm.time}>
+              {manualSubmitting ? t('tableBooking.submitting') : t('venueAdmin.bookingManualSubmit')}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+
+  if (isAppShell) return (
+    <>
+      <AppBookings
+        date={date} setDate={setDate} bookings={bookings} dayBookings={bookingsForDate} loading={bookingsLoading} tableLabelById={tableLabelById}
+        floors={floors} activeFloor={activeFloor} setActiveFloorId={setActiveFloorId} activeObjects={activeObjects} renderObject={renderObject}
+        confirmingId={confirmingId} cancellingId={cancellingId} cancellingAll={cancellingAll}
+        onConfirm={confirmBooking} onCancel={cancelBooking} onCancelAll={cancelAllForDate} onAdd={() => openManualModal()}
+        paused={tableBookingPaused} pauseSaving={pauseSaving} onTogglePaused={togglePaused}
+        settings={<>
+          {settings}
+          <div className="vbk__hours-panel">
+            <p className="vbk__hours-title">{t('venueAdmin.bookingHoursTitle')}</p>
+            {hoursFields}
+          </div>
+        </>}
+      />
+      {manualModal}
+    </>
+  )
+
   return (
     <div className="vbk">
       <div className="vbk__head">
@@ -307,84 +566,14 @@ export default function BookingCalendarView({ placeId, tableBookingPaused, onTog
             {t('venueAdmin.pauseBookingsLabel')}
           </label>
 
-          <p className="vbk__hours-hint">{t('venueAdmin.hoursPanelHint')}</p>
-          {hoursError && <p className="tle-error">{hoursError}</p>}
-          <div className="vbk__hours-fields">
-            <label className="tle-props__field">
-              <span>{t('tableEditor.propsAvailableFrom')}</span>
-              <input
-                type="time"
-                className="input"
-                value={hoursForm.availableFrom}
-                onChange={e => setHoursForm(f => ({ ...f, availableFrom: e.target.value }))}
-              />
-            </label>
-            <label className="tle-props__field">
-              <span>{t('tableEditor.propsAvailableTo')}</span>
-              <input
-                type="time"
-                className="input"
-                value={hoursForm.availableTo}
-                onChange={e => setHoursForm(f => ({ ...f, availableTo: e.target.value }))}
-              />
-            </label>
-            <label className="tle-props__field">
-              <span>{t('tableEditor.propsSlotMinutes')}</span>
-              <input
-                type="number"
-                className="input"
-                min="15"
-                max="480"
-                step="15"
-                value={hoursForm.slotMinutes}
-                onChange={e => setHoursForm(f => ({ ...f, slotMinutes: e.target.value }))}
-              />
-            </label>
-          </div>
-          <button type="button" className="btn btn-dark btn-sm" disabled={hoursSaving} onClick={applyHoursToAllTables}>
-            {hoursSaving ? t('venueAdmin.hoursSaving') : hoursSaved ? t('venueAdmin.hoursSaved') : t('venueAdmin.hoursApplyBtn')}
-          </button>
+          {hoursFields}
         </div>
       )}
 
       {activeFloor && (
         <div className="vbk__canvas-wrap">
           <div className="vbk__canvas" style={{ width: activeFloor.width, height: activeFloor.height, background: activeFloor.background }}>
-            {activeObjects.map(o => {
-              const isTable = o.kind === 'table'
-              const count = isTable ? (bookingCountByTable[o.id] || 0) : 0
-              const clickable = isTable && o.isBookable
-              // A 1-2 grid-cell-wide object (e.g. a "ВХІД" zone rotated to fit
-              // a narrow wall) can't fit a whole syllable per line — cap the
-              // label to about one character wide so it wraps letter by
-              // letter instead of packing 2-3 narrow glyphs onto one line.
-              const isNarrow = o.width <= 40
-              const isMerged = o.parts && o.parts.length > 1
-              const centroid = isMerged ? zoneCentroid(o.parts) : null
-              return (
-                <div
-                  key={o.id}
-                  className={`vbk-obj vbk-obj--${o.kind} vbk-obj--${o.shape} ${isMerged ? 'is-merged' : ''} ${count > 0 ? 'is-booked' : ''} ${clickable ? 'is-clickable' : ''} ${highlightId && bookingsForDate.find(b => b.id === highlightId)?.tableId === o.id ? 'is-highlight' : ''}`}
-                  style={{ left: o.x, top: o.y, width: o.width, height: o.height, backgroundColor: isMerged || count > 0 ? undefined : o.color || undefined }}
-                  onClick={() => { if (clickable) openManualModal(o.id) }}
-                >
-                  {isMerged && (
-                    <svg className="vbk-obj__outline" viewBox={`0 0 ${o.width} ${o.height}`} preserveAspectRatio="none">
-                      {unionOutline(o.parts).map((loop, i) => (
-                        <polygon key={i} points={loop.map(([px, py]) => `${px - o.x},${py - o.y}`).join(' ')} fill={o.color || '#DCE4F5'} />
-                      ))}
-                    </svg>
-                  )}
-                  <span
-                    className={`vbk-obj__label ${isMerged ? 'vbk-obj__label--merged' : isNarrow ? 'vbk-obj__label--narrow' : ''}`}
-                    style={centroid ? { left: centroid.x - o.x, top: centroid.y - o.y } : undefined}
-                  >
-                    {o.label}
-                  </span>
-                  {count > 0 && <span className="vbk-obj__count" title={t('venueAdmin.bookingCountHint', count)}>{count}</span>}
-                </div>
-              )
-            })}
+            {activeObjects.map(renderObject)}
           </div>
         </div>
       )}
@@ -466,168 +655,7 @@ export default function BookingCalendarView({ placeId, tableBookingPaused, onTog
         )}
       </div>
 
-      {showManualModal && (
-        <div className="va-modal-overlay" onClick={() => setShowManualModal(false)}>
-          <div className="va-modal va-modal--sm" onClick={e => e.stopPropagation()}>
-            <div className="va-modal__head">
-              <h2>{manualLockedTable ? t('venueAdmin.bookingPopupTitle', manualModalTableLabel) : t('venueAdmin.bookingManualTitle')}</h2>
-              <button type="button" className="va-modal__close" onClick={() => setShowManualModal(false)}>✕</button>
-            </div>
-            <form onSubmit={submitManualBooking} className="va-modal__form">
-              <div className="va-modal-body">
-                {bookingsForModalTable.length > 0 ? (
-                  <div className="vbk-popup vbk-popup--in-modal">
-                    {bookingsForModalTable.map(b => (
-                      <div key={b.id} className={`vbk-popup__row ${b.ownerConfirmedAt ? 'vbk__row--confirmed' : ''}`}>
-                        <div className="vbk-popup__time">{b.time || '—'}</div>
-                        <div className="vbk-popup__info">
-                          <div className="vbk-popup__guest">
-                            {!b.ownerConfirmedAt && <span className="vbk__new-badge">{t('venueAdmin.bookingNewBadge')}</span>}
-                            {b.guestName || '—'}
-                            {b.source === 'phone' && <span className="vbk__source-badge" title={t('venueAdmin.bookingSourcePhone')}>📞</span>}
-                          </div>
-                          {b.guestPhone && <a href={`tel:${b.guestPhone}`} className="vbk__phone">{b.guestPhone}</a>}
-                          <div className="vbk-popup__meta">
-                            {t('venueAdmin.bookingPopupGuests', b.partySize)}
-                            {b.occasion && <span> · {t(`tableBooking.occasions.${b.occasion}`)}</span>}
-                            {b.note && <span> · {b.note}</span>}
-                          </div>
-                        </div>
-                        <div className="va-actions">
-                          {!b.ownerConfirmedAt && (
-                            <button
-                              type="button"
-                              className="btn btn-dark btn-sm vbk__confirm"
-                              disabled={confirmingId === b.id}
-                              onClick={() => confirmBooking(b)}
-                            >
-                              {confirmingId === b.id ? t('venueAdmin.bookingConfirming') : t('venueAdmin.bookingConfirmBtn')}
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            className="btn btn-outline btn-sm vbk__cancel"
-                            disabled={cancellingId === b.id}
-                            onClick={() => cancelBooking(b)}
-                          >
-                            {cancellingId === b.id ? t('venueAdmin.bookingCancelling') : t('venueAdmin.bookingCancelBtn')}
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="vbk__empty" style={{ padding: '0 0 12px' }}>{t('venueAdmin.tablePopupNoBookings')}</p>
-                )}
-
-                {manualError && <p className="tle-error">{manualError}</p>}
-
-                {!manualLockedTable && floors.length > 1 && (
-                  <label className="tle-props__field">
-                    <span>{t('venueAdmin.bookingManualFloor')}</span>
-                    <select
-                      className="input"
-                      value={manualForm.floorId}
-                      onChange={e => {
-                        const floorId = e.target.value
-                        const firstTable = (floorObjectsById[floorId] || []).find(o => o.kind === 'table' && o.isBookable)
-                        setManualForm(f => ({ ...f, floorId, tableId: firstTable?.id || '', time: null }))
-                      }}
-                    >
-                      {floors.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
-                    </select>
-                  </label>
-                )}
-
-                {!manualLockedTable && (
-                  <label className="tle-props__field">
-                    <span>{t('venueAdmin.bookingManualTable')}</span>
-                    <select
-                      className="input"
-                      value={manualForm.tableId}
-                      onChange={e => setManualForm(f => ({ ...f, tableId: e.target.value, time: null }))}
-                    >
-                      {manualTables.length === 0 && <option value="">{t('venueAdmin.bookingManualNoTables')}</option>}
-                      {manualTables.map(tbl => (
-                        <option key={tbl.id} value={tbl.id}>{tbl.label} ({t('venueAdmin.bookingPopupGuests', tbl.seats || 1)})</option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-
-                <label className="tle-props__field">
-                  <span>{t('venueAdmin.bookingDateLabel')}</span>
-                  <input
-                    type="date"
-                    className="input"
-                    min={today()}
-                    value={manualForm.date}
-                    onChange={e => setManualForm(f => ({ ...f, date: e.target.value, time: null }))}
-                  />
-                </label>
-
-                {manualTable && (
-                  <div className="tle-props__field">
-                    <span>{t('venueAdmin.bookingManualTime')}</span>
-                    {manualFreeSlots.length === 0 ? (
-                      <p className="vbk__empty" style={{ padding: '8px 0' }}>{t('venueAdmin.bookingManualNoSlots')}</p>
-                    ) : (
-                      <div className="tbk-slots">
-                        {manualFreeSlots.map(slot => (
-                          <button
-                            key={slot}
-                            type="button"
-                            className={`tbk-slot ${manualForm.time === slot ? 'is-active' : ''}`}
-                            onClick={() => setManualForm(f => ({ ...f, time: slot }))}
-                          >
-                            {slot}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {manualForm.time && (
-                  <>
-                    <label className="tle-props__field">
-                      <span>{t('venueAdmin.bookingManualGuestName')}</span>
-                      <input className="input" value={manualForm.guestName} onChange={e => setManualForm(f => ({ ...f, guestName: e.target.value }))} />
-                    </label>
-                    <label className="tle-props__field">
-                      <span>{t('venueAdmin.bookingManualGuestPhone')}</span>
-                      <PhoneInput value={manualForm.guestPhone} onChange={v => setManualForm(f => ({ ...f, guestPhone: v }))} />
-                    </label>
-                    <label className="tle-props__field">
-                      <span>{t('tableBooking.fieldPartySize')}</span>
-                      <input className="input" type="number" min="1" max={manualTable?.seats || 20} value={manualForm.partySize} onChange={e => setManualForm(f => ({ ...f, partySize: e.target.value }))} />
-                    </label>
-                    <label className="tle-props__field">
-                      <span>{t('tableBooking.fieldOccasion')}</span>
-                      <select className="input" value={manualForm.occasion} onChange={e => setManualForm(f => ({ ...f, occasion: e.target.value }))}>
-                        <option value="">{t('tableBooking.occasionPlaceholder')}</option>
-                        {BOOKING_OCCASIONS.map(key => (
-                          <option key={key} value={key}>{t(`tableBooking.occasions.${key}`)}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="tle-props__field">
-                      <span>{t('tableBooking.fieldNote')}</span>
-                      <textarea className="input" rows={2} placeholder={t('tableBooking.notePh')} value={manualForm.note} onChange={e => setManualForm(f => ({ ...f, note: e.target.value }))} />
-                    </label>
-                  </>
-                )}
-              </div>
-              <div className="va-modal__foot">
-                <button type="button" className="btn btn-outline" onClick={() => setShowManualModal(false)}>{t('common.cancel')}</button>
-                <button type="submit" className="btn btn-dark" disabled={manualSubmitting || !manualForm.time}>
-                  {manualSubmitting ? t('tableBooking.submitting') : t('venueAdmin.bookingManualSubmit')}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {manualModal}
     </div>
   )
 }

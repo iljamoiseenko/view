@@ -1,0 +1,99 @@
+/* The venue's bookings in the iOS app — see AppBookings.jsx */
+.abk { padding-bottom: 16px; }
+
+.abk-head { display: flex; align-items: center; gap: 8px; padding: 4px 0 14px; }
+.abk-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 28px; font-weight: 900; letter-spacing: -0.02em; color: var(--text); }
+.abk-gear { width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
+.abk-gear svg { width: 22px; height: 22px; }
+
+.abk-paused { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding: 6px 8px 6px 16px; border-radius: 16px; background: var(--vivid); color: #fff; font-size: 14px; font-weight: 700; line-height: 1.3; }
+.abk-paused button { flex-shrink: 0; min-height: 44px; padding: 0 14px; color: #fff; font-size: 14px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ── Days ── */
+.abk-days { display: flex; gap: 8px; margin: 0 -16px 14px; padding: 2px 16px 6px; overflow-x: auto; scrollbar-width: none; }
+.abk-days::-webkit-scrollbar { display: none; }
+.abk-day { position: relative; flex: 0 0 auto; min-width: 58px; height: 82px; padding: 9px 8px 0; display: flex; flex-direction: column; align-items: center; gap: 1px; border-radius: 18px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
+.abk-day.active { background: var(--text); color: var(--bg); }
+.abk-day__name { font-size: 12px; font-weight: 600; opacity: 0.65; white-space: nowrap; }
+.abk-day__num { font-size: 22px; font-weight: 900; line-height: 1.2; }
+.abk-day__count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; background: var(--bg-3); color: var(--text); }
+.abk-day__count:empty { visibility: hidden; }
+.abk-day__count.is-new { background: var(--vivid); color: #fff; }
+.abk-day--pick { gap: 8px; }
+.abk-day--pick svg { width: 24px; height: 24px; }
+.abk-day--pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+
+/* ── List / plan ── */
+.abk-views { display: flex; padding: 3px; margin-bottom: 16px; border-radius: 13px; background: var(--bg-3); }
+.abk-views button { flex: 1; height: 38px; border-radius: 10px; color: var(--text-2); font-size: 15px; font-weight: 700; }
+.abk-views button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
+
+.abk-sum { margin: 0 0 10px 4px; font-size: 14px; font-weight: 600; color: var(--text-2); }
+.abk-loading { padding: 40px 0; text-align: center; color: var(--text-3); }
+.abk-list { display: flex; flex-direction: column; gap: 10px; }
+
+.abk-card { padding: 16px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-sm); color: var(--text); }
+.abk-card.is-new { box-shadow: inset 0 0 0 2px var(--vivid); }
+.abk-card__top { display: flex; align-items: center; gap: 14px; }
+.abk-card__time { font-size: 22px; font-weight: 900; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.abk-card__info { flex: 1; min-width: 0; }
+.abk-card__info h3 { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.abk-card__info p { margin: 2px 0 0; font-size: 14px; color: var(--text-2); }
+.abk-card__call { width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: var(--bg-3); color: var(--text); }
+.abk-card__call svg { width: 20px; height: 20px; }
+.abk-card__note { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--bg-3); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.abk-card__foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.abk-card__confirm { flex: 1; height: 44px; border-radius: 13px; background: var(--text); color: var(--bg); font-size: 15px; font-weight: 800; }
+.abk-card__ok { flex: 1; display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700; color: var(--text-2); }
+.abk-card__ok::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #16A34A; }
+.abk-card__cancel { height: 44px; padding: 0 12px; font-size: 15px; font-weight: 700; color: var(--error); }
+.abk button:disabled { opacity: 0.5; }
+.abk-cancel-all { display: block; min-height: 44px; margin: 14px auto 0; padding: 0 16px; font-size: 14px; font-weight: 600; color: var(--text-2); }
+
+.abk-empty { display: flex; flex-direction: column; align-items: center; padding: 40px 24px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-sm); text-align: center; color: var(--text); }
+.abk-empty svg { width: 40px; height: 40px; margin-bottom: 12px; color: var(--text-3); }
+.abk-empty h3 { margin: 0 0 6px; font-size: 18px; font-weight: 800; }
+.abk-empty p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--text-2); }
+
+/* ── Plan ── */
+.abk-floors { display: flex; gap: 8px; margin: 0 -16px 12px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+.abk-floors::-webkit-scrollbar { display: none; }
+.abk-floors button { flex: 0 0 auto; height: 40px; padding: 0 16px; border-radius: 20px; background: var(--surface); color: var(--text); font-size: 14px; font-weight: 700; box-shadow: var(--shadow-sm); }
+.abk-floors button.active { background: var(--text); color: var(--bg); }
+.abk-plan { overflow: hidden; border-radius: 20px; box-shadow: var(--shadow-sm); }
+.abk-plan__canvas { position: relative; transform-origin: 0 0; }
+.abk-plan .vbk-obj { font-size: var(--abk-label); border-width: 3px; }
+.abk-plan .vbk-obj__count { min-width: 40px; height: 40px; border-radius: 20px; font-size: 24px; top: -12px; right: -12px; border-width: 3px; }
+.abk-legend { display: flex; justify-content: center; gap: 18px; margin-top: 12px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.abk-legend span { display: flex; align-items: center; gap: 6px; }
+.abk-hint { margin: 8px 0 0; text-align: center; font-size: 14px; color: var(--text-2); }
+
+.abk-add { flex-shrink: 0; display: flex; align-items: center; gap: 5px; height: 44px; padding: 0 16px 0 11px; border-radius: 22px; background: var(--vivid); color: #fff; font-size: 15px; font-weight: 800; }
+.abk-add svg { width: 20px; height: 20px; }
+
+/* ── Settings sheet ── */
+.abk-settings { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+.abk-switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 4px 0 18px; font-size: 14px; line-height: 1.4; color: var(--text-2); }
+.abk-switch b { display: block; margin-bottom: 2px; font-size: 16px; color: var(--text); }
+.abk-switch input { appearance: none; -webkit-appearance: none; position: relative; flex-shrink: 0; width: 51px; height: 31px; margin: 0; border-radius: 16px; background: var(--border-dark); transition: background 0.2s; }
+.abk-switch input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2); transition: transform 0.2s; }
+.abk-switch input:checked { background: var(--vivid); }
+.abk-switch input:checked::after { transform: translateX(20px); }
+.va-page--app .abk-settings .va-booking-card,
+.va-page--app .abk-settings .va-booking-note,
+.va-page--app .abk-settings .vbk__hours-panel { margin: 0; padding: 18px 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; box-shadow: none; }
+.abk-settings .va-booking-card__actions { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.abk-settings .btn { min-height: 46px; justify-content: center; border-radius: 13px; }
+.abk-settings .va-booking-note .btn,
+.abk-settings .vbk__hours-panel .btn,
+.abk-settings .va-booking-card__actions .btn { width: 100%; }
+.abk-settings .vbk__hours-title { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: var(--text); }
+.abk-settings .vbk__hours-hint { font-size: 14px; color: var(--text-2); }
+.abk-settings .vbk__hours-fields { display: grid; grid-template-columns: 1fr 1fr; }
+.abk-settings .vbk__hours-fields > :last-child { grid-column: 1 / -1; }
+.abk-settings .vbk__hours-fields .tle-props__field { min-width: 0; }
+
+/* Bookings of a tapped table, inside the "new booking" sheet */
+.va-page--app .vbk-popup { gap: 10px; }
+.va-page--app .vbk-popup .abk-card { background: var(--bg-3); box-shadow: none; }
+.va-page--app .vbk-popup .abk-card__call, .va-page--app .vbk-popup .abk-card__note { background: var(--surface); }
