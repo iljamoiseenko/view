@@ -60,10 +60,18 @@
 .abk-floors::-webkit-scrollbar { display: none; }
 .abk-floors button { flex: 0 0 auto; height: 40px; padding: 0 16px; border-radius: 20px; background: var(--surface); color: var(--text); font-size: 14px; font-weight: 700; box-shadow: var(--shadow-sm); }
 .abk-floors button.active { background: var(--text); color: var(--bg); }
-.abk-plan { overflow: hidden; border-radius: 20px; box-shadow: var(--shadow-sm); }
-.abk-plan__canvas { position: relative; transform-origin: 0 0; }
-.abk-plan .vbk-obj { font-size: var(--abk-label); border-width: 3px; }
-.abk-plan .vbk-obj__count { min-width: 40px; height: 40px; border-radius: 20px; font-size: 24px; top: -12px; right: -12px; border-width: 3px; }
+.abk-plan { position: relative; overflow: hidden; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-sm); }
+.abk-plan__empty { margin: 0; padding: 40px 24px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-sm); text-align: center; font-size: 15px; line-height: 1.45; color: var(--text-2); }
+.abk-zone { position: absolute; display: grid; place-items: center; color: var(--text-2); font-size: 11px; font-weight: 700; }
+.abk-zone svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--text-3); fill: currentColor; opacity: 0.3; }
+.abk-zone span { position: relative; white-space: nowrap; }
+.abk-zone .is-vertical { writing-mode: vertical-rl; transform: rotate(180deg); }
+.abk-table { position: absolute; display: grid; place-items: center; padding: 0; border: 1.5px solid var(--text-3); border-radius: 6px; background: var(--surface); color: var(--text); font-weight: 800; line-height: 1; white-space: nowrap; }
+.abk-table.is-round { border-radius: 50%; }
+.abk-table.is-booked { border-color: var(--vivid); background: var(--vivid); color: #fff; }
+.abk-table i { position: absolute; top: -8px; right: -8px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--text); color: var(--bg); font-size: 10px; font-style: normal; line-height: 16px; }
+.abk-swatch { width: 14px; height: 14px; border: 1.5px solid var(--text-3); border-radius: 4px; background: var(--surface); }
+.abk-swatch.is-booked { border-color: var(--vivid); background: var(--vivid); }
 .abk-legend { display: flex; justify-content: center; gap: 18px; margin-top: 12px; font-size: 13px; font-weight: 600; color: var(--text-2); }
 .abk-legend span { display: flex; align-items: center; gap: 6px; }
 .abk-hint { margin: 8px 0 0; text-align: center; font-size: 14px; color: var(--text-2); }
@@ -72,7 +80,9 @@
 .abk-add svg { width: 20px; height: 20px; }
 
 /* ── Settings sheet ── */
-.abk-settings { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+.abk-settings > * { flex-shrink: 0; }
+/* The sheet itself doesn't scroll, its body has to */
+.abk-settings { min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
 .abk-switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 4px 0 18px; font-size: 14px; line-height: 1.4; color: var(--text-2); }
 .abk-switch b { display: block; margin-bottom: 2px; font-size: 16px; color: var(--text); }
 .abk-switch input { appearance: none; -webkit-appearance: none; position: relative; flex-shrink: 0; width: 51px; height: 31px; margin: 0; border-radius: 16px; background: var(--border-dark); transition: background 0.2s; }

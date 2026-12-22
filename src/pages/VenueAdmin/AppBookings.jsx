@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useLanguage } from '../../context/LanguageContext'
 import { kyivDateString } from '../../utils/kyivDate'
+import { unionOutline } from '../../utils/mergedZoneShape'
 import { Icon } from './AppVenueHome'
 import './AppBookings.css'
 
@@ -89,8 +90,23 @@ export function BookingCard({ booking: b, table, confirming, cancelling, onConfi
   )
 }
 
-// The plan without its empty margins, scaled to the width of the screen.
-function FloorPlan({ floor, objects, renderObject }) {
+// "Стіл 15" doesn't fit a table drawn 30px wide, the number does.
+const tableNumber = label => (label || '').replace(/^(стіл|столик|стол|table)\s*№?\s*(?=\S)/i, '')
+
+// A zone's name goes along its longer side, or is left out when there's no room.
+function zoneLabel(o, w, h) {
+  const text = (o.label || '').trim()
+  const length = text.length * 7 + 4
+  if (!text) return null
+  if (w >= length && h >= 14) return <span>{text}</span>
+  if (h >= length && w >= 14) return <span className="is-vertical">{text}</span>
+  return null
+}
+
+// The plan without its empty margins, fitted to the width of the screen. Drawn
+// at its final size (not scaled down), so the text stays readable.
+function FloorPlan({ floor, objects, countByTable, onTable }) {
+  const { t } = useLanguage()
   const ref = useRef(null)
   const [width, setWidth] = useState(0)
   useLayoutEffect(() => {
@@ -99,26 +115,68 @@ function FloorPlan({ floor, objects, renderObject }) {
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
   }, [])
-  const PAD = 24
-  const x0 = objects.length ? Math.min(...objects.map(o => o.x)) - PAD : 0
-  const y0 = objects.length ? Math.min(...objects.map(o => o.y)) - PAD : 0
-  const w = objects.length ? Math.max(...objects.map(o => o.x + o.width)) + PAD - x0 : floor.width
-  const h = objects.length ? Math.max(...objects.map(o => o.y + o.height)) + PAD - y0 : floor.height
-  const scale = Math.min(1, width / w)
+  if (!objects.length) return <p className="abk-plan__empty">{t('venueAdmin.bookingPlanEmpty')}</p>
+
+  const PAD = 12
+  const x0 = Math.min(...objects.map(o => o.x))
+  const y0 = Math.min(...objects.map(o => o.y))
+  const w = Math.max(...objects.map(o => o.x + o.width)) - x0
+  const h = Math.max(...objects.map(o => o.y + o.height)) - y0
+  const k = Math.min(1, Math.max(0, width - PAD * 2) / w)
+  const left = (width - w * k) / 2
+  const box = o => ({ left: left + (o.x - x0) * k, top: PAD + (o.y - y0) * k, width: o.width * k, height: o.height * k })
+
+  // Tables are smaller than a fingertip: a near miss opens the closest one.
+  const tapNear = (e) => {
+    const r = ref.current.getBoundingClientRect()
+    const x = e.clientX - r.left, y = e.clientY - r.top
+    let best = null, bestDist = 22
+    objects.forEach(o => {
+      if (o.kind !== 'table' || !o.isBookable) return
+      const b = box(o)
+      const d = Math.hypot(Math.max(b.left - x, 0, x - b.left - b.width), Math.max(b.top - y, 0, y - b.top - b.height))
+      if (d < bestDist) { best = o; bestDist = d }
+    })
+    if (best) onTable(best.id)
+  }
+
   return (
-    <div className="abk-plan" ref={ref} style={{ height: h * scale, background: floor.background }}>
-      {width > 0 && (
-        <div className="abk-plan__canvas" style={{ width: w, height: h, marginLeft: (width - w * scale) / 2, transform: `scale(${scale}) translate(${-x0}px, ${-y0}px)`, '--abk-label': `${Math.min(26, 11 / scale)}px` }}>
-          {objects.map(renderObject)}
-        </div>
-      )}
+    <div className="abk-plan" ref={ref} style={{ height: h * k + PAD * 2 }} onClick={tapNear}>
+      {width > 0 && [...objects].sort((a, b) => (a.kind === 'table') - (b.kind === 'table')).map(o => {
+        const b = box(o)
+        if (o.kind !== 'table') {
+          const merged = o.parts?.length > 1
+          return (
+            <div key={o.id} className={`abk-zone ${merged ? 'is-merged' : ''}`} style={b}>
+              <svg viewBox={`0 0 ${o.width} ${o.height}`} preserveAspectRatio="none" aria-hidden="true" style={{ color: o.color || undefined }}>
+                {merged
+                  ? unionOutline(o.parts).map((loop, i) => <polygon key={i} points={loop.map(([px, py]) => `${px - o.x},${py - o.y}`).join(' ')} />)
+                  : <rect width={o.width} height={o.height} />}
+              </svg>
+              {zoneLabel(o, b.width, b.height)}
+            </div>
+          )
+        }
+        const count = countByTable[o.id] || 0
+        const number = tableNumber(o.label)
+        return (
+          <button key={o.id} type="button" disabled={!o.isBookable}
+            className={`abk-table ${o.shape === 'round' ? 'is-round' : ''} ${count ? 'is-booked' : ''}`}
+            style={{ ...b, fontSize: Math.max(9, Math.min(14, (b.width - 4) / (number.length * 0.65))) }}
+            aria-label={`${o.label}, ${count ? t('venueAdmin.bookingCount', count) : t('venueAdmin.bookingLegendFree')}`}
+            onClick={e => { e.stopPropagation(); onTable(o.id) }}>
+            {number}
+            {count > 1 && <i>{count}</i>}
+          </button>
+        )
+      })}
     </div>
   )
 }
 
 export default function AppBookings({
   date, setDate, bookings, dayBookings, loading, tableLabelById,
-  floors, activeFloor, setActiveFloorId, activeObjects, renderObject,
+  floors, activeFloor, setActiveFloorId, activeObjects, countByTable, onTable,
   confirmingId, cancellingId, cancellingAll, onConfirm, onCancel, onCancelAll, onAdd,
   paused, pauseSaving, onTogglePaused, settings,
 }) {
@@ -189,12 +247,14 @@ export default function AppBookings({
               ))}
             </div>
           )}
-          <FloorPlan key={activeFloor.id} floor={activeFloor} objects={activeObjects} renderObject={renderObject} />
+          <FloorPlan key={activeFloor.id} floor={activeFloor} objects={activeObjects} countByTable={countByTable} onTable={onTable} />
+          {activeObjects.length > 0 && <>
           <div className="abk-legend">
-            <span><i className="vbk__swatch vbk__swatch--free" />{t('venueAdmin.bookingLegendFree')}</span>
-            <span><i className="vbk__swatch vbk__swatch--booked" />{t('venueAdmin.bookingLegendBooked')}</span>
+            <span><i className="abk-swatch" />{t('venueAdmin.bookingLegendFree')}</span>
+            <span><i className="abk-swatch is-booked" />{t('venueAdmin.bookingLegendBooked')}</span>
           </div>
           <p className="abk-hint">{t('venueAdmin.bookingPlanHint')}</p>
+          </>}
         </>
       )}
 

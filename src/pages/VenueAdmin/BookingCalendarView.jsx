@@ -497,7 +497,7 @@ export default function BookingCalendarView({ placeId, tableBookingPaused, onTog
     <>
       <AppBookings
         date={date} setDate={setDate} bookings={bookings} dayBookings={bookingsForDate} loading={bookingsLoading} tableLabelById={tableLabelById}
-        floors={floors} activeFloor={activeFloor} setActiveFloorId={setActiveFloorId} activeObjects={activeObjects} renderObject={renderObject}
+        floors={floors} activeFloor={activeFloor} setActiveFloorId={setActiveFloorId} activeObjects={activeObjects} countByTable={bookingCountByTable} onTable={openManualModal}
         confirmingId={confirmingId} cancellingId={cancellingId} cancellingAll={cancellingAll}
         onConfirm={confirmBooking} onCancel={cancelBooking} onCancelAll={cancelAllForDate} onAdd={() => openManualModal()}
         paused={tableBookingPaused} pauseSaving={pauseSaving} onTogglePaused={togglePaused}
