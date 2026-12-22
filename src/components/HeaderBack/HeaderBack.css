@@ -1,0 +1,15 @@
+.header-back {
+  position: relative;
+  z-index: 1; /* above the header's snow */
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  margin-left: -8px;
+  padding-right: 12px;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+}
+.header-back svg { width: 24px; height: 24px; }
+.is-native.is-scrolled .header-back { color: var(--vivid-text); }
