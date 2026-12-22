@@ -28,6 +28,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>View використовує камеру, щоб ви могли зробити фото профілю або сфотографувати заклад чи афішу івенту.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>View зберігає у ваші фото картинку із запрошенням, якщо ви натиснете «Зберегти зображення».</string>
 	<key>NSCalendarsUsageDescription</key>
 	<string>View додає вибрані події до вашого календаря.</string>
 	<key>UIApplicationSceneManifest</key>

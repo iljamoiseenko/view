@@ -73,7 +73,17 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath()
 }
 
-// 1080×1920 picture for stories: "Йдемо?", the poster, when and where.
+// The part of a story Instagram doesn't cover with its own buttons is roughly
+// y 250–1650. The bottom of it stays empty for the link sticker.
+const TEXT_BOTTOM = 1450
+export const STICKER_SPOT = { top: 1500 / H, height: 140 / H }
+
+function cover(ctx, img, x, y, w, h) {
+  const scale = Math.max(w / img.width, h / img.height)
+  ctx.drawImage(img, x + (w - img.width * scale) / 2, y + (h - img.height * scale) / 2, img.width * scale, img.height * scale)
+}
+
+// 1080×1920 picture for stories: "Йдемо?", the whole poster, when and where.
 // lines: { heading, invites, when, where }
 export async function drawStory(plan, lines) {
   await Promise.all(['900 100px Onest', '700 40px Onest', '500 40px Onest', '60px Matemasie'].map(f => document.fonts.load(f, 'Йa').catch(() => {})))
@@ -82,72 +92,87 @@ export async function drawStory(plan, lines) {
   canvas.width = W
   canvas.height = H
   const ctx = canvas.getContext('2d')
-  ctx.textBaseline = 'alphabetic'
+  ctx.textAlign = 'center'
+  ctx.imageSmoothingQuality = 'high'
+  const mid = W / 2
+  const width = W - 160
+  const line = (text, font, size, y) => {
+    let px = size
+    do { ctx.font = `${font} ${px}px Onest, sans-serif`; px -= 2 } while (px > size * 0.7 && ctx.measureText(text).width > width)
+    ctx.fillText(wrap(ctx, text, width, 1)[0], mid, y)
+  }
 
   ctx.fillStyle = '#fc18f8'
   ctx.fillRect(0, 0, W, H)
-  ctx.fillStyle = '#FFFFFF'
-  ctx.font = '60px Matemasie'
-  ctx.fillText('VIEW', 80, 210)
-  let size = 250
-  do { ctx.font = `900 ${size}px Onest, sans-serif`; size -= 10 } while (ctx.measureText(lines.heading).width > W - 160)
-  ctx.fillText(lines.heading, 72, 510)
-
-  // Text first, so the poster can take whatever height is left.
-  ctx.font = '900 68px Onest, sans-serif'
-  const title = wrap(ctx, plan.event.title, W - 280, 3)
-  const textHeight = 150 + title.length * 78 + 64 + (lines.where ? 56 : 0) + 40
-  const box = { x: 80, y: 590, w: W - 160, h: 1070 }
-  ctx.save()
-  roundRect(ctx, box.x, box.y, box.w, box.h, 56)
-  ctx.clip()
-  ctx.fillStyle = '#0E0E10'
-  ctx.fillRect(box.x, box.y, box.w, box.h)
   if (poster) {
-    const ph = box.h - textHeight
-    const scale = Math.max(box.w / poster.width, ph / poster.height)
-    const sw = box.w / scale
-    const sh = ph / scale
-    ctx.drawImage(poster, (poster.width - sw) / 2, (poster.height - sh) / 2, sw, sh, box.x, box.y, box.w, ph)
+    // Blurred copy as the background. Safari's canvas has no blur filter:
+    // shrinking the picture and stretching it back, in steps, does the same.
+    let small = poster
+    for (const w of [360, 120, 40, 20, 40, 80, 160, 320, 640]) {
+      const step = document.createElement('canvas')
+      step.width = w
+      step.height = Math.round(w * H / W)
+      const c = step.getContext('2d')
+      c.imageSmoothingQuality = 'high'
+      cover(c, small, 0, 0, step.width, step.height)
+      small = step
+    }
+    ctx.drawImage(small, 0, 0, W, H)
+    ctx.fillStyle = 'rgba(10, 10, 12, 0.6)'
+    ctx.fillRect(0, 0, W, H)
   }
-  ctx.restore()
 
-  let y = box.y + box.h - textHeight + 90
-  ctx.fillStyle = '#fc18f8'
-  ctx.font = '700 42px Onest, sans-serif'
-  ctx.fillText(wrap(ctx, lines.invites, W - 280, 1)[0], 140, y)
-  y += 24
-  ctx.fillStyle = '#F4F4F5'
-  ctx.font = '900 68px Onest, sans-serif'
-  for (const line of title) { y += 78; ctx.fillText(line, 140, y) }
-  ctx.fillStyle = '#D4D4D8'
-  ctx.font = '500 42px Onest, sans-serif'
-  y += 70
-  ctx.fillText(lines.when, 140, y)
-  if (lines.where) ctx.fillText(wrap(ctx, lines.where, W - 280, 1)[0], 140, y + 56)
+  ctx.fillStyle = '#FFFFFF'
+  ctx.font = '56px Matemasie'
+  ctx.fillText('VIEW', mid, 290)
+  line(lines.heading, 900, 150, 450)
+  line(lines.invites, 700, 44, 520)
+
+  // Text from the bottom up, the poster takes the height that's left.
+  // Without a poster the title is larger and the text moves up to the middle.
+  const [size, step, maxLines] = poster ? [52, 62, 2] : [92, 106, 4]
+  let y = poster ? TEXT_BOTTOM : TEXT_BOTTOM - 260
+  if (lines.where) { line(lines.where, 500, 44, y); y -= 62 }
+  line(lines.when, 700, 46, y)
+  y -= poster ? 66 : 100
+  ctx.font = `900 ${size}px Onest, sans-serif`
+  const title = wrap(ctx, plan.event.title, width, maxLines)
+  for (const text of [...title].reverse()) { ctx.fillText(text, mid, y); y -= step }
+
+  if (poster) {
+    const top = 566
+    const space = y - top
+    const scale = Math.min(width / poster.width, space / poster.height)
+    const w = poster.width * scale
+    const h = poster.height * scale
+    ctx.save()
+    roundRect(ctx, mid - w / 2, top + (space - h) / 2, w, h, 36)
+    ctx.clip()
+    ctx.drawImage(poster, mid - w / 2, top + (space - h) / 2, w, h)
+    ctx.restore()
+  }
   return canvas
 }
 
-// Opens the share sheet with the picture (Instagram → Stories); in a desktop
-// browser it's downloaded. The link can't be part of a picture — the caller
+// Opens the share sheet with the drawn picture (Instagram → Stories); in a
+// desktop browser it's downloaded. A picture can't carry a link: the caller
 // copies it, to be added as a sticker.
-export async function shareStory(plan, lines) {
-  const canvas = await drawStory(plan, lines)
+export async function shareStory(plan, canvas) {
   if (isNative) {
-    const data = canvas.toDataURL('image/png').split(',')[1]
-    const { uri } = await Filesystem.writeFile({ path: `view-${plan.id}.png`, data, directory: Directory.Cache })
+    const data = canvas.toDataURL('image/jpeg', 0.93).split(',')[1]
+    const { uri } = await Filesystem.writeFile({ path: `view-${plan.id}.jpg`, data, directory: Directory.Cache })
     await Share.share({ files: [uri] }).catch(() => {}) // dismissed
     return
   }
-  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
-  const file = new File([blob], 'view.png', { type: 'image/png' })
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.93))
+  const file = new File([blob], 'view.jpg', { type: 'image/jpeg' })
   if (navigator.canShare?.({ files: [file] })) {
     await navigator.share({ files: [file] }).catch(() => {})
     return
   }
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = 'view.png'
+  a.download = 'view.jpg'
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 10000)
 }

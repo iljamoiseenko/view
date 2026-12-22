@@ -9,7 +9,7 @@ export function planDay(iso, t) {
 export const storyLines = (plan, t) => ({
   heading: t('plans.going'),
   invites: t('plans.invites', plan.ownerName),
-  when: `${planDay(plan.date, t)} · ${plan.meetTime}`,
+  when: `${planDay(plan.date, t)} · ${t('plans.story.meet', plan.meetTime)}`,
   where: plan.event.placeName || plan.event.address,
 })
 

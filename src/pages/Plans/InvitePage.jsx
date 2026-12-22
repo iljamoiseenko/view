@@ -10,8 +10,9 @@ import { isAllDay } from '../../utils/eventTime'
 import { clearReturnTo, setReturnTo } from '../../utils/returnTo'
 import { planApi } from './planApi'
 import Avatar from './Avatar'
-import { planDay, storyLines } from './planText'
-import { copyText, planLink, shareLink, shareStory } from './shareInvite'
+import { planDay } from './planText'
+import { copyText, planLink, shareLink } from './shareInvite'
+import StorySheet from './StorySheet'
 import './Plans.css'
 
 // Times offered for meeting: an hour, 30 and 15 minutes before the start, and the start.
@@ -47,6 +48,7 @@ export default function InvitePage() {
   const [picked, setPicked] = useState([])
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
+  const [story, setStory] = useState(null) // the saved plan being put into a story
 
   useEffect(() => {
     if (loading) return
@@ -116,8 +118,9 @@ export default function InvitePage() {
       } else if (how === 'copy') {
         toast = (await copyText(planLink(saved))) ? 'copied' : 'copyFailed'
       } else if (how === 'story') {
-        if (await copyText(planLink(saved))) toast = 'copiedStory'
-        await shareStory(saved, storyLines(saved, t))
+        setStory(saved)
+        setBusy('')
+        return
       }
       navigate(`/p/${saved.id}`, { replace: true, state: { toast } })
     } catch (err) {
@@ -196,13 +199,14 @@ export default function InvitePage() {
             {busy === 'link' ? t('plans.sending') : t('plans.sendLink')}
           </button>
           <div className="plan-send__row">
-            <button type="button" className="plan-btn" disabled={!!busy} onClick={() => send('story')}>{busy === 'story' ? t('plans.drawing') : t('plans.toStory')}</button>
+            <button type="button" className="plan-btn" disabled={!!busy} onClick={() => send('story')}>{busy === 'story' ? t('plans.sending') : t('plans.toStory')}</button>
             <button type="button" className="plan-btn" disabled={!!busy} onClick={() => send('copy')}>{t('plans.copyLink')}</button>
           </div>
           {planId && <button type="button" className="plan-textbtn" disabled={!!busy} onClick={() => send('save')}>{t('plans.saveOnly')}</button>}
           <p className="plan-hint">{t('plans.private')}</p>
         </div>
       </div>
+      {story && <StorySheet plan={story} onClose={() => navigate(`/p/${story.id}`, { replace: true, state: { toast: 'saved' } })} />}
     </div>
   )
 }

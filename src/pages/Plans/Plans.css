@@ -112,5 +112,23 @@
 .plan-toast { position: fixed; left: 16px; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 90; display: flex; justify-content: center; pointer-events: none; }
 .plan-toast span { padding: 14px 18px; border-radius: 16px; background: var(--accent); color: var(--accent-text); font-size: 15px; font-weight: 700; text-align: center; box-shadow: var(--shadow-lg); }
 
+/* Sharing to stories */
+.story-sheet { position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; background: var(--bg); color: var(--text); }
+.story-sheet > * { width: 100%; max-width: 480px; margin: 0 auto; padding: 0 16px; }
+.story-sheet__head { display: flex; align-items: center; justify-content: space-between; padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: 8px; }
+.story-sheet__head h2 { font-size: 22px; font-weight: 900; }
+.story-sheet__head button { min-height: 44px; border: 0; background: none; color: var(--text); font-size: 16px; font-weight: 700; }
+.story-sheet__body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 16px; }
+.story-sheet__picture { position: relative; height: min(46vh, 420px); aspect-ratio: 9 / 16; margin: 0 auto 20px; border-radius: 20px; overflow: hidden; background: var(--bg-4); }
+.story-sheet__picture img { display: block; width: 100%; height: 100%; }
+.story-sheet__picture span { position: absolute; left: 12%; right: 12%; display: grid; place-items: center; border: 1.5px dashed #fff; border-radius: 10px; color: #fff; font-size: 11px; font-weight: 700; text-align: center; line-height: 1.15; }
+.story-sheet__steps { display: flex; flex-direction: column; gap: 12px; margin: 0 0 16px; padding: 0; list-style: none; counter-reset: step; }
+.story-sheet__steps li { display: flex; gap: 12px; font-size: 15px; line-height: 1.4; counter-increment: step; }
+.story-sheet__steps li::before { content: counter(step); width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; background: var(--vivid); color: #fff; font-size: 14px; font-weight: 800; line-height: 26px; text-align: center; }
+.story-sheet__foot { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
+.story-sheet .plan-btn--main { min-height: 56px; background: var(--vivid); color: var(--vivid-text); font-size: 17px; font-weight: 800; }
+.story-sheet .plan-btn:disabled { opacity: 0.6; }
+.story-sheet .plan-textbtn { color: var(--text); }
+
 /* Event page */
 .edetail__invite { background: var(--vivid); color: var(--vivid-text); border-color: var(--vivid); font-weight: 800; }
