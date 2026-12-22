@@ -11,9 +11,9 @@
 export const TABS = [
   { key: 'home', root: '/' },
   { key: 'events', root: '/events' },
+  { key: 'search', root: '/search' },
   { key: 'collections', root: '/collections' },
   { key: 'account', root: '/account' },
-  { key: 'search', root: '/search' },
 ]
 
 const ACCOUNT_PATHS = [
