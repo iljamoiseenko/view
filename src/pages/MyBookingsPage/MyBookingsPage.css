@@ -47,6 +47,10 @@
 .mb-row__place { font-size: 16px; font-weight: 800; color: var(--text); text-decoration: none; }
 .mb-row__place:hover { color: var(--vivid); }
 .mb-row__meta { font-size: 13px; color: var(--text-3); }
+.mb-row__status { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 13px; font-weight: 700; color: var(--text-2); }
+.mb-row__status::before { content: ''; width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: #F59E0B; }
+.mb-row__status--confirmed::before { background: #16A34A; }
+.mb-row__status--cancelled::before { background: #DC2626; }
 .mb-row__note { font-size: 12px; color: var(--text-3); font-style: italic; }
 
 .mb-row__cancel { flex-shrink: 0; color: #DC2626; border-color: #FECACA; }

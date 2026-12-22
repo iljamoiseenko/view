@@ -1,5 +1,6 @@
 const db = require('./db')
-const { kyivDateString } = require('./kyivDate')
+const { kyivDateString, kyivMinutesNow } = require('./kyivDate')
+const { pushBookingConfirmed, pushBookingCancelled, pushBookingReminder } = require('./bookingPush')
 const ig = require('./instagram')
 const { downloadTelegramFile, saveProcessedImage } = require('./telegramFiles')
 
@@ -355,7 +356,6 @@ function isVenueChat(placeId, chatId) {
 // Tell the other side a booking was cancelled — shared by the Telegram button
 // and the site/app (server/routes/tableBooking.js). `by` is who cancelled.
 function notifyBookingCancelled(bookingId, by) {
-  if (!enabled) return
   const booking = db.prepare(`
     SELECT b.*, o.label AS table_label, p.name AS place_name
     FROM table_bookings b
@@ -364,6 +364,8 @@ function notifyBookingCancelled(bookingId, by) {
     WHERE b.id = ?
   `).get(bookingId)
   if (!booking) return
+  if (by === 'venue') pushBookingCancelled(booking)
+  if (!enabled) return
   const summary = `Столик «${esc(booking.table_label)}» о ${booking.time}, ${booking.date}`
   const send = (chatId, text) => sendMessage(chatId, text)
     .catch(err => console.error('[telegram] Failed to send cancellation notice:', err.message))
@@ -397,10 +399,10 @@ async function handleCancelCallback(chatId, bookingId) {
   const isGuest = booking.telegram_chat_id && String(booking.telegram_chat_id) === String(chatId)
   if (!isGuest && !isOwner) return { text: 'Ви не можете скасувати це бронювання.', alert: true }
 
-  db.prepare("UPDATE table_bookings SET status = 'cancelled' WHERE id = ?").run(bookingId)
+  db.prepare("UPDATE table_bookings SET status = 'cancelled', cancelled_by = ? WHERE id = ?").run(isGuest ? 'guest' : 'venue', bookingId)
 
   if (isGuest) notifyBookingCancelled(bookingId, 'guest')
-  if (isOwner) notifyBookingCancelled(bookingId, 'venue')
+  else notifyBookingCancelled(bookingId, 'venue')
 
   return { text: '✅ Бронювання скасовано.' }
 }
@@ -415,12 +417,14 @@ async function handleCancelCallback(chatId, bookingId) {
 // owner used, the guest hears about it the same way. `booking` needs
 // table_label/place_name joined in (see the two callers' queries).
 async function notifyGuestOfOwnerConfirm(booking) {
+  // The row was read before the update: a second tap doesn't push again.
+  if (!booking.owner_confirmed_at) pushBookingConfirmed(booking)
   // Older bookings made before per-booking auto-linking may not carry their
   // own chat_id even though the guest's account already has Telegram
   // connected (from a later booking, say) — fall back to that.
   const guestChatId = booking.telegram_chat_id ||
     (booking.user_id && db.prepare('SELECT telegram_chat_id FROM users WHERE id = ?').get(booking.user_id)?.telegram_chat_id)
-  if (!guestChatId) return
+  if (!enabled || !guestChatId) return
   const summary = formatBookingSummary({
     date: booking.date, time: booking.time, partySize: booking.party_size, tableLabel: booking.table_label,
   }, booking.place_name)
@@ -575,26 +579,32 @@ function formatReminderMessage(booking, placeName) {
   )
 }
 
+// Bookings are in Kyiv time, whatever clock the server runs on.
+function msUntilBooking(booking) {
+  const [h, m] = String(booking.time).split(':').map(Number)
+  const days = (Date.parse(`${booking.date}T00:00:00Z`) - Date.parse(`${kyivDateString()}T00:00:00Z`)) / 86_400_000
+  return (days * 1440 + h * 60 + m - kyivMinutesNow()) * 60_000
+}
+
 async function sendDueReminders() {
-  if (!enabled) return
   const now = Date.now()
   const rows = db.prepare(`
     SELECT b.*, o.label AS table_label, p.name AS place_name
     FROM table_bookings b
     JOIN table_objects o ON o.id = b.table_id
     JOIN places p ON p.id = b.place_id
-    WHERE b.status = 'confirmed' AND b.reminder_sent_at IS NULL AND b.telegram_chat_id IS NOT NULL
-  `).all()
+    WHERE b.status = 'confirmed' AND b.reminder_sent_at IS NULL AND (b.telegram_chat_id IS NOT NULL OR b.user_id IS NOT NULL) AND b.date >= ?
+  `).all(kyivDateString())
 
   for (const booking of rows) {
-    const bookingAt = new Date(`${booking.date}T${booking.time}:00`).getTime()
-    if (Number.isNaN(bookingAt)) continue
-    const msUntil = bookingAt - now
-    if (msUntil <= 0 || msUntil > REMINDER_WINDOW_MS) continue
+    const msUntil = msUntilBooking(booking)
+    if (Number.isNaN(msUntil) || msUntil <= 0 || msUntil > REMINDER_WINDOW_MS) continue
 
     // Mark first so a slow send (or a crash mid-loop) can't fire it twice.
     db.prepare('UPDATE table_bookings SET reminder_sent_at = ? WHERE id = ?').run(now, booking.id)
-    await sendMessage(
+    // Booked less than two hours ahead: nothing to remind of yet.
+    if (msUntil + now - booking.created_at > REMINDER_WINDOW_MS) pushBookingReminder(booking)
+    if (enabled && booking.telegram_chat_id) await sendMessage(
       booking.telegram_chat_id,
       formatReminderMessage(booking, booking.place_name),
       cancelKeyboard(booking.id),
@@ -770,4 +780,4 @@ function startPolling() {
   console.log('[telegram] Bot polling started')
 }
 
-module.exports = { enabled, createLinkToken, notifyOwnerOfBooking, notifyGuestOfBooking, notifyGuestOfOwnerConfirm, notifyBookingCancelled, startPolling }
+module.exports = { enabled, createLinkToken, notifyOwnerOfBooking, notifyGuestOfBooking, notifyGuestOfOwnerConfirm, notifyBookingCancelled, sendDueReminders, startPolling }

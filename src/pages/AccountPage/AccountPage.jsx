@@ -8,6 +8,7 @@ import { api } from '../../api/client'
 import { isAppShell } from '../../native/platform'
 import SocialTiles from '../../components/SocialTiles/SocialTiles'
 import { getReturnTo } from '../../utils/returnTo'
+import { claimBookings } from '../../utils/bookingClaims'
 import { kyivDateString } from '../../utils/kyivDate'
 import './AccountPage.css'
 
@@ -51,7 +52,7 @@ function NextBooking() {
   const [booking, setBooking] = useState(undefined)
 
   useEffect(() => {
-    api.get('/table-booking/my/bookings')
+    claimBookings().then(() => api.get('/table-booking/my/bookings'))
       .then(list => {
         const today = kyivDateString()
         const upcoming = (Array.isArray(list) ? list : [])
@@ -84,7 +85,7 @@ export default function AccountPage() {
 
   // Came here to sign in from another screen (inviting friends): go on from there.
   useEffect(() => {
-    const path = currentUser && getReturnTo()
+    const path = currentUser && getReturnTo(currentUser.role)
     if (path) navigate(path)
   }, [currentUser?.id])
 

@@ -336,6 +336,7 @@
 }
 .tbk-success h3 { font-size: 17px; font-weight: 800; margin: 0; color: var(--text); }
 .tbk-success p { font-size: 14px; color: var(--text-2); margin: 0 0 10px; }
+.tbk-success__main { width: 100%; justify-content: center; }
 .tbk-success__telegram {
   width: 100%;
   justify-content: center;

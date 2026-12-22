@@ -22,7 +22,7 @@ export default function RegisterGuestPage() {
   const [loading, setLoading] = useState(false)
 
   if (currentUser) {
-    const redirect = getReturnTo() || (currentUser.role === 'superadmin' ? '/admin' : currentUser.role === 'user' ? USER_HOME : '/venue')
+    const redirect = getReturnTo(currentUser.role) || (currentUser.role === 'superadmin' ? '/admin' : currentUser.role === 'user' ? USER_HOME : '/venue')
     return <Navigate to={redirect} replace />
   }
 

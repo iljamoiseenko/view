@@ -20,7 +20,7 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const redirectFor = (role) => getReturnTo() || (role === 'superadmin' ? '/admin' : role === 'user' ? (isAppShell ? '/account' : '/my-bookings') : '/venue')
+  const redirectFor = (role) => getReturnTo(role) || (role === 'superadmin' ? '/admin' : role === 'user' ? (isAppShell ? '/account' : '/my-bookings') : '/venue')
 
   if (currentUser) {
     return <Navigate to={redirectFor(currentUser.role)} replace />

@@ -49,6 +49,10 @@ function isSuperadminRequest(req) {
   }
 }
 
+// Proof of having made a booking without an account, to attach it to one later.
+// Its own secret: such a token must never pass for a sign-in token.
+const CLAIM_SECRET = `${JWT_SECRET}:booking-claim`
+
 const router = express.Router()
 
 // Table booking requires the Premium tier specifically — keep this in sync
@@ -564,11 +568,27 @@ router.post('/:placeId/bookings', (req, res) => {
     ...parseBooking(created),
     telegramLink: existingChatId ? null : createLinkToken('booking', id),
     telegramAlreadyLinked: !!existingChatId,
+    claimToken: userId ? null : jwt.sign({ booking: id }, CLAIM_SECRET, { expiresIn: '60d' }),
   })
 })
 
+// POST /api/table-booking/my/bookings/claim — bookings made on this phone
+// before signing in move to the account.
+router.post('/my/bookings/claim', requireAuth, (req, res) => {
+  if (req.user.role !== 'user' || !db.prepare('SELECT 1 FROM users WHERE id = ?').get(req.user.id)) return res.status(403).json({ error: 'Forbidden' })
+  let claimed = 0
+  for (const token of Array.isArray(req.body?.tokens) ? req.body.tokens.slice(0, 10) : []) {
+    try {
+      const { booking } = jwt.verify(String(token), CLAIM_SECRET)
+      claimed += db.prepare('UPDATE table_bookings SET user_id = ? WHERE id = ? AND user_id IS NULL').run(req.user.id, booking).changes
+    } catch { /* expired or not ours */ }
+  }
+  res.json({ claimed })
+})
+
 // GET /api/table-booking/my/bookings — the logged-in guest's own bookings,
-// across every venue, newest date first. Must come before "/:placeId/..." so
+// across every venue, newest date first. With ?cancelled=1 also the upcoming
+// ones the venue cancelled (older app versions would show those as active). Must come before "/:placeId/..." so
 // Express doesn't swallow "my" as a placeId.
 router.get('/my/bookings', requireAuth, (req, res) => {
   if (req.user.role !== 'user') return res.status(403).json({ error: 'Forbidden' })
@@ -577,9 +597,9 @@ router.get('/my/bookings', requireAuth, (req, res) => {
     FROM table_bookings b
     JOIN places p ON p.id = b.place_id
     LEFT JOIN table_objects o ON o.id = b.table_id
-    WHERE b.user_id = ? AND b.status = 'confirmed'
+    WHERE b.user_id = ? AND (b.status = 'confirmed' OR (? AND b.cancelled_by = 'venue' AND b.date >= ?))
     ORDER BY b.date DESC, b.time DESC
-  `).all(req.user.id)
+  `).all(req.user.id, req.query.cancelled === '1' ? 1 : 0, kyivDateString())
   res.json(rows.map(r => ({
     ...parseBooking(r),
     placeName: r.place_name,
@@ -682,7 +702,7 @@ router.delete('/bookings/:id', requireAuth, (req, res) => {
   if (!isOwnBooking && !assertOwnerOrSuperadmin(req, res, booking.place_id)) return
 
   // Already cancelled (a double tap, or from Telegram) — don't notify twice.
-  const { changes } = db.prepare("UPDATE table_bookings SET status = 'cancelled' WHERE id = ? AND status != 'cancelled'").run(req.params.id)
+  const { changes } = db.prepare("UPDATE table_bookings SET status = 'cancelled', cancelled_by = ? WHERE id = ? AND status != 'cancelled'").run(isOwnBooking ? 'guest' : 'venue', req.params.id)
   if (changes) notifyBookingCancelled(req.params.id, isOwnBooking ? 'guest' : 'venue')
   res.json({ ok: true })
 })

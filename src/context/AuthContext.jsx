@@ -3,6 +3,7 @@ import { api, setToken } from '../api/client'
 import { signInWith } from '../native/socialLogin'
 import { resumeUnfinished } from '../native/iap'
 import { enablePush, disablePush } from '../native/push'
+import { claimBookings } from '../utils/bookingClaims'
 import { isNative } from '../native/platform'
 
 const AuthContext = createContext(null)
@@ -30,6 +31,11 @@ export function AuthProvider({ children }) {
   // iOS app: keep this phone's push token tied to the signed-in account.
   useEffect(() => {
     if (currentUser) enablePush()
+  }, [currentUser?.id])
+
+  // Tables booked on this device before signing in.
+  useEffect(() => {
+    if (currentUser?.role === 'user') claimBookings()
   }, [currentUser?.id])
 
   const login = async (username, password) => {

@@ -568,6 +568,10 @@ if (!tableBookingsCols.includes('occasion')) {
   db.prepare('ALTER TABLE table_bookings ADD COLUMN occasion TEXT').run()
   console.log('[db] Migration: added `occasion` column to table_bookings')
 }
+if (!tableBookingsCols.includes('cancelled_by')) {
+  db.prepare('ALTER TABLE table_bookings ADD COLUMN cancelled_by TEXT').run() // 'guest' | 'venue'
+  console.log('[db] Migration: added `cancelled_by` column to table_bookings')
+}
 db.exec('CREATE INDEX IF NOT EXISTS idx_table_bookings_user ON table_bookings (user_id)')
 // A table can now take more than one booking a day (different time slots), so
 // the old "one booking per table per date" constraint no longer applies —

@@ -2,12 +2,16 @@ import { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useLanguage } from '../../context/LanguageContext'
 import { api } from '../../api/client'
+import { claimBookings } from '../../utils/bookingClaims'
+import { clearReturnTo } from '../../utils/returnTo'
 import { kyivDateString } from '../../utils/kyivDate'
 import './MyBookingsPage.css'
 
 function today() {
   return kyivDateString()
 }
+
+const statusOf = b => (b.status === 'cancelled' ? 'cancelled' : b.ownerConfirmedAt ? 'confirmed' : 'waiting')
 
 export default function MyBookingsPage() {
   const { t } = useLanguage()
@@ -16,10 +20,21 @@ export default function MyBookingsPage() {
   const [cancellingId, setCancellingId] = useState(null)
 
   useEffect(() => {
-    api.get('/table-booking/my/bookings')
+    clearReturnTo()
+    const load = () => claimBookings()
+      .then(() => api.get('/table-booking/my/bookings?cancelled=1'))
       .then(setBookings)
       .catch(() => {})
       .finally(() => setLoading(false))
+    // The venue's answer may arrive while the screen is open or in the background.
+    const onVisible = () => { if (!document.hidden) load() }
+    load()
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('view:push', load)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('view:push', load)
+    }
   }, [])
 
   const { upcoming, past } = useMemo(() => {
@@ -27,7 +42,7 @@ export default function MyBookingsPage() {
     const sorted = [...bookings]
     return {
       upcoming: sorted.filter(b => b.date >= now).sort((a, b) => a.date === b.date ? (a.time || '').localeCompare(b.time || '') : a.date.localeCompare(b.date)),
-      past: sorted.filter(b => b.date < now),
+      past: sorted.filter(b => b.date < now && b.status !== 'cancelled'),
     }
   }, [bookings])
 
@@ -38,7 +53,7 @@ export default function MyBookingsPage() {
       await api.delete(`/table-booking/bookings/${booking.id}`)
       setBookings(prev => prev.filter(b => b.id !== booking.id))
     } catch {
-      // silently fail — the row stays, guest can retry
+      window.alert(t('myBookings.cancelError'))
     } finally {
       setCancellingId(null)
     }
@@ -47,7 +62,7 @@ export default function MyBookingsPage() {
   const renderRow = (b, cancellable) => (
     <div key={b.id} className="mb-row">
       <div className="mb-row__date">
-        <span className="mb-row__day">{b.date}</span>
+        <span className="mb-row__day">{b.date.split('-').reverse().join('.')}</span>
         <span className="mb-row__time">{b.time || '—'}</span>
       </div>
       <div className="mb-row__info">
@@ -56,9 +71,10 @@ export default function MyBookingsPage() {
           {b.placeCity}{b.tableLabel ? ` · ${b.tableLabel}` : ''} · {t('venueAdmin.bookingPopupGuests', b.partySize)}
           {b.occasion && ` · ${t(`tableBooking.occasions.${b.occasion}`)}`}
         </span>
+        {cancellable && <span className={`mb-row__status mb-row__status--${statusOf(b)}`}>{t(`myBookings.status.${statusOf(b)}`)}</span>}
         {b.note && <span className="mb-row__note">{b.note}</span>}
       </div>
-      {cancellable && (
+      {cancellable && b.status !== 'cancelled' && (
         <button
           type="button"
           className="btn btn-outline btn-sm mb-row__cancel"

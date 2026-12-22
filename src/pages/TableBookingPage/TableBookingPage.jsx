@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { useParams, useSearchParams, Link } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
 import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/LanguageContext'
@@ -9,6 +9,10 @@ import { computeFreeSlots } from '../../utils/tableSlots'
 import { BOOKING_OCCASIONS } from '../../data/initialData'
 import { kyivDateString, kyivMinutesNow } from '../../utils/kyivDate'
 import { unionOutline, zoneCentroid } from '../../utils/mergedZoneShape'
+import { isAppShell } from '../../native/platform'
+import { enablePush } from '../../native/push'
+import { rememberBooking } from '../../utils/bookingClaims'
+import { setReturnTo } from '../../utils/returnTo'
 import './TableBookingPage.css'
 
 const EMPTY_FORM = { guestName: '', guestPhone: '', partySize: 2, occasion: '', note: '', website: '' }
@@ -25,6 +29,7 @@ export default function TableBookingPage() {
   const { places } = useApp()
   const { currentUser } = useAuth()
   const { t } = useLanguage()
+  const navigate = useNavigate()
   const isGuestAccount = currentUser?.role === 'user'
 
   const place = places.find(p => p.id === placeId)
@@ -134,6 +139,9 @@ export default function TableBookingPage() {
         website: form.website, // honeypot — real guests never see or fill this
       })
       setSuccessBooking(created)
+      rememberBooking(created.claimToken)
+      // The venue's answer comes as a notification: now it's clear what for.
+      if (isAppShell && isGuestAccount) setTimeout(() => enablePush({ ask: true }), 1200)
       // Shows the booked table to everyone in the plan.
       if (planId) api.post(`/plans/${planId}/booking`, { bookingId: created.id }).catch(() => {})
       setBookings(prev => [...prev, { tableId: selectedTable.id, time: selectedTime, durationMinutes: selectedTable.slotMinutes || 90 }])
@@ -303,14 +311,27 @@ export default function TableBookingPage() {
                 <div className="tbk-success__icon">✓</div>
                 <h3>{t('tableBooking.successTitle')}</h3>
                 <p>{t('tableBooking.successText', selectedTable.label, `${date.split('-').reverse().join('.')} ${selectedTime}`)}</p>
-                {successBooking.telegramAlreadyLinked ? (
+                {/* In the app a booking is managed in "My bookings"; the bot is for the website. */}
+                {isAppShell ? (
+                  isGuestAccount ? (
+                    <>
+                      <p>{t('tableBooking.manageInApp')}</p>
+                      <Link to="/my-bookings" className="btn btn-dark tbk-success__main">{t('tableBooking.viewMyBookings')}</Link>
+                    </>
+                  ) : !currentUser && (
+                    <>
+                      <p>{t('tableBooking.signInHint')}</p>
+                      <button type="button" className="btn btn-dark tbk-success__main" onClick={() => { setReturnTo('/my-bookings'); navigate('/account') }}>{t('tableBooking.signInBtn')}</button>
+                    </>
+                  )
+                ) : successBooking.telegramAlreadyLinked ? (
                   <p className="tbk-success__telegram-linked">✅ {t('tableBooking.telegramAlreadyLinked')}</p>
                 ) : successBooking.telegramLink && (
                   <a href={successBooking.telegramLink} target="_blank" rel="noopener noreferrer" className="btn btn-outline tbk-success__telegram">
                     {t('tableBooking.telegramManageBtn')}
                   </a>
                 )}
-                <button type="button" className="btn btn-dark" onClick={closeModal}>{t('tableBooking.close')}</button>
+                <button type="button" className={`btn ${isAppShell && (isGuestAccount || !currentUser) ? 'btn-outline tbk-success__main' : 'btn-dark'}`} onClick={closeModal}>{t('tableBooking.close')}</button>
               </div>
             ) : (
               <form onSubmit={submitBooking}>
