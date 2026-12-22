@@ -20,7 +20,7 @@ const P = {
   edit: <><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></>,
   trash: <><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></>,
   boost: <path d="M12 3c3.5 2.5 5 6 5 9.5L15 17H9l-2-4.5C7 9 8.5 5.5 12 3zM9 17l-2 4M15 17l2 4M12 10.5h.01" />,
-  table: <><path d="M4 9h16M6 9v11M18 9v11M3 6h18" /><path d="M9 14h6" /></>,
+  table: <><rect x="3.5" y="5" width="17" height="16" rx="2.5" /><path d="M3.5 10h17M8 2.5V7M16 2.5V7" /><path d="m9 15.3 2.2 2.2 4-4" /></>,
   lock: <><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
   unlock: <><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 7.5-2" /></>,
   eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,

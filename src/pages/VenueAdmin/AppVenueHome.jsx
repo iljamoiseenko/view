@@ -14,7 +14,7 @@ import './AppVenueHome.css'
 const I = {
   place: <path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
   events: <><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>,
-  booking: <><path d="M4 9h16M6 9v11M18 9v11M3 6h18" /><path d="M9 14h6" /></>,
+  booking: <><rect x="3.5" y="5" width="17" height="16" rx="2.5" /><path d="M3.5 10h17M8 2.5V7M16 2.5V7" /><path d="m9 15.3 2.2 2.2 4-4" /></>,
   stats: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   boost: <path d="M12 3c3.5 2.5 5 6 5 9.5L15 17H9l-2-4.5C7 9 8.5 5.5 12 3zM9 17l-2 4M15 17l2 4M12 10.5h.01" />,
   plan: <path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6-4.5-4.2 6.1-.7z" />,
