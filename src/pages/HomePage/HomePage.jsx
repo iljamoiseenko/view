@@ -5,6 +5,7 @@ import PlaceCard from '../../components/PlaceCard/PlaceCard'
 import EventCard from '../../components/EventCard/EventCard'
 import TodayStrip from '../../components/TodayStrip/TodayStrip'
 import BannerSlider from '../../components/BannerSlider/BannerSlider'
+import { shufflePlaces, useVisitSeed } from '../../utils/shufflePlaces'
 import HeaderSnow, { isSnowSeason } from '../../components/HeaderSnow/HeaderSnow'
 import Pagination from '../../components/Pagination/Pagination'
 import { isAllDay, isEventUpcoming } from '../../utils/eventTime'
@@ -33,8 +34,10 @@ function isHappeningNow(time) {
 }
 
 export default function HomePage() {
-  const { filteredPlaces, cityEvents: events, cityBanners: banners } = useApp()
+  const { filteredPlaces: cityPlaces, cityEvents: events, cityBanners: banners } = useApp()
   const { t } = useLanguage()
+  const seed = useVisitSeed()
+  const filteredPlaces = useMemo(() => shufflePlaces(cityPlaces, seed), [cityPlaces, seed])
   const tickerFull = [...t('home.ticker'), ...t('home.ticker')]
 
   const [activeTab, setActiveTab] = useState('venues')
