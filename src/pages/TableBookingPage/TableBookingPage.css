@@ -159,6 +159,7 @@
 
 .tbk-canvas {
   position: relative;
+  isolation: isolate;
   border: 2px dashed var(--border);
   border-radius: var(--radius-md);
   transition: opacity var(--transition);
@@ -186,6 +187,10 @@
 }
 .tbk-obj:hover:not(:disabled) { border-color: var(--vivid); background: rgba(252, 24, 248, 0.06); }
 
+/* A merged zone's box also spans the empty floor inside its Г/П shape: zones
+   never take clicks, and tables always lie above them. */
+.tbk-obj--label { pointer-events: none; }
+.tbk-obj--table { z-index: 1; }
 .tbk-obj--table.tbk-obj--round { border-radius: 50%; }
 .tbk-obj--table.tbk-obj--rect { border-radius: var(--radius-sm); }
 

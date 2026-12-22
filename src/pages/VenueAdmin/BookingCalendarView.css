@@ -106,7 +106,7 @@
   margin-bottom: 24px;
 }
 
-.vbk__canvas { position: relative; border: 2px dashed var(--border); border-radius: var(--radius-md); }
+.vbk__canvas { position: relative; isolation: isolate; border: 2px dashed var(--border); border-radius: var(--radius-md); }
 
 .vbk-obj {
   position: absolute;
@@ -123,6 +123,10 @@
   box-sizing: border-box;
   transition: var(--transition);
 }
+/* A merged zone's box also spans the empty floor inside its Г/П shape: zones
+   never take clicks, and tables always lie above them. */
+.vbk-obj--label { pointer-events: none; }
+.vbk-obj--table { z-index: 1; }
 .vbk-obj--table.vbk-obj--round { border-radius: 50%; }
 .vbk-obj--table.vbk-obj--rect { border-radius: var(--radius-sm); }
 .vbk-obj--label {

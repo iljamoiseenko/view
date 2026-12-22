@@ -226,7 +226,7 @@
 }
 .tle-obj:active { cursor: grabbing; }
 
-.tle-obj--table { border-color: var(--text-3); }
+.tle-obj--table { z-index: 1; border-color: var(--text-3); }
 .tle-obj--table.tle-obj--round { border-radius: 50%; }
 .tle-obj--table.tle-obj--rect { border-radius: var(--radius-sm); }
 
@@ -255,7 +255,11 @@
 
 /* Merged (Г/П-shaped) zone — the fill+outline comes entirely from the SVG
    polygon below, so the plain rectangular border/background is switched off. */
-.tle-obj.is-merged { border: none; background: none; }
+/* Only the drawn shape can be grabbed: the box also spans the empty floor inside
+   it, where tables stand. */
+.tle-obj.is-merged { border: none; background: none; pointer-events: none; }
+.tle-obj.is-merged .tle-obj__outline polygon { pointer-events: auto; touch-action: none; }
+.tle-obj.is-merged .tle-obj__resize { pointer-events: auto; }
 .tle-obj__outline { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
 .tle-obj__outline polygon { stroke: #B7C4E8; stroke-width: 1.5; }
 .tle-obj.is-selected .tle-obj__outline polygon { stroke: var(--vivid); }
