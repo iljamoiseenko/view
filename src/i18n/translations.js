@@ -1,6 +1,8 @@
 export const translations = {
   uk: {
     common: {
+      offlineTitle: 'Немає зв’язку',
+      offlineText: 'Не вдалося завантажити заклади та івенти. Перевірте інтернет і спробуйте ще раз.',
       share: 'Поділитися',
       cancel: 'Скасувати',
       save: 'Зберегти',
@@ -207,8 +209,7 @@ export const translations = {
     terms: {
       eyebrow: 'Юридична інформація',
       title: 'Публічна оферта (умови надання послуг)',
-      updated: 'Востаннє оновлено: [ДАТА]',
-      draftNotice: 'Тарифи, спосіб оплати, ІПН та контакти вже заповнені. Повне найменування та адреса Виконавця будуть додані після завершення реєстрації ФОП/ТОВ, див. сторінку <a href="/contacts">Контакти</a>.',
+      updated: 'Востаннє оновлено: 22 грудня 2026',
       sections: [
         {
           title: '1. Загальні положення',
@@ -216,19 +217,19 @@ export const translations = {
         },
         {
           title: '2. Опис послуги та тарифи',
-          text: 'Сервіс надає власникам закладів (ресторанів, барів, кав\'ярень тощо) доступ до платформи для розміщення інформації про заклад, публікації івентів та просування в каталозі за підписковою моделлю:<br><br>' +
-            '• <strong>Базова</strong> — $7/місяць: до 3 івентів на місяць, 5 піднять у топ на місяць;<br>' +
-            '• <strong>Стандарт</strong> — $15/місяць: до 6 івентів на місяць, 10 піднять у топ на місяць;<br>' +
-            '• <strong>Про</strong> — $24/місяць: необмежена кількість івентів, 20 піднять у топ на місяць.<br><br>' +
-            'Актуальні тарифи та їх наповнення відображаються в особистому кабінеті закладу на вкладці «Підписка».',
+          text: 'Сервіс надає власникам закладів (ресторанів, барів, кав’ярень тощо) доступ до платформи для розміщення інформації про заклад, публікації івентів, бронювання столиків та просування в каталозі. Послуга надається за підпискою (тарифи «Стандарт», «Про» та «Преміум») або як разова публікація івенту.<br><br>' +
+            'Наповнення тарифів, ціна та період показані в кабінеті закладу на вкладці «Підписка» до оплати.',
         },
         {
           title: '3. Порядок та строки надання послуги',
-          text: 'Доступ до функціоналу обраного тарифу надається одразу після успішної оплати підписки та діє протягом оплаченого періоду (1 календарний місяць), якщо інше не вказано окремо. Підписка не продовжується автоматично без явної дії користувача, якщо інше не буде впроваджено додатково.',
+          text: 'Доступ до функціоналу обраного тарифу надається одразу після успішної оплати та діє протягом оплаченого періоду.<br><br>' +
+            'Підписка продовжується автоматично на такий самий період, доки її не скасовано. Підписку, оформлену в застосунку для iOS, скасовують у налаштуваннях Apple ID щонайменше за 24 години до кінця поточного періоду; оформлену на сайті — у кабінеті закладу. Після скасування доступ зберігається до кінця оплаченого періоду.',
         },
         {
           title: '4. Способи оплати',
-          text: 'Оплата приймається банківськими картками Visa/Mastercard через платіжну систему WayForPay. Сервіс не зберігає дані банківських карток користувачів — обробка платежів повністю відбувається на стороні платіжної системи.',
+          text: '• <strong>У застосунку для iOS</strong> — через Apple (вбудовані покупки App Store). Кошти списуються з Apple ID.<br>' +
+            '• <strong>На сайті viewtoday.site</strong> — банківськими картками Visa/Mastercard через платіжну систему WayForPay.<br><br>' +
+            'Сервіс не отримує і не зберігає дані банківських карток.',
         },
         {
           title: '5. Доставка',
@@ -251,12 +252,11 @@ export const translations = {
     refundPolicy: {
       eyebrow: 'Юридична інформація',
       title: 'Умови повернення коштів',
-      updated: 'Востаннє оновлено: [ДАТА]',
-      draftNotice: 'Умови повернення, ІПН та контакти вже заповнені. Найменування та адреса Виконавця будуть додані після завершення реєстрації ФОП/ТОВ, див. сторінку <a href="/contacts">Контакти</a>.',
+      updated: 'Востаннє оновлено: 22 грудня 2026',
       sections: [
         {
           title: '1. Загальні умови',
-          text: 'Ця політика визначає порядок повернення коштів за підписку на сервіс VIEW, оплачену через платіжну систему WayForPay.',
+          text: 'Ця політика визначає порядок повернення коштів за підписку на сервіс VIEW, оплачену на сайті через платіжну систему WayForPay. Кошти за покупки в застосунку для iOS повертає Apple: <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a>.',
         },
         {
           title: '2. Скасування підписки',
@@ -333,7 +333,6 @@ export const translations = {
     contacts: {
       eyebrow: 'Юридична інформація',
       title: 'Контактна інформація',
-      draftNotice: 'ІПН, телефон та email вже заповнені. Повне найменування та адреса Виконавця будуть додані після завершення реєстрації ФОП/ТОВ.',
       orgTitle: 'Організація, що здійснює продаж послуг',
       fields: [
         { label: 'ІПН', value: '3618504732' },
@@ -1518,6 +1517,8 @@ export const translations = {
   },
   en: {
     common: {
+      offlineTitle: 'No connection',
+      offlineText: 'Could not load venues and events. Check your internet and try again.',
       share: 'Share',
       cancel: 'Cancel',
       save: 'Save',
@@ -1724,8 +1725,7 @@ export const translations = {
     terms: {
       eyebrow: 'Legal information',
       title: 'Terms and Conditions',
-      updated: 'Last updated: [DATE]',
-      draftNotice: 'Plans, payment method, tax ID, and contacts are filled in. The Provider\'s full legal name and address will be added once business registration is complete — see the <a href="/contacts">Contacts</a> page.',
+      updated: 'Last updated: December 22, 2026',
       sections: [
         {
           title: '1. General provisions',
@@ -1733,19 +1733,19 @@ export const translations = {
         },
         {
           title: '2. Service description and plans',
-          text: 'The Service gives venue owners (restaurants, bars, cafés, etc.) access to a platform for listing their venue, publishing events, and promoting their listing through a subscription model:<br><br>' +
-            '• <strong>Basic</strong> — $7/month: up to 3 events per month, 5 boosts to top per month;<br>' +
-            '• <strong>Standard</strong> — $15/month: up to 6 events per month, 10 boosts to top per month;<br>' +
-            '• <strong>Pro</strong> — $24/month: unlimited events, 20 boosts to top per month.<br><br>' +
-            'Current plans and their features are shown in the venue account under the "Subscription" tab.',
+          text: 'The Service gives venue owners (restaurants, bars, cafés, etc.) access to a platform for listing their venue, publishing events, taking table bookings and promoting their listing. It is provided by subscription (Standard, Pro and Premium plans) or as a one-time event publication.<br><br>' +
+            'What each plan includes, its price and period are shown in the venue account under "Subscription" before payment.',
         },
         {
           title: '3. Provision terms and timing',
-          text: 'Access to the selected plan\'s features is granted immediately after successful payment and lasts for the paid period (1 calendar month), unless stated otherwise. Subscriptions do not renew automatically without explicit user action, unless this changes in the future.',
+          text: 'Access to the selected plan is granted immediately after successful payment and lasts for the paid period.<br><br>' +
+            'Subscriptions renew automatically for the same period until cancelled. A subscription bought in the iOS app is cancelled in the Apple ID settings at least 24 hours before the current period ends; one bought on the website is cancelled in the venue account. After cancelling, access remains until the end of the paid period.',
         },
         {
           title: '4. Payment methods',
-          text: 'Payments are accepted via Visa/Mastercard through the WayForPay payment system. The Service does not store users\' card details — payment processing happens entirely on the payment system\'s side.',
+          text: '• <strong>In the iOS app</strong> — through Apple (App Store in-app purchases). The payment is charged to the Apple ID.<br>' +
+            '• <strong>On the website viewtoday.site</strong> — by Visa/Mastercard through the WayForPay payment system.<br><br>' +
+            'The Service does not receive or store card details.',
         },
         {
           title: '5. Delivery',
@@ -1768,12 +1768,11 @@ export const translations = {
     refundPolicy: {
       eyebrow: 'Legal information',
       title: 'Refund Policy',
-      updated: 'Last updated: [DATE]',
-      draftNotice: 'Refund terms, tax ID, and contacts are filled in. The Provider\'s legal name and address will be added once business registration is complete — see the <a href="/contacts">Contacts</a> page.',
+      updated: 'Last updated: December 22, 2026',
       sections: [
         {
           title: '1. General terms',
-          text: 'This policy sets out how refunds are handled for VIEW subscriptions paid via the WayForPay payment system.',
+          text: 'This policy covers VIEW subscriptions paid on the website through the WayForPay payment system. Refunds for purchases made in the iOS app are handled by Apple: <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a>.',
         },
         {
           title: '2. Cancelling a subscription',
@@ -1850,7 +1849,6 @@ export const translations = {
     contacts: {
       eyebrow: 'Legal information',
       title: 'Contact Information',
-      draftNotice: 'Tax ID, phone, and email are filled in. The Provider\'s full legal name and address will be added once business registration is complete.',
       orgTitle: 'Organization selling the services',
       fields: [
         { label: 'Tax ID (ІПН)', value: '3618504732' },

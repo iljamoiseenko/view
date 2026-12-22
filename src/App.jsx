@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext'
 import { FavoritesProvider } from './context/FavoritesContext'
 import { LanguageProvider } from './context/LanguageContext'
 import ProtectedRoute from './components/ProtectedRoute'
+import DataGate from './components/DataGate/DataGate'
 import Header from './components/Header/Header'
 import Footer from './components/Footer/Footer'
 import HomePage from './pages/HomePage/HomePage'
@@ -62,7 +63,7 @@ export default function App() {
             <ScrollToTop />
             {!isTelegramMiniApp && <Header />}
             <main className={isTelegramMiniApp ? '' : 'main-content'}>
-              <Routes>
+              <DataGate><Routes>
                 {/* Public */}
                 <Route path="/" element={<HomePage />} />
                 <Route path="/place/:id" element={<PlaceDetailPage />} />
@@ -130,7 +131,7 @@ export default function App() {
                 <Route path="/subscription" element={<Navigate to="/" replace />} />
                 <Route path="/admin-old" element={<Navigate to="/admin" replace />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
+              </Routes></DataGate>
             </main>
             {/* In the iOS app the footer's links live in the Account tab instead. */}
             {!isTelegramMiniApp && (isAppShell ? <TabBar /> : <Footer />)}

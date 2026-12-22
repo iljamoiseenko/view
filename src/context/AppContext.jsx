@@ -15,8 +15,11 @@ export function AppProvider({ children }) {
   const [allCities, setAllCities] = useState(FALLBACK_CITIES)
   const [chosenCity, setChosenCity] = useState(readCity)
   const [loading, setLoading] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
 
   const loadData = useCallback(async () => {
+    setLoading(true)
+    setLoadFailed(false)
     try {
       const [placesData, eventsData, bannersData, curatedListsData, citiesData] = await Promise.all([
         api.get('/places'),
@@ -33,6 +36,7 @@ export function AppProvider({ children }) {
       if (Array.isArray(citiesData) && citiesData.length) setAllCities(citiesData)
     } catch (err) {
       console.error('Failed to load data:', err)
+      setLoadFailed(true)
     } finally {
       setLoading(false)
     }
@@ -170,6 +174,8 @@ export function AppProvider({ children }) {
       updateCity,
       deleteCity,
       loading,
+      loadFailed,
+      reload: loadData,
       reload: loadData,
       addPlace,
       updatePlace,

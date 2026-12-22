@@ -15,10 +15,30 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const token = localStorage.getItem('view_token')
     if (!token) { setLoading(false); return }
-    api.get('/auth/me')
-      .then(({ user }) => setCurrentUser(user))
-      .catch(() => { setToken(null) })
-      .finally(() => setLoading(false))
+    const stop = () => {
+      window.removeEventListener('online', signIn)
+      document.removeEventListener('visibilitychange', signIn)
+    }
+    // Signed out only when the server says so. Without a connection the token
+    // stays, and we try again once the phone is online or the app is reopened.
+    function signIn() {
+      if (localStorage.getItem('view_token') !== token) return stop()
+      api.get('/auth/me')
+        .then(({ user }) => {
+          stop()
+          if (localStorage.getItem('view_token') === token) setCurrentUser(user)
+        })
+        .catch(err => {
+          if (err.status !== 401 && err.status !== 404) return
+          stop()
+          if (localStorage.getItem('view_token') === token) setToken(null)
+        })
+        .finally(() => setLoading(false))
+    }
+    window.addEventListener('online', signIn)
+    document.addEventListener('visibilitychange', signIn)
+    signIn()
+    return stop
   }, [])
 
   // iOS app: a venue's App Store purchase that was paid but never confirmed
