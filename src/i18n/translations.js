@@ -318,7 +318,7 @@ export const translations = {
         },
         {
           title: '6. Ваші права та видалення акаунта',
-          text: 'Ви можете переглянути та змінити свої дані в акаунті. Видалити акаунт можна самостійно: у застосунку — вкладка «Акаунт» → «Налаштування» → «Видалити акаунт»; на сайті — у розділі «Мої бронювання» або в кабінеті закладу. Щоб отримати копію своїх даних, виправити їх чи видалити записи про бронювання, напишіть на <a href="mailto:viewsupportview@gmail.com">viewsupportview@gmail.com</a>.',
+          text: 'Ви можете переглянути та змінити свої дані в акаунті. Видалити акаунт можна самостійно: у застосунку — вкладка «Акаунт» → «Налаштування» → «Видалити акаунт»; на сайті — меню профілю → «Налаштування» → «Видалити акаунт». Щоб отримати копію своїх даних, виправити їх чи видалити записи про бронювання, напишіть на <a href="mailto:viewsupportview@gmail.com">viewsupportview@gmail.com</a>.',
         },
         {
           title: '7. Діти',
@@ -779,9 +779,6 @@ export const translations = {
       },
     },
     deleteAccount: {
-      title: 'Видалення акаунта',
-      text: 'Акаунт і всі пов\'язані з ним дані буде видалено назавжди. Цю дію не можна скасувати.',
-      btn: 'Видалити акаунт',
       confirm: 'Точно видалити акаунт? Цю дію не можна скасувати.',
       appleTitle: 'У вас активна підписка App Store',
       appleText: 'Видалення акаунта її не скасовує: Apple і далі списуватиме оплату. Спочатку скасуйте підписку, потім видаліть акаунт. Видалений акаунт не можна відновити.',
@@ -1797,7 +1794,7 @@ export const translations = {
         },
         {
           title: '6. Your rights and account deletion',
-          text: 'You can view and update your data in your account. You can delete your account yourself: in the app — Account tab → "Settings" → "Delete account"; on the website — in "My bookings" or in the venue dashboard. To get a copy of your data, correct it or remove booking records, email <a href="mailto:viewsupportview@gmail.com">viewsupportview@gmail.com</a>.',
+          text: 'You can view and update your data in your account. You can delete your account yourself: in the app — Account tab → "Settings" → "Delete account"; on the website — profile menu → "Settings" → "Delete account". To get a copy of your data, correct it or remove booking records, email <a href="mailto:viewsupportview@gmail.com">viewsupportview@gmail.com</a>.',
         },
         {
           title: '7. Children',
@@ -2258,9 +2255,6 @@ export const translations = {
       },
     },
     deleteAccount: {
-      title: 'Delete account',
-      text: 'Your account and all associated data will be permanently deleted. This cannot be undone.',
-      btn: 'Delete account',
       confirm: 'Delete your account? This cannot be undone.',
       appleTitle: 'You have an active App Store subscription',
       appleText: 'Deleting your account does not cancel it: Apple will keep charging you. Cancel the subscription first, then delete the account. A deleted account cannot be restored.',

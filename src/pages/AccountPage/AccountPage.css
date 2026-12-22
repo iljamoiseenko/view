@@ -100,13 +100,6 @@
 .acc-row__value { color: var(--text-3); font-size: 15px; }
 .acc-row__chevron { width: 18px; height: 18px; color: var(--border-dark); flex-shrink: 0; }
 
-/* DeleteAccount sits right under the groups here */
-.acc-page .delete-account {
-  margin-top: 8px;
-  padding-top: 0;
-  border-top: 0;
-}
-
 .acc-copy {
   text-align: center;
   font-size: 12px;

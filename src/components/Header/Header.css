@@ -411,6 +411,7 @@
   color: var(--text-2);
 }
 
+.header__mobile-settings { font-size: 14px; font-weight: 600; color: var(--text-2); }
 .header__mobile-logout {
   font-size: 14px;
   font-weight: 600;

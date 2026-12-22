@@ -7,7 +7,6 @@ import { api } from '../../api/client'
 import { isNative, isAppShell, publicOrigin } from '../../native/platform'
 import AppPlans, { useIapProducts } from './AppPlans'
 import { buy as buyInApp } from '../../native/iap'
-import DeleteAccount from '../../components/DeleteAccount/DeleteAccount'
 import { PLACE_TYPES, EVENT_TYPES, CUISINE_LIST, TICKET_TYPES, COLLECTIONS, SUBSCRIPTION_TIERS } from '../../data/initialData'
 import { getEventTypeLabel } from '../../utils/eventType'
 import { ALL_DAY_TIME, isAllDay, formatEventTimeRange } from '../../utils/eventTime'
@@ -1898,10 +1897,6 @@ export default function VenueAdminPage() {
                 )}
               </div>
             )}
-
-            <div style={{ padding: '0 28px 28px' }}>
-              <DeleteAccount />
-            </div>
           </div>
         )}
 

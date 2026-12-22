@@ -146,6 +146,9 @@ export default function Header() {
                     <Link to={profilePath} className="header__profile-menu-item" onClick={closeProfile}>
                       {profileLabel}
                     </Link>
+                    <Link to="/settings" className="header__profile-menu-item" onClick={closeProfile}>
+                      {t('settings.title')}
+                    </Link>
                     <button className="header__profile-menu-item header__profile-menu-item--danger" onClick={handleLogout}>
                       {t('header.logoutAccount')}
                     </button>
@@ -220,6 +223,7 @@ export default function Header() {
                   {avatar('header__avatar header__avatar--mobile')}
                   <Link to="/profile" onClick={close}>{currentUser.name}</Link>
                 </div>
+                <Link to="/settings" className="header__mobile-settings" onClick={close}>{t('settings.title')}</Link>
                 <button className="header__mobile-logout" onClick={handleLogout}>{t('header.logoutAccount')}</button>
               </>
             ) : (
