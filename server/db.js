@@ -406,6 +406,15 @@ if (!eventsColsNow.includes('status')) {
   console.log('[db] Migration: added `status`/`organizer_id` columns to events')
 }
 
+// Whether the iOS app may show a venue's photos, posters and texts, see
+// contentRights.js. Off for everything added before this.
+for (const table of ['places', 'events']) {
+  if (!db.prepare(`PRAGMA table_info(${table})`).all().some(c => c.name === 'content_ok')) {
+    db.prepare(`ALTER TABLE ${table} ADD COLUMN content_ok INTEGER NOT NULL DEFAULT 0`).run()
+    console.log(`[db] Migration: added \`content_ok\` column to ${table}`)
+  }
+}
+
 // Places and events a user saved (the heart in the app).
 db.exec(`
   CREATE TABLE IF NOT EXISTS favorites (

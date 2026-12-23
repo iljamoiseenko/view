@@ -1,6 +1,7 @@
 const express = require('express')
 const db = require('../db')
 const { requireAuth, requireRole } = require('../middleware/auth')
+const { listRowsFor, isCover } = require('../contentRights')
 
 const router = express.Router()
 
@@ -23,7 +24,7 @@ function parseCuratedList(row) {
 // GET /api/curated-lists — public
 router.get('/', (req, res) => {
   const rows = db.prepare('SELECT * FROM curated_lists ORDER BY sort_order ASC, id ASC').all()
-  res.json(rows.map(parseCuratedList))
+  res.json(rows.map(listRowsFor(req)).map(parseCuratedList))
 })
 
 // POST /api/curated-lists — superadmin only
@@ -41,7 +42,7 @@ router.post('/', requireAuth, requireRole('superadmin'), (req, res) => {
   )
 
   const created = db.prepare('SELECT * FROM curated_lists WHERE id = ?').get(id)
-  res.status(201).json(parseCuratedList(created))
+  res.status(201).json(parseCuratedList(listRowsFor(req)(created)))
 })
 
 // PUT /api/curated-lists/:id — superadmin only
@@ -70,7 +71,7 @@ router.put('/:id', requireAuth, requireRole('superadmin'), (req, res) => {
     authorRole ?? null,
     authorAvatar ?? null,
     authorAvatarPosition ?? null,
-    coverImage ?? null,
+    isCover(coverImage) ? null : coverImage ?? null,
     icon ?? null,
     placeIds !== undefined ? JSON.stringify(placeIds) : null,
     sortOrder ?? null,
@@ -79,7 +80,7 @@ router.put('/:id', requireAuth, requireRole('superadmin'), (req, res) => {
   )
 
   const updated = db.prepare('SELECT * FROM curated_lists WHERE id = ?').get(id)
-  res.json(parseCuratedList(updated))
+  res.json(parseCuratedList(listRowsFor(req)(updated)))
 })
 
 // DELETE /api/curated-lists/:id — superadmin only

@@ -5,6 +5,7 @@ const { requireAuth, requireRole, JWT_SECRET } = require('../middleware/auth')
 const { expireIfPastDue } = require('../subscriptionTiers')
 
 const { hasBadWords, BAD_WORDS_MESSAGE } = require('../contentFilter')
+const { eventRowsFor, keepOriginalImage } = require('../contentRights')
 
 const router = express.Router()
 
@@ -21,6 +22,7 @@ function parseEvent(row) {
     isDonation: row.is_donation === 1, is_donation: undefined,
     donationMinAmount: row.donation_min_amount, donation_min_amount: undefined,
     organizerId: row.organizer_id ?? null, organizer_id: undefined,
+    contentOk: row.content_ok === 1, content_ok: undefined,
   }
 }
 
@@ -45,7 +47,7 @@ router.get('/', (req, res) => {
   const rows = placeId
     ? db.prepare(`${WITH_VIEWS} WHERE e.place_id = ? AND e.status = 'published' ORDER BY e.date, e.time`).all(placeId)
     : db.prepare(`${WITH_VIEWS} WHERE e.status = 'published' ORDER BY e.date, e.time`).all()
-  res.json(rows.map(parseEvent))
+  res.json(rows.map(eventRowsFor(req)).map(parseEvent))
 })
 
 // GET /api/events/mine — events this account submitted as an organizer
@@ -82,7 +84,7 @@ router.get('/:id', (req, res) => {
     const viewer = optionalUser(req)
     if (viewer?.role !== 'superadmin' && viewer?.id !== row.organizer_id) return res.status(404).json({ error: 'Event not found' })
   }
-  res.json(parseEvent(row))
+  res.json(parseEvent(eventRowsFor(req)(row)))
 })
 
 // POST /api/events/:id/view  — public, logs one view of the event's detail page
@@ -155,7 +157,7 @@ router.post('/', requireAuth, (req, res) => {
   }
 
   const created = db.prepare('SELECT * FROM events WHERE id = ?').get(id)
-  res.status(201).json(parseEvent(created))
+  res.status(201).json(parseEvent(eventRowsFor(req)(created)))
 })
 
 // PUT /api/events/:id
@@ -168,6 +170,7 @@ router.put('/:id', requireAuth, (req, res) => {
     return res.status(403).json({ error: 'Forbidden' })
   }
 
+  keepOriginalImage(req.body)
   const { placeId, title, description, date, time, type, price, image, customType, registrationUrl, featuredOnHome, address, city, endDate, endTime, isDonation, donationMinAmount } = req.body
 
   if (user.role !== 'superadmin' && hasBadWords(title, description, customType)) return res.status(400).json({ error: BAD_WORDS_MESSAGE })
@@ -237,7 +240,15 @@ router.put('/:id', requireAuth, (req, res) => {
   )
 
   const updated = db.prepare('SELECT * FROM events WHERE id = ?').get(req.params.id)
-  res.json(parseEvent(updated))
+  res.json(parseEvent(eventRowsFor(req)(updated)))
+})
+
+// PUT /api/events/:id/content-ok — superadmin only, for an event without a venue:
+// its author agreed (or not) to have the poster and text in the app.
+router.put('/:id/content-ok', requireAuth, requireRole('superadmin'), (req, res) => {
+  const result = db.prepare('UPDATE events SET content_ok = ? WHERE id = ?').run(req.body?.enabled ? 1 : 0, req.params.id)
+  if (result.changes === 0) return res.status(404).json({ error: 'Event not found' })
+  res.json(parseEvent(eventRowsFor(req)(db.prepare(`${WITH_VIEWS} WHERE e.id = ?`).get(req.params.id))))
 })
 
 // DELETE /api/events/:id

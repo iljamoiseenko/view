@@ -1256,6 +1256,12 @@ export default function SuperAdminPage() {
     await reload()
   }
 
+  // The venue agreed to have its photos, posters and texts in the app.
+  const handleToggleContentOk = async (kind, item) => {
+    await api.put(`/${kind}/${item.id}/content-ok`, { enabled: !item.contentOk })
+    await reload()
+  }
+
   const handleToggleActive = async (u) => {
     const updated = await api.put(`/users/${u.id}`, { isActive: !u.isActive })
     setVenueUsers(prev => prev.map(x => x.id === u.id ? updated : x))
@@ -1366,6 +1372,7 @@ export default function SuperAdminPage() {
               <span className="sa-item__tags">
                 <span className="sa-tag">{getEventTypeLabel(ev, t)}</span>
                 <span className={`sa-tag ${ev.price === 0 || ev.isDonation ? 'sa-tag--free' : ''}`}>{eventPriceLabel(ev, t)}</span>
+                {!(venue || ev).contentOk && <span className="sa-tag">{t('superAdmin.coverInApp')}</span>}
                 {ev.featuredOnHome && <span className="sa-tag sa-tag--accent"><SaIcon name="star" size={12} />{t('superAdmin.featuredShort')}</span>}
               </span>
             )}
@@ -1377,6 +1384,8 @@ export default function SuperAdminPage() {
             <button type="button" className="sa-iconbtn sa-iconbtn--edit" title={t('superAdmin.edit')} onClick={() => setModal({ type: 'event', data: ev })}><SaIcon name="edit" /></button>
             <SaMenu items={[
               { icon: 'eye', label: t('superAdmin.openOnSite'), onClick: () => window.open(`/event/${ev.id}`, '_blank', 'noopener') },
+              // With a venue, its own agreement counts.
+              ...(venue ? [] : [{ icon: ev.contentOk ? 'lock' : 'check', label: ev.contentOk ? t('superAdmin.contentOkRevoke') : t('superAdmin.contentOkGive'), onClick: () => handleToggleContentOk('events', ev) }]),
               { icon: 'copy', label: t('superAdmin.duplicate'), onClick: () => { const { id, ...rest } = ev; setModal({ type: 'event', data: { ...rest, date: '', endDate: '' } }) } },
               { icon: 'trash', label: t('common.delete'), danger: true, onClick: () => setConfirm({ type: 'event', id: ev.id, name: ev.title }) },
             ]} />
@@ -1572,6 +1581,7 @@ export default function SuperAdminPage() {
                               <span className="sa-item__meta">{getPlaceTypeLabel(p, t)} · {p.city}{p.address ? ` · ${p.address}` : ''}</span>
                               <span className="sa-item__tags">
                                 {isTop && <span className="sa-tag sa-tag--accent"><SaIcon name="boost" size={12} />{t('superAdmin.inTop')}</span>}
+                                {!p.contentOk && <span className="sa-tag">{t('superAdmin.coverInApp')}</span>}
                                 {p.tableBookingFreeAccess && <span className="sa-tag"><SaIcon name="table" size={12} />{t('superAdmin.bookingOn')}</span>}
                                 <span className="sa-tag">{t('superAdmin.upcomingCount', evCount)}</span>
                                 {Array.isArray(p.collections) && p.collections.map(slug => {
@@ -1589,6 +1599,7 @@ export default function SuperAdminPage() {
                             <SaMenu items={[
                               { icon: 'boost', label: isTop ? t('superAdmin.unboostButton') : t('superAdmin.boostButton'), onClick: () => handleToggleBoost(p) },
                               { icon: p.tableBookingFreeAccess ? 'lock' : 'unlock', label: p.tableBookingFreeAccess ? t('superAdmin.bookingAccessRevokeButton') : t('superAdmin.bookingAccessGrantButton'), onClick: () => handleToggleBookingAccess(p) },
+                              { icon: p.contentOk ? 'lock' : 'check', label: p.contentOk ? t('superAdmin.contentOkRevoke') : t('superAdmin.contentOkGive'), onClick: () => handleToggleContentOk('places', p) },
                               { icon: 'table', label: t('superAdmin.demoBookingButton'), onClick: () => navigate(`/venue/tables?placeId=${p.id}`) },
                               { icon: 'eye', label: t('superAdmin.openOnSite'), onClick: () => window.open(`/place/${p.id}`, '_blank', 'noopener') },
                               { icon: 'trash', label: t('common.delete'), danger: true, onClick: () => setConfirm({ type: 'place', id: p.id, name: p.name }) },

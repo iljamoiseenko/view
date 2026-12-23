@@ -5,6 +5,7 @@ const { geocodeAddress } = require('../geocode')
 const { BOOST_DURATION_MS, boostsPerMonth, expireIfPastDue } = require('../subscriptionTiers')
 
 const { hasBadWords, BAD_WORDS_MESSAGE } = require('../contentFilter')
+const { placeRowsFor, keepOriginalPhotos } = require('../contentRights')
 
 const router = express.Router()
 
@@ -28,6 +29,8 @@ function parsePlace(row) {
     tags: JSON.parse(row.tags || '[]'),
     collections: JSON.parse(row.collections || '[]'),
     marks: undefined,
+    contentOk: row.content_ok === 1,
+    content_ok: undefined,
     workingHours: row.working_hours,
     working_hours: undefined,
     published: row.published === 1,
@@ -68,7 +71,7 @@ router.get('/', (req, res) => {
     SELECT * FROM places
     ORDER BY (boosted_at IS NOT NULL AND boosted_at > ?) DESC, boosted_at DESC, id DESC
   `).all(cutoff)
-  res.json(rows.map(parsePlace))
+  res.json(rows.map(placeRowsFor(req)).map(parsePlace))
 })
 
 // GET /api/places/views-summary  — superadmin only, total view count per place for the admin table.
@@ -84,7 +87,7 @@ router.get('/views-summary', requireAuth, requireRole('superadmin'), (req, res) 
 router.get('/:id', (req, res) => {
   const row = db.prepare('SELECT * FROM places WHERE id = ?').get(req.params.id)
   if (!row) return res.status(404).json({ error: 'Place not found' })
-  res.json(parsePlace(row))
+  res.json(parsePlace(placeRowsFor(req)(row)))
 })
 
 // POST /api/places/geocode-missing  — superadmin only, backfills lat/lng for places that don't have it yet
@@ -121,6 +124,7 @@ router.put('/:id', requireAuth, async (req, res) => {
   const existing = db.prepare('SELECT * FROM places WHERE id = ?').get(id)
   if (!existing) return res.status(404).json({ error: 'Place not found' })
 
+  keepOriginalPhotos(req.body, existing)
   const { name, type, city, address, description, cuisine, phone, workingHours, website, photos, tags, collections, rating, bookingEnabled, bookingPhone, bookingNote, menuUrl, petsFriendly, kidsRoom, ticketsUrl, customType, openingSoon, openingDate, tableBookingPaused, skipPublish } = req.body
 
   if (user.role !== 'superadmin' && hasBadWords(name, description, customType)) return res.status(400).json({ error: BAD_WORDS_MESSAGE })
@@ -196,7 +200,7 @@ router.put('/:id', requireAuth, async (req, res) => {
   )
 
   const updated = db.prepare('SELECT * FROM places WHERE id = ?').get(id)
-  res.json(parsePlace(updated))
+  res.json(parsePlace(placeRowsFor(req)(updated)))
 })
 
 // POST /api/places  — superadmin only
@@ -217,7 +221,7 @@ router.post('/', requireAuth, requireRole('superadmin'), async (req, res) => {
   `).run(id, name, type, city, address, description ?? '', cuisine ?? '', phone ?? '', workingHours ?? '', website ?? '', JSON.stringify(photos ?? []), JSON.stringify(tags ?? []), JSON.stringify(collections ?? []), rating ?? null, coords?.lat ?? null, coords?.lng ?? null, bookingEnabled ? 1 : 0, bookingPhone ?? null, menuUrl ?? null, petsFriendly ? 1 : 0, kidsRoom ? 1 : 0, ticketsUrl ?? null, customType ?? null, openingSoon ? 1 : 0, openingDate ?? null, ...socialValues)
 
   const created = db.prepare('SELECT * FROM places WHERE id = ?').get(id)
-  res.status(201).json(parsePlace(created))
+  res.status(201).json(parsePlace(placeRowsFor(req)(created)))
 })
 
 // GET /api/places/:id/boost-quota  — self or superadmin, reports this month's boost usage
@@ -272,7 +276,7 @@ router.post('/:id/boost', requireAuth, (req, res) => {
   db.prepare('UPDATE places SET boosted_at = ? WHERE id = ?').run(now, id)
 
   const updated = db.prepare('SELECT * FROM places WHERE id = ?').get(id)
-  res.json(parsePlace(updated))
+  res.json(parsePlace(placeRowsFor(req)(updated)))
 })
 
 // DELETE /api/places/:id/boost  — superadmin only, moderation override to pull a place out of the top early
@@ -284,7 +288,7 @@ router.delete('/:id/boost', requireAuth, requireRole('superadmin'), (req, res) =
   db.prepare('UPDATE places SET boosted_at = NULL WHERE id = ?').run(id)
 
   const updated = db.prepare('SELECT * FROM places WHERE id = ?').get(id)
-  res.json(parsePlace(updated))
+  res.json(parsePlace(placeRowsFor(req)(updated)))
 })
 
 // PUT /api/places/:id/booking-access — superadmin only. Grants (or revokes)
@@ -300,7 +304,15 @@ router.put('/:id/booking-access', requireAuth, requireRole('superadmin'), (req, 
   db.prepare('UPDATE places SET table_booking_free_access = ? WHERE id = ?').run(req.body?.enabled ? 1 : 0, id)
 
   const updated = db.prepare('SELECT * FROM places WHERE id = ?').get(id)
-  res.json(parsePlace(updated))
+  res.json(parsePlace(placeRowsFor(req)(updated)))
+})
+
+// PUT /api/places/:id/content-ok — superadmin only: the venue agreed (or not) to
+// have its photos, posters and texts in the app.
+router.put('/:id/content-ok', requireAuth, requireRole('superadmin'), (req, res) => {
+  const result = db.prepare('UPDATE places SET content_ok = ? WHERE id = ?').run(req.body?.enabled ? 1 : 0, req.params.id)
+  if (result.changes === 0) return res.status(404).json({ error: 'Place not found' })
+  res.json(parsePlace(placeRowsFor(req)(db.prepare('SELECT * FROM places WHERE id = ?').get(req.params.id))))
 })
 
 // DELETE /api/places/:id  — superadmin only

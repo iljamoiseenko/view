@@ -26,6 +26,7 @@ app.use('/api/subscriptions/callback', express.text({ type: () => true }))
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
 const uploadsPath = process.env.UPLOADS_PATH || path.join(__dirname, '..', 'data', 'uploads')
+app.use('/uploads/view-covers', express.static(path.join(__dirname, 'covers'), { maxAge: '7d' }))
 app.use('/uploads', express.static(uploadsPath))
 
 app.use('/api/auth', require('./routes/auth'))

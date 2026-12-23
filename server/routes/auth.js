@@ -99,8 +99,8 @@ router.post('/register', (req, res) => {
   const register = db.transaction(() => {
     placeId = 'p' + Date.now()
     db.prepare(`
-      INSERT INTO places (id, name, type, city, address, description, cuisine, phone, working_hours, website, photos, tags, rating)
-      VALUES (?, ?, ?, ?, ?, '', '', '', '', '', '[]', '[]', NULL)
+      INSERT INTO places (id, name, type, city, address, description, cuisine, phone, working_hours, website, photos, tags, rating, content_ok)
+      VALUES (?, ?, ?, ?, ?, '', '', '', '', '', '[]', '[]', NULL, 1)
     `).run(placeId, 'Мій заклад', place?.type || 'restaurant', city, '')
     createdPlace = db.prepare('SELECT * FROM places WHERE id = ?').get(placeId)
 

@@ -7,6 +7,7 @@ const { kyivDateString } = require('../kyivDate')
 const { formatDateUk } = require('../seo')
 const { pushToUser } = require('../push')
 const { hasBadWords } = require('../contentFilter')
+const { eventRowsFor } = require('../contentRights')
 
 // "Йдемо?" — going to an event together. Somebody with an account makes a plan
 // (where and when to meet) and sends its link; friends answer on that page
@@ -55,7 +56,7 @@ setInterval(() => {
 
 const getPlan = id => db.prepare('SELECT * FROM plans WHERE id = ?').get(id)
 const getEvent = id => db.prepare(`
-  SELECT e.id, e.title, e.image, e.date, e.end_date, e.time, e.address, e.place_id, p.name AS place_name, p.address AS place_address, p.city AS place_city
+  SELECT e.id, e.title, e.image, e.content_ok, e.date, e.end_date, e.time, e.address, e.place_id, p.name AS place_name, p.address AS place_address, p.city AS place_city
   FROM events e LEFT JOIN places p ON p.id = e.place_id WHERE e.id = ? AND e.status = 'published'
 `).get(id)
 const lastDay = event => event.end_date || event.date
@@ -74,8 +75,9 @@ function findMe(req, plan) {
   return key ? db.prepare('SELECT * FROM plan_members WHERE plan_id = ? AND guest_key = ?').get(plan.id, hash(key)) : undefined
 }
 
-function eventJson(event) {
+function eventJson(req, event) {
   if (!event) return null
+  event = eventRowsFor(req)(event)
   return {
     id: event.id, title: event.title, image: event.image, date: event.date, endDate: event.end_date || null, time: event.time,
     placeId: event.place_id, placeName: event.place_name || null,
@@ -93,7 +95,7 @@ function planJson(req, plan) {
     : null
   return {
     id: plan.id,
-    event: eventJson(getEvent(plan.event_id)),
+    event: eventJson(req, getEvent(plan.event_id)),
     date: plan.date, meetTime: plan.meet_time, spot: plan.spot,
     cancelled: plan.cancelled === 1,
     past: plan.date < kyivDateString(),
